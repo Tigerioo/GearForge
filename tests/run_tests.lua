@@ -1,0 +1,746 @@
+#!/usr/bin/env luajit
+-- GearForge Automated Unit Test Suite (LuaJIT 5.1)
+-- Covers Forever 16001 quirks, 9-class scoring, 2H vs MH+OH, dual-slot & uniq guards,
+-- random-suffix live stats, Whirlwind Axe prereq chain, AH 3-stage funnel + budget guard,
+-- 10-slot Forever enchants, Consumable self-cook vs AH comparison, Camp/Sleeping Bag audit,
+-- and Opt-In navigation default (navActive = false).
+
+local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
+
+local passed, failed = 0, 0
+local function check(cond, msg)
+	if cond then
+		passed = passed + 1
+	else
+		failed = failed + 1
+		io.stderr:write("FAIL: " .. tostring(msg) .. "\n")
+	end
+end
+
+local function section(name)
+	print("  [Test] " .. name)
+end
+
+-- Minimal headless WoW API stubs for pure engine tests
+local mockState = {
+	guid = "Player-0-00012345",
+	name = "陌上猛虎",
+	race = "人类",
+	classFile = "WARRIOR",
+	className = "战士",
+	classID = 1,
+	faction = "Alliance",
+	level = 39,
+	money = 254000, -- 25g 40s
+	talents = { 30, 0, 0 },
+	now = 1765000000,
+	inCombat = false,
+	completedQuests = {},
+	itemCounts = {},
+	buffs = {},
+	weaponEnch = false,
+	equippedLinks = {},
+	liveStatsByLink = {},
+	profs = { blacksmithing = 180, cooking = 175, enchanting = 0 },
+	ahOpen = false,
+	auctionatorPrices = {},
+	tsmPrices = {},
+	secretValues = {},
+}
+
+_G.GetRealmName = function() return "" end -- Forever 16001 quirk!
+_G.UnitGUID = function() return mockState.guid end
+_G.UnitName = function() return mockState.name end
+_G.UnitRace = function() return mockState.race, "Human" end
+_G.UnitClass = function() return mockState.className, mockState.classFile, mockState.classID end
+_G.UnitFactionGroup = function() return mockState.faction end
+_G.UnitLevel = function() return mockState.level end
+_G.GetMoney = function() return mockState.money end
+_G.GetServerTime = function() return mockState.now end
+_G.GetTime = function() return mockState.now end
+_G.InCombatLockdown = function() return mockState.inCombat end
+_G.UnitAffectingCombat = function() return mockState.inCombat end
+_G.IsInInstance = function() return false, "none" end
+_G.GetTalentTabInfo = function(i) return "Tab" .. i, "", mockState.talents[i] or 0 end
+_G.issecretvalue = function(v) return mockState.secretValues[v] == true end
+_G.IsQuestFlaggedCompleted = function(qid) return mockState.completedQuests[qid] == true end
+_G.GetWeaponEnchantInfo = function() return mockState.weaponEnch, 600000, 1, 0, false, 0, 0, 0 end
+_G.GetInventoryItemLink = function(_, slot) return mockState.equippedLinks[slot] end
+_G.GetInventoryItemID = function(_, slot)
+	local lnk = mockState.equippedLinks[slot]
+	return lnk and tonumber(lnk:match("item:(%d+)")) or nil
+end
+_G.GetItemCount = function(iid) return mockState.itemCounts[iid] or 0 end
+_G.C_Item = {
+	GetItemStats = function(link) return mockState.liveStatsByLink[link] end,
+	GetItemCount = function(iid) return mockState.itemCounts[iid] or 0 end,
+}
+_G.C_UnitAuras = {
+	GetPlayerAuraBySpellID = function(sid)
+		for _, b in ipairs(mockState.buffs) do
+			if b.spellId == sid then return b end
+		end
+		return nil
+	end,
+	GetAuraDataByIndex = function(_, idx) return mockState.buffs[idx] end,
+}
+_G.C_SkillInfo = {
+	GetSkillLineInfoByID = function(sid)
+		local map = { [164] = "blacksmithing", [185] = "cooking", [333] = "enchanting", [171] = "alchemy", [165] = "leatherworking", [186] = "mining" }
+		local k = map[sid]
+		if k and mockState.profs[k] and mockState.profs[k] > 0 then
+			return { name = k, rank = mockState.profs[k], maxRank = 300, isHeader = false }
+		end
+		return nil
+	end,
+}
+local ns = {}
+_G.C_Map = {
+	GetBestMapForUnit = function() return 1453 end,
+	GetPlayerMapPosition = function() return { x = 0.60, y = 0.70 } end,
+	GetWorldPosFromMapPos = function(mid, vec)
+		if ns.Zones and ns.Zones.MapToWorldStatic then
+			local c, wx, wy = ns.Zones.MapToWorldStatic(mid, vec.x * 100, vec.y * 100)
+			if c and wx and wy then return c, { x = wx, y = wy } end
+		end
+		return (mid == 1453 or mid == 1436 or mid == 1416) and 0 or 1, { x = vec.x * 1000, y = vec.y * 1000 }
+	end,
+}
+_G.DEFAULT_CHAT_FRAME = { AddMessage = function() end }
+_G.GearForgeDB = nil
+
+-- Load Core, Data, Engine, Nav modules
+local function loadMod(rel)
+	local fn = assert(loadfile(ROOT .. "/" .. rel))
+	fn("GearForge", ns)
+end
+
+for _, f in ipairs({
+	"Core/Init.lua", "Core/Compat.lua", "Core/Theme.lua",
+	"Data/Zones.lua", "Data/Weights.lua", "Data/Items.lua", "Data/DungeonDrops.lua", "Data/BisTags.lua",
+	"Data/QuestUpgrades.lua", "Data/Milestones.lua", "Data/NpcCoords.lua",
+	"Data/Enchants.lua", "Data/Consumables.lua", "Data/CampBuffs.lua",
+	"Engine/GearInspector.lua", "Engine/StatScorer.lua", "Engine/QuestUpgradeEngine.lua",
+	"Engine/PriceEngine.lua", "Engine/ShoppingList.lua", "Engine/AHUpgradeScanner.lua", "Engine/EnchantAdvisor.lua",
+	"Engine/ConsumableAdvisor.lua", "Engine/CampAdvisor.lua", "Engine/SlotCatalog.lua", "Engine/DungeonAdvisor.lua",
+	"Engine/UpgradeAggregator.lua",
+	"Nav/NavBridge.lua", "Nav/Arrow.lua", "Nav/MinimapOverlay.lua",
+}) do
+	loadMod(f)
+end
+
+ns.InitDB()
+
+---------------------------------------------------------------------------
+section("1. Forever 16001 GUID SavedVariables, Secret Values & Opt-In Default")
+---------------------------------------------------------------------------
+check(GetRealmName() == "", "Realm name is empty on Forever 16001")
+check(ns.GetCharKey() == mockState.guid, "CharDB key must use UnitGUID, not Name-Realm")
+local db, charDB = ns.GetDB()
+check(charDB.navActive == false, "Default navActive MUST be false on login/reload")
+check(ns.Navigator.IsNavActive() == false, "Navigator.IsNavActive() MUST be false initially")
+check(ns.Navigator.GetActiveTarget() == nil, "No active waypoint when navActive is false")
+
+local secretToken = {}
+mockState.secretValues[secretToken] = true
+check(ns.Compat.IsSecret(secretToken) == true, "Compat.IsSecret detects secret value")
+check(ns.Compat.Readable(secretToken) == nil, "Compat.Readable strips secret value safely")
+check(ns.Compat.Readable("safe") == "safe", "Compat.Readable passes non-secret value")
+
+---------------------------------------------------------------------------
+section("2. Random-Suffix Green Gear Live Stats & EnchantID Parsing")
+---------------------------------------------------------------------------
+local bearGlovesLink = "|cff1eff00|Hitem:3840:0:0:0:0:0:1204:0|h[野熊之绿铁护手]|h|r"
+local enchantedSwordLink = "|cff0070dd|Hitem:6975:1900:0:0:0:0:0:0|h[旋风之斧]|h|r"
+mockState.equippedLinks[10] = bearGlovesLink
+mockState.liveStatsByLink[bearGlovesLink] = { ITEM_MOD_STRENGTH_SHORT = 10, ITEM_MOD_STAMINA_SHORT = 10, RESISTANCE0_NAME = 180 }
+mockState.equippedLinks[16] = enchantedSwordLink
+
+local id10, ench10 = ns.Compat.ParseItemLink(bearGlovesLink)
+check(id10 == 3840 and ench10 == 0, "ParseItemLink extracts itemID=3840 and enchantID=0")
+local id16, ench16 = ns.Compat.ParseItemLink(enchantedSwordLink)
+check(id16 == 6975 and ench16 == 1900, "ParseItemLink extracts Crusader enchantID=1900")
+
+local insp10 = ns.GearInspector.InspectSlot(10)
+check(insp10 and insp10.s.str == 10 and insp10.s.sta == 10 and insp10.hasLiveStats == true,
+	"GearInspector merges C_Item.GetItemStats for random-suffix green items")
+
+---------------------------------------------------------------------------
+section("3. 9-Class Stat Scoring, Armor Guard, 2H vs MH+OH & Dual-Slot Uniq")
+---------------------------------------------------------------------------
+local allClasses = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "MAGE", "WARLOCK", "PRIEST", "SHAMAN", "DRUID" }
+for _, cls in ipairs(allClasses) do
+	local specs = ns.Weights.GetClassSpecs(cls)
+	check(specs and #specs >= 3, cls .. " has >= 3 specs")
+	local defSpec = ns.StatScorer.DetectSpec(cls, { 0, 0, 0 }, nil)
+	check(defSpec ~= nil and defSpec.w ~= nil, cls .. " default spec resolves")
+end
+
+-- Armor guard: Lv.39 Warrior CANNOT equip Plate (sub=4), Lv.40 CAN
+local plateHelm = { inv = 1, ilvl = 42, req = 40, q = 3, cls = 4, sub = 4, s = { str = 12, sta = 12, armor = 350 } }
+local armsSpec = ns.Weights.GetSpec("WARRIOR", "arms")
+check(ns.StatScorer.CanEquipItem(plateHelm, "WARRIOR", 1, 39, armsSpec) == false, "Lv.39 Warrior blocked from Plate")
+check(ns.StatScorer.CanEquipItem(plateHelm, "WARRIOR", 1, 40, armsSpec) == true, "Lv.40 Warrior allowed Plate")
+local clothChest = { inv = 5, ilvl = 35, req = 30, q = 3, cls = 4, sub = 1, s = { int = 12, sp = 15 } }
+check(ns.StatScorer.CanEquipItem(clothChest, "WARRIOR", 1, 39, armsSpec) == false, "Warrior blocked from Cloth")
+local holyPal = ns.Weights.GetSpec("PALADIN", "holy_pal")
+check(ns.StatScorer.CanEquipItem(clothChest, "PALADIN", 2, 45, holyPal) == true, "Holy Paladin allowed cross-armor Cloth")
+
+-- Feral Cat Druid ignores weapon white DPS
+local catSpec = ns.Weights.GetSpec("DRUID", "cat")
+local highDpsNoStat = { inv = 17, cls = 2, sub = 5, s = { dmin = 120, dmax = 180, spd = 3000 } }
+local feralStick = { inv = 17, cls = 2, sub = 5, s = { str = 15, agi = 15, dmin = 20, dmax = 30, spd = 3000 } }
+check(ns.StatScorer.ScoreItem(highDpsNoStat, catSpec) == 0, "Feral Cat ignores raw weapon white DPS")
+check(ns.StatScorer.ScoreItem(feralStick, catSpec) > 60, "Feral Cat values str/agi on staff/mace")
+
+-- 2H vs MH+OH combined comparison
+local mhWeapon = { itemID = 90001, inv = 13, cls = 2, sub = 7, s = { str = 10, dmin = 45, dmax = 80, spd = 2400 } }
+local ohShield = { itemID = 90002, inv = 14, cls = 4, sub = 6, s = { str = 12, sta = 15, crit = 2, armor = 1200 } }
+local weak2H   = { inv = 17, cls = 2, sub = 1, s = { str = 5, dmin = 50, dmax = 75, spd = 2500 } }
+local snap2HCheck = {
+	classFile = "WARRIOR", classBit = 1, level = 40, spec = armsSpec,
+	slots = { [16] = mhWeapon, [17] = ohShield },
+	equippedIDs = { [90001] = true, [90002] = true },
+}
+local ctx2H = ns.StatScorer.BuildSlotContext(snap2HCheck, mhWeapon, ohShield)
+local expectedCombined = ns.StatScorer.ScoreItem(mhWeapon, armsSpec, ctx2H) + ns.StatScorer.ScoreItem(ohShield, armsSpec, ctx2H)
+local wwEval = ns.StatScorer.EvaluateCandidate(6975, ns.Items[6975], snap2HCheck)
+check(wwEval == nil or math.abs(wwEval.curScore - expectedCombined) < 0.2,
+	"2H comparison uses MH + OH combined score, never MH alone")
+check(ns.StatScorer.EvaluateCandidate(99999, weak2H, snap2HCheck) == nil,
+	"Weak 2H rejected when below MH + OH combined score")
+
+-- Dual ring slot picks weaker ring AND blocks duplicate unique ring
+local ringGood = { itemID = 2933, inv = 11, cls = 4, sub = 0, uniq = true, s = { str = 10, sta = 10 } }
+local ringWeak = { itemID = 90003, inv = 11, cls = 4, sub = 0, s = { sta = 2 } }
+local snapRing = {
+	classFile = "WARRIOR", classBit = 1, level = 39, spec = armsSpec,
+	slots = { [11] = ringGood, [12] = ringWeak },
+	equippedIDs = { [2933] = true, [90003] = true },
+}
+local dupUniq = { inv = 11, cls = 4, sub = 0, uniq = true, s = { str = 20, sta = 20 } }
+check(ns.StatScorer.EvaluateCandidate(2933, dupUniq, snapRing) == nil, "Unique ring already equipped is blocked")
+local newRing = { inv = 11, cls = 4, sub = 0, s = { str = 8, sta = 8 } }
+local ringEv = ns.StatScorer.EvaluateCandidate(90004, newRing, snapRing)
+check(ringEv ~= nil and ringEv.slotID == 12, "Dual ring evaluates against weaker slot (12)")
+
+---------------------------------------------------------------------------
+section("4. QuestUpgradeEngine: Lv.39 Warrior Whirlwind Axe & Faction Chain Start")
+---------------------------------------------------------------------------
+local weakMace = { itemID = 90010, inv = 17, ilvl = 28, q = 2, cls = 2, sub = 5, name = "旧战锤", s = { str = 5, dmin = 45, dmax = 70, spd = 3000 } }
+local snapWar39 = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 39, faction = "Alliance", money = 254000,
+	specKey = "arms", slots = { [16] = weakMace }, professions = { blacksmithing = { rank = 180 }, cooking = { rank = 175 } },
+})
+local qList, covered = ns.QuestUpgradeEngine.Scan(snapWar39, {
+	isCompletedFn = function() return false end,
+	playerMapID = 1453,
+})
+check(#qList > 0, "Lv.39 Warrior finds quest upgrades")
+local foundWW = nil
+for _, q in ipairs(qList) do
+	if q.itemID == 6975 then foundWW = q; break end
+end
+check(foundWW ~= nil, "Whirlwind Axe (6975) detected for Lv.39 Warrior")
+check(qList[1].itemID == 6975, "Whirlwind Axe ranked #1 Hero milestone upgrade")
+check(foundWW.nav and foundWW.nav.stepQuestID == 1718, "Whirlwind chain walks back to earliest prereq 1718 (岛民)")
+check(foundWW.nav.mapID == 1453 or foundWW.nav.mapID == 1455, "Alliance warrior navigates to Alliance trainer (Stormwind/Ironforge), NOT Horde Thunder Bluff")
+
+-- Verify Horde warrior resolves to Horde city for 1718!
+local hordeNav = ns.QuestUpgradeEngine.ResolveChainStart(1792, "Horde", 1454, function() return false end)
+check(hordeNav.mapID == 1454 or hordeNav.mapID == 1456 or hordeNav.mapID == 1458,
+	"Horde warrior navigates to Horde city trainer for 1718")
+
+-- Verify completed quest 1792 is excluded
+local qListDone = ns.QuestUpgradeEngine.Scan(snapWar39, {
+	isCompletedFn = function(qid) return qid == 1792 end,
+	playerMapID = 1453,
+})
+local foundDone = false
+for _, q in ipairs(qListDone) do if q.questID == 1792 then foundDone = true end end
+check(not foundDone, "Completed quest 1792 is excluded")
+
+---------------------------------------------------------------------------
+section("5. AHUpgradeScanner: 3-Stage Funnel, Budget Guard & Quest Conflict Guard")
+---------------------------------------------------------------------------
+local mockPrices = {
+	[3840] = 32000,   -- 3g 20s (within 40% of 25.4g = 10.16g)
+}
+local ahRep = ns.AHUpgradeScanner.Scan(snapWar39, covered, {
+	money = 254000,
+	budgetRatio = 0.40,
+	getPriceFn = function(iid)
+		if mockPrices[iid] then return mockPrices[iid], "scan" end
+		-- Make slot 16 BOE super pricey (20g > 10.16g budget) to test overBudget filter!
+		local it = ns.Items[iid]
+		if it and it.inv == 17 then return 200000, "scan" end
+		return 45000, "scan"
+	end,
+})
+check(#ahRep.funnel > 0 and #ahRep.funnel <= 22, "Funnel compresses BOE candidates to 1..22 items (got " .. #ahRep.funnel .. ")")
+check(ahRep.maxBudget == math.floor(254000 * 0.40), "Balanced budget guard is 40% of wallet")
+check(#ahRep.affordable > 0, "Affordable BOE list populated")
+for _, a in ipairs(ahRep.affordable) do
+	check(a.price <= ahRep.maxBudget, "Every affordable BOE obeys wallet budget cap")
+	check(a.grade == "S" or a.grade == "A" or a.grade == "B", "Valid S/A/B efficiency grade assigned")
+end
+-- Conservative budget (20% = 5.08g) filters a 6g item!
+local ahTight = ns.AHUpgradeScanner.Scan(snapWar39, covered, {
+	money = 254000,
+	budgetRatio = 0.20,
+	getPriceFn = function() return 60000, "scan" end, -- 6g > 5.08g
+})
+check(#ahTight.affordable == 0 and ahTight.overBudgetCount == #ahTight.funnel,
+	"Conservative 20% budget filters all 6g items when wallet is 25.4g")
+
+---------------------------------------------------------------------------
+section("6. PriceEngine: 5-Tier Resolution & Throttled AH Scan")
+---------------------------------------------------------------------------
+_G.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return mockState.auctionatorPrices[id] end } } }
+mockState.auctionatorPrices[3840] = 33000
+local pA, srcA = ns.PriceEngine.GetUnitPrice(3840)
+check(pA == 33000 and srcA == "auctionator", "PriceEngine resolves Auctionator price zero-wait")
+ns.PriceEngine.RecordPrice(3840, 31000)
+local pS, srcS = ns.PriceEngine.GetUnitPrice(3840)
+check(pS == 31000 and srcS == "scan", "Fresh GearForge scan takes priority over Auctionator")
+ns.GetDB().vendorPrices[4470] = 38
+local pV, srcV = ns.PriceEngine.GetUnitPrice(4470)
+check(pV == 38 and srcV == "vendor", "Vendor price has top priority")
+
+---------------------------------------------------------------------------
+section("7. EnchantAdvisor: 10 Slots (incl. Forever Neck/Offhand) & Tier 0-3 Guard")
+---------------------------------------------------------------------------
+-- Case A: Lv.28 green chest + white boots + Lv.35 blue Neck + Lv.60 Caster Offhand
+local snapEnchLow = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 28, money = 50000, specKey = "arms",
+	slots = {
+		[5] = { slotID = 5, itemID = 1001, name = "过渡绿胸", q = 2, ilvl = 28, inv = 5, enchantID = 0 },
+		[8] = { slotID = 8, itemID = 1002, name = "白字破靴", q = 1, ilvl = 15, inv = 8, enchantID = 0 },
+		[2] = { slotID = 2, itemID = 1003, name = "蓝色项链", q = 3, ilvl = 28, inv = 2, enchantID = 0 },
+		[16] = { slotID = 16, itemID = 6975, name = "旋风之斧", q = 3, ilvl = 40, inv = 17, enchantID = 0 },
+	},
+})
+local enchRep = ns.EnchantAdvisor.Audit(snapEnchLow, { getPriceFn = function() return 1500 end, getItemCountFn = function() return 0 end })
+local chestE, bootsE, neckE, wwE
+for _, e in ipairs(enchRep.items) do
+	if e.slotID == 5 then chestE = e end
+	if e.slotID == 8 then bootsE = e end
+	if e.slotID == 2 then neckE = e end
+	if e.slotID == 16 then wwE = e end
+end
+check(bootsE and bootsE.status == "skip" and bootsE.tier == 0, "Tier 0 white boots skipped (don't waste enchants)")
+check(chestE and chestE.tier == 1 and chestE.recTier == 1, "Lv.28 green chest gets Tier 1 budget enchant (never Tier 3)")
+check(wwE and wwE.tier == 2, "Milestone Whirlwind Axe gets Tier 2 enchant")
+check(neckE and neckE.slotKey == "NECK" and neckE.isForeverSlot == true and neckE.recommended ~= nil,
+	"Forever exclusive NECK slot audited with real Forever enchant")
+
+-- Case B: Lv.60 Mage with Off-hand Held (inv=23)
+local snapMage60 = ns.GearInspector.BuildSnapshot({
+	classFile = "MAGE", level = 60, money = 5000000, specKey = "frost",
+	slots = {
+		[17] = { slotID = 17, itemID = 2001, name = "团本副手书", q = 4, ilvl = 65, inv = 23, enchantID = 0 },
+		[2]  = { slotID = 2,  itemID = 2002, name = "法伤项链", q = 4, ilvl = 65, inv = 2, enchantID = 0 },
+	},
+})
+local enchMage = ns.EnchantAdvisor.Audit(snapMage60, { getPriceFn = function() return 10000 end, getItemCountFn = function() return 0 end })
+local ohFound, nkFound = false, false
+for _, e in ipairs(enchMage.items) do
+	if e.slotKey == "OFFHAND" and e.recommended then ohFound = true end
+	if e.slotKey == "NECK" and e.recommended then nkFound = true end
+end
+check(ohFound and nkFound, "Lv.60 Mage audits BOTH Forever NECK & OFFHAND slots")
+
+---------------------------------------------------------------------------
+section("8. ConsumableAdvisor: Buff Detection & Self-Cook vs AH Cost Compare")
+---------------------------------------------------------------------------
+local consRep = ns.ConsumableAdvisor.Audit(snapWar39, {
+	buffs = {},
+	weaponEnch = false,
+	getBagCountFn = function() return 0 end,
+	getPriceFn = function(iid)
+		-- Make food product expensive (50s) and ingredients cheap (5s) -> should recommend Self-Cook!
+		for _, fd in ipairs(ns.Consumables.Foods) do
+			if fd.itemID == iid then return 5000 end
+		end
+		return 500
+	end,
+})
+check(#consRep.items >= 2, "ConsumableAdvisor returns food + elixir + weapon oil/stone")
+check(consRep.hasFoodBuff == false and consRep.missingBuffCount >= 2, "Detects missing Well Fed & Elixir buffs")
+local foodItem = consRep.items[1]
+check(foodItem.id == "food" and foodItem.preferCraft == true and foodItem.saveCopper > 0,
+	"Recommends Self-Cook when cooking mats are cheaper than AH finished food")
+
+-- With active Well Fed buff
+local consFed = ns.ConsumableAdvisor.Audit(snapWar39, {
+	buffs = { { name = "进食充分", spellId = 19705 } },
+	weaponEnch = true,
+	getBagCountFn = function() return 5 end,
+	getPriceFn = function() return 1000 end,
+})
+check(consFed.hasFoodBuff == true and consFed.items[1].status == "ok", "Detects active Well Fed buff")
+
+---------------------------------------------------------------------------
+section("9. CampAdvisor: Cozy Sleeping Bag, Tents, 3-Tier Campfires & 10 Facilities")
+---------------------------------------------------------------------------
+local campRep = ns.CampAdvisor.Audit(snapWar39, {
+	getItemCountFn = function(iid)
+		if iid == 279981 or iid == 279978 then return 1 end -- owns Basic Campfire & Camp Tent
+		return 0
+	end,
+	isQuestDoneFn = function() return false end,
+	hasAuraFn = function() return false end,
+})
+check(campRep.ownedFireTier == 1, "Detects Basic Campfire Kit (279981)")
+check(campRep.hasSleepingBag == false, "Detects missing Cozy Sleeping Bag (211527)")
+check(campRep.buffActive == false, "Detects missing 1h Camp Benefits buff (1229741)")
+local foundBag, foundBSFac, foundAlchFac = nil, false, false
+for _, it in ipairs(campRep.items) do
+	if it.id == "sleeping_bag" then foundBag = it end
+	if it.id == "facility_blacksmithing" then foundBSFac = true end
+	if it.id == "facility_alchemy" then foundAlchFac = true end
+end
+check(foundBag ~= nil and foundBag.navTarget and foundBag.navTarget.mapID == 1436,
+	"Alliance Lv.39 sleeping bag navigates to Westfall (1436)")
+check(foundBSFac == true and foundAlchFac == false,
+	"Camp facilities filtered strictly to player's learned professions (Blacksmithing yes, Alchemy no)")
+
+-- Horde Sleeping Bag starts in Barrens (1413)
+local snapHorde = ns.GearInspector.BuildSnapshot({
+	classFile = "SHAMAN", level = 20, faction = "Horde", professions = {},
+})
+local campHorde = ns.CampAdvisor.Audit(snapHorde, {
+	getItemCountFn = function() return 0 end,
+	isQuestDoneFn = function() return false end,
+	hasAuraFn = function() return false end,
+})
+local hBag = nil
+for _, it in ipairs(campHorde.items) do if it.id == "sleeping_bag" then hBag = it end end
+check(hBag and hBag.navTarget and hBag.navTarget.mapID == 1413,
+	"Horde sleeping bag navigates to Barrens (1413)")
+
+---------------------------------------------------------------------------
+section("10. Opt-In Navigation State Machine & Arrow / Minimap Math")
+---------------------------------------------------------------------------
+local started = ns.Navigator.StartNav({ mapID = 1436, x = 37.4, y = 50.8, title = "睡袋起点", kind = "camp" })
+check(started == true and ns.Navigator.IsNavActive() == true, "StartNav explicitly enables navActive")
+check(ns.Navigator.GetActiveTarget().mapID == 1436, "Active target stored cleanly")
+ns.Navigator.StopNav(true)
+check(ns.Navigator.IsNavActive() == false and ns.Navigator.GetActiveTarget() == nil, "StopNav resets to idle zero-disturbance")
+
+local ang = ns.Arrow.ComputeRelativeAngle(0, 0, 0, 100, 0)
+check(math.abs(ang - math.pi / 2) < 0.01, "Arrow.ComputeRelativeAngle computes exact relative heading")
+local sx, sy, clipped = ns.MinimapOverlay.ProjectWorldPoint(0, 0, 50, 0, 200, 70, nil)
+check(sx == 0 and sy > 0 and clipped == false, "MinimapOverlay.ProjectWorldPoint projects north to +Y")
+
+---------------------------------------------------------------------------
+section("11. SlotCatalog: Per-Slot Multi-Source (Quest + 5-Man Dungeon + AH BOE)")
+---------------------------------------------------------------------------
+local fullRep = ns.UpgradeAggregator.RunAudit({
+	classFile = "WARRIOR", level = 39, faction = "Alliance", money = 254000,
+	specKey = "arms", slots = { [16] = weakMace },
+	isCompletedFn = function() return false end,
+	playerMapID = 1453,
+	getPriceFn = function() return 35000, "scan" end,
+})
+check(fullRep.slotSummaries ~= nil and fullRep.slotSummaries[16] ~= nil, "BuildSlotSummaries populates 17 slots")
+check(fullRep.slotSummaries[3] ~= nil and fullRep.slotSummaries[2] ~= nil, "Summaries cover Shoulder(3) and Neck(2)")
+
+local slot16All = ns.SlotCatalog.GetSlotCandidates(16, fullRep, {
+	sourceFilter = "all", includeUpcoming = true,
+	isCompletedFn = function() return false end,
+	getPriceFn = function() return 35000, "scan" end,
+})
+local hasQ, hasD = false, false
+for _, c in ipairs(slot16All.candidates) do
+	if c.kind == "quest" then hasQ = true end
+	if c.kind == "dungeon" then hasD = true end
+end
+check(hasQ and hasD, "Slot 16 returns both Quest & 5-Man Dungeon upgrades")
+
+local slot16Dung = ns.SlotCatalog.GetSlotCandidates(16, fullRep, { sourceFilter = "dungeon", includeUpcoming = true })
+check(#slot16Dung.candidates > 0, "Dungeon-only filter returns 5-man weapon drops")
+local hasRavager = false
+for _, c in ipairs(slot16Dung.candidates) do
+	check(c.kind == "dungeon" and c.navTarget and c.navTarget.mapID > 0, "Dungeon drop has valid entrance navTarget")
+	if c.itemID == 7717 then hasRavager = true end
+end
+check(hasRavager, "Slot 16 5-man Dungeon list includes Scarlet Armory drop Ravager (7717)")
+
+local slot3Dung = ns.SlotCatalog.GetSlotCandidates(3, fullRep, { sourceFilter = "dungeon", includeUpcoming = true })
+local foundHerod = false
+for _, c in ipairs(slot3Dung.candidates) do
+	if c.itemID == 7718 then foundHerod = true end
+end
+check(foundHerod, "Shoulder slot (3) includes Herod's Shoulder (7718) from Scarlet Armory")
+
+---------------------------------------------------------------------------
+section("12. Cross-Character Shared Watchlist (Bank Alt Proxy AH Scan)")
+---------------------------------------------------------------------------
+-- Simulate Lv.39 Main saving its watchlist
+mockState.guid = "Player-0-MAIN39"
+ns.AHUpgradeScanner.SaveCharWatchlist(fullRep)
+local wlMain = ns.GetDB().sharedWatchlist["Player-0-MAIN39"]
+check(wlMain ~= nil and #wlMain.items > 0 and wlMain.level == 39, "Main character watchlist persisted to GearForgeDB.sharedWatchlist")
+
+-- Switch to Lv.1 Bank Alt -> should see Main's watchlist!
+mockState.guid = "Player-0-BANKALT1"
+local otherChars, mergedIDs = ns.AHUpgradeScanner.GetOtherCharsWatchlist()
+check(#otherChars == 1 and otherChars[1].level == 39 and #mergedIDs == #wlMain.items,
+	"Lv.1 Bank Alt sees Main character's watchlist cleanly")
+
+-- Bank Alt records a scanned price into account-level GearForgeDB.prices -> Main sees it immediately!
+local watchedId = mergedIDs[1]
+ns.PriceEngine.RecordPrice(watchedId, 42000)
+mockState.guid = "Player-0-MAIN39"
+local pShared, srcShared = ns.PriceEngine.GetUnitPrice(watchedId)
+check(pShared == 42000 and srcShared == "scan", "Price scanned by Bank Alt is immediately readable on Main character")
+
+---------------------------------------------------------------------------
+section("13. Automated Scoring Intelligence (Phase Scaling, Hit Cap, Racial Skill & Forever BiS)")
+---------------------------------------------------------------------------
+-- A. Level-phase auto adaptation: Lv.30 leveling values Stamina more than Lv.60 DPS endgame
+local staItem = { inv = 5, cls = 4, sub = 3, s = { sta = 20 } }
+local scLow = ns.StatScorer.ScoreItem(staItem, armsSpec, { level = 30 })
+local scEnd = ns.StatScorer.ScoreItem(staItem, armsSpec, { level = 60 })
+check(scLow > scEnd, "Leveling phase (Lv.30) automatically weights Stamina higher than Lv.60 DPS endgame")
+
+-- B. Automatic Hit-Cap diminishing returns (Lv.60 Human melee hit cap = 6%)
+local hitRing = { inv = 11, cls = 4, sub = 0, s = { hit = 2 } }
+local scUnderCap = ns.StatScorer.ScoreItem(hitRing, armsSpec, { level = 60, raceFile = "Human", hitCap = 6, otherHit = 2 })
+local scOverCap  = ns.StatScorer.ScoreItem(hitRing, armsSpec, { level = 60, raceFile = "Human", hitCap = 6, otherHit = 6 })
+check(scUnderCap > scOverCap * 3.0, "Hit above automatic cap (6%) is automatically discounted to 25% weight")
+
+-- C. Automatic Racial Weapon-Skill Synergy (Human Sword/Mace vs Axe; Orc Axe vs Sword)
+local sword2H = { inv = 17, cls = 2, sub = 8, s = { dmin = 100, dmax = 150, spd = 3500 } }
+local axe2H   = { inv = 17, cls = 2, sub = 1, s = { dmin = 100, dmax = 150, spd = 3500 } }
+local humanSword = ns.StatScorer.ScoreItem(sword2H, armsSpec, { level = 60, raceFile = "Human" })
+local humanAxe   = ns.StatScorer.ScoreItem(axe2H, armsSpec, { level = 60, raceFile = "Human" })
+local orcAxe     = ns.StatScorer.ScoreItem(axe2H, armsSpec, { level = 60, raceFile = "Orc" })
+local orcSword   = ns.StatScorer.ScoreItem(sword2H, armsSpec, { level = 60, raceFile = "Orc" })
+check(humanSword > humanAxe, "Human automatically gets racial Sword/Mace bonus over identical Axe")
+check(orcAxe > orcSword, "Orc automatically gets racial Axe bonus over identical Sword")
+
+-- D. Automatic Forever 1.60.1 BiS phase tagging (Lv.20 & Lv.30)
+local bis20 = ns.BisTags.GetTag(6627, "WARRIOR", "arms", 20)
+check(bis20 ~= nil and bis20.tier == 1 and bis20.level == 20, "BisTags auto-identifies Lv.20 Warrior Arms Forever BiS (6627)")
+local bisFar = ns.BisTags.GetTag(6627, "WARRIOR", "arms", 55)
+check(bisFar == nil, "Lv.20 BiS tag automatically fades out at Lv.55")
+
+-- E. AutoProfile transparent summary
+local profSum = ns.StatScorer.GetAutoProfile(snapWar39)
+check(profSum and profSum.phaseKey == "leveling" and profSum.hitCap == 5, "AutoProfile builds transparent leveling summary")
+
+-- F. Exact regression test: Lv.33 Human Prot Warrior wearing Green Iron Helm (3836) checking Slot 1 (Head) -> 5-man dungeons
+local greenIronHelm = ns.Items[3836]
+check(greenIronHelm ~= nil, "Green Iron Helm (3836) present in Items")
+local snapProt33 = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 33, faction = "Alliance", raceFile = "Human",
+	specKey = "prot", slots = { [1] = { slotID = 1, itemID = 3836, name = greenIronHelm.name, inv = 1, ilvl = 34, q = 2, cls = 4, sub = 3, s = greenIronHelm.s } },
+})
+local repProt33 = { snapshot = snapProt33, coveredSlots = {}, enchants = { items = {} } }
+local headDung = ns.SlotCatalog.GetSlotCandidates(1, repProt33, { sourceFilter = "dungeon", includeUpcoming = true })
+check(#headDung.candidates >= 4, "Lv.33 Prot Warrior sees >= 4 5-man dungeon Mail helms (got " .. #headDung.candidates .. ")")
+local foundTusk, foundHerodHelm, foundSMGY = false, false, false
+for _, c in ipairs(headDung.candidates) do
+	if c.itemID == 6686 then foundTusk = true end
+	if c.itemID == 7719 then foundHerodHelm = true end
+	if c.itemID == 274291 then foundSMGY = true end
+end
+check(foundTusk and foundHerodHelm and foundSMGY, "Lv.33 Prot Warrior 5-man Head list includes 6686(Forever 308armor), 7719(Herod), and 274291(Forever SM GY)")
+
+---------------------------------------------------------------------------
+section("14. Cross-Character Shopping List & 1-Click AH QuickBuy")
+---------------------------------------------------------------------------
+ns.ShoppingList.ClearAll()
+mockState.guid = "Player-0-MAIN39"
+mockState.name = "陌上猛虎"
+mockState.level = 39
+ns.ShoppingList.Add({ itemID = 3840, name = "强击护手", qty = 1, kind = "ah", slotName = "手部" })
+ns.ShoppingList.Add({ itemID = 11137, name = "梦境之尘", qty = 4, kind = "enchant", slotName = "武器" })
+ns.ShoppingList.Add({ itemID = 11137, name = "梦境之尘", qty = 2, kind = "enchant", slotName = "武器" }) -- merges to 6!
+
+-- Switch to Lv.1 Bank Alt -> full account list visible!
+mockState.guid = "Player-0-BANKALT1"
+mockState.name = "拍卖小号"
+mockState.level = 1
+local cartItems, pendingCnt = ns.ShoppingList.GetItems()
+check(#cartItems == 2 and pendingCnt == 2, "Bank Alt sees 2 pending items queued by Main character")
+local dustRow
+for _, ci in ipairs(cartItems) do if ci.itemID == 11137 then dustRow = ci end end
+check(dustRow and dustRow.qty == 6 and dustRow.forChar == "陌上猛虎", "Duplicate shopping adds merge qty cleanly (4+2=6) & keep Main name")
+
+-- Test Auctionator export hook
+local exportedTerms = nil
+_G.Auctionator = { API = { v1 = { MultiSearchAdvanced = function(_, terms) exportedTerms = terms end } } }
+local expOk = ns.ShoppingList.ExportToAuctionator()
+check(expOk == true and exportedTerms and #exportedTerms == 2, "ExportToAuctionator dispatches exact multi-search terms")
+_G.Auctionator = nil
+
+-- Test 1-Click Buy via C_AuctionHouse.PlaceBid (BOE) & Start/ConfirmCommoditiesPurchase (Commodity)
+local bidsPlaced, commStarted, commConfirmed = 0, 0, 0
+_G.AuctionHouseFrame = { IsShown = function() return true end, SelectBrowseResult = function() end }
+_G.C_AuctionHouse = {
+	IsThrottledMessageSystemReady = function() return true end,
+	MakeItemKey = function(iid) return { itemID = iid } end,
+	GetItemKeyInfo = function(k) return { itemID = k.itemID, isCommodity = (k.itemID == 11137) } end,
+	SendSearchQuery = function() end,
+	GetNumItemSearchResults = function() return 1 end,
+	GetItemSearchResultInfo = function() return { auctionID = 9001, buyoutAmount = 25000 } end,
+	GetNumCommoditySearchResults = function() return 1 end,
+	GetCommoditySearchResultInfo = function() return { unitPrice = 1500, quantity = 20 } end,
+	PlaceBid = function(aid, amt) if aid == 9001 and amt == 25000 then bidsPlaced = bidsPlaced + 1 end end,
+	StartCommoditiesPurchase = function(iid, qty) if iid == 11137 and qty == 6 then commStarted = commStarted + 1 end end,
+	ConfirmCommoditiesPurchase = function(iid, qty) if iid == 11137 and qty == 6 then commConfirmed = commConfirmed + 1 end end,
+}
+mockState.money = 500000 -- 50g
+-- Trigger AUCTION_HOUSE_SHOW + ITEM_SEARCH_RESULTS_UPDATED for 3840 -> ReadyListing populated -> QuickBuyReady!
+ns.DispatchEvent("AUCTION_HOUSE_SHOW")
+ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+local readyBOE = ns.PriceEngine.GetReadyListing(3840)
+check(readyBOE ~= nil and readyBOE.auctionID == 9001 and readyBOE.buyoutAmount == 25000, "PriceEngine captures ready BOE listing for 1-click buy")
+local boughtBOE = ns.PriceEngine.QuickBuyReady(3840, 1)
+check(boughtBOE == true and bidsPlaced == 1, "QuickBuyReady places PlaceBid buyout for BOE item")
+check(ns.ShoppingList.GetPendingCount() == 1, "Buying BOE automatically decrements pending count via AH_PURCHASE_SENT")
+
+-- Commodity 2-step purchase with safety guard
+ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
+local boughtComm = ns.PriceEngine.QuickBuyReady(11137, 6)
+check(boughtComm == true and commStarted == 1, "QuickBuyReady starts commodity purchase for 6x Dream Dust")
+ns.DispatchEvent("COMMODITY_PRICE_UPDATED", 1500, 9000)
+check(commConfirmed == 1 and ns.ShoppingList.GetPendingCount() == 0, "COMMODITY_PRICE_UPDATED confirms safe purchase & marks cart complete")
+local cleared = ns.ShoppingList.ClearBought()
+check(cleared == 2 and #ns.ShoppingList.GetItems() == 0, "ClearBought removes completed shopping items cleanly")
+ns.DispatchEvent("AUCTION_HOUSE_CLOSED")
+_G.AuctionHouseFrame = nil
+_G.C_AuctionHouse = nil
+
+---------------------------------------------------------------------------
+section("15. DungeonAdvisor: Best 5-Man Dungeon Ranking (Leveling & Lv.60 Endgame)")
+---------------------------------------------------------------------------
+-- A. Lv.33 Prot Warrior (wearing Green Iron Helm + weak weapon)
+mockState.itemCounts = {}
+local rep33Full = ns.UpgradeAggregator.RunAudit({
+	classFile = "WARRIOR", level = 33, faction = "Alliance", raceFile = "Human",
+	specKey = "prot", money = 168100,
+	slots = {
+		[1] = { slotID = 1, itemID = 3836, name = greenIronHelm.name, inv = 1, ilvl = 34, q = 2, cls = 4, sub = 3, s = greenIronHelm.s },
+		[16] = weakMace,
+	},
+	isCompletedFn = function() return false end,
+})
+check(rep33Full.dungeons and rep33Full.bestDungeon ~= nil, "Lv.33 Prot Warrior ranks worthwhile 5-man dungeons")
+check(rep33Full.bestDungeon.needCount >= 2 and rep33Full.bestDungeon.totalGainPct > 0, "Top dungeon reports exact remaining needCount & totalGainPct")
+check(rep33Full.bestDungeon.navTarget and rep33Full.bestDungeon.navTarget.mapID > 0, "Top dungeon provides valid entrance navigation waypoint")
+
+-- Verify owning a boss drop in bags automatically deducts it from dungeon needCount!
+local firstDropID = rep33Full.bestDungeon.drops[1].itemID
+local beforeNeed = rep33Full.bestDungeon.needCount
+local bestKey = rep33Full.bestDungeon.key
+mockState.itemCounts[firstDropID] = 1
+local dungAfterLoot = ns.DungeonAdvisor.Rank(rep33Full.snapshot, rep33Full.quests)
+local afterBucket
+for _, dbk in ipairs(dungAfterLoot.list) do if dbk.key == bestKey then afterBucket = dbk end end
+check(not afterBucket or afterBucket.needCount == beforeNeed - 1, "Looting a dungeon drop into bags automatically deducts needCount")
+mockState.itemCounts = {}
+
+-- B. Lv.60 Endgame Pre-BiS Warrior -> ranks Lv.55-60 5-man dungeons!
+local rep60 = ns.UpgradeAggregator.RunAudit({
+	classFile = "WARRIOR", level = 60, faction = "Alliance", raceFile = "Human",
+	specKey = "arms", money = 1500000,
+	slots = { [16] = weakMace },
+	isCompletedFn = function() return false end,
+})
+check(rep60.dungeons and rep60.dungeons.totalDungeons >= 4 and rep60.bestDungeon ~= nil, "Lv.60 Warrior sees >= 4 endgame 5-man pre-BiS dungeons (got " .. (rep60.dungeons and rep60.dungeons.totalDungeons or 0) .. ")")
+check(rep60.bestDungeon.maxLv >= 55 and rep60.bestDungeon.levelFit == "满级必刷", "Lv.60 top dungeon is an endgame 55-60 dungeon labeled 满级必刷")
+
+-- C. showAllLevels returns dungeons across all brackets
+local dungAll = ns.DungeonAdvisor.Rank(rep33Full.snapshot, rep33Full.quests, { showAllLevels = true })
+check(dungAll.totalDungeons > rep33Full.dungeons.totalDungeons, "showAllLevels expands dungeon advisor across all 5-man brackets")
+
+-- D. 3-Way Route Summaries: Quest Zones + AH Slot-Best Buy Summary
+check(fullRep.questRoutes and fullRep.questRoutes.totalQuests > 0 and #(fullRep.questRoutes.zones) > 0,
+	"SummarizeQuests builds zone-grouped quest acquisition routes")
+check(fullRep.questRoutes.bestZone and fullRep.questRoutes.bestZone.count >= 1 and fullRep.questRoutes.bestZone.totalGainPct > 0,
+	"Best quest zone reports count & totalGainPct cleanly")
+check(fullRep.ahRoutes and fullRep.ahRoutes.totalSlots > 0,
+	"SummarizeAH builds slot-deduplicated gold-buy BOE summary")
+local seenAHSlot = {}
+local dupSlot = false
+for _, ai in ipairs(fullRep.ahRoutes.items) do
+	if seenAHSlot[ai.slotID] then dupSlot = true end
+	seenAHSlot[ai.slotID] = true
+end
+check(not dupSlot, "SummarizeAH deduplicates to #1 best BOE candidate per gear slot (no double-buy clutter)")
+check(fullRep.ahRoutes.pricedCount > 0 and fullRep.ahRoutes.estimatedCost > 0,
+	"SummarizeAH calculates total estimated gold cost across priced best-per-slot BOEs")
+
+---------------------------------------------------------------------------
+section("16. Multi-Modal Step-by-Step Route Planner (Flight/Boat/Zeppelin/Hearthstone/Teleport)")
+---------------------------------------------------------------------------
+-- A. Lv.33 Alliance in North STV -> Scarlet Monastery (Hearthstone on CD): MUST use Flight via Southshore (NEVER straight line or Lv.55 Plaguelands!)
+local cSTV, xSTV, ySTV = ns.Zones.MapToWorldStatic(1434, 35, 11)
+local stepsSM, secSM, sumSM = ns.NavBridge.PlanJourney(
+	{ c = cSTV, wx = xSTV, wy = ySTV, mapID = 1434, x = 35, y = 11 },
+	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
+	{ faction = "Alliance", level = 33, hearthReady = false }
+)
+check(#stepsSM >= 3 and secSM > 0, "STV -> Scarlet Monastery splits into >= 3 multi-step guidance legs")
+local hasFlightStep, usesSouthshore, avoidsWPL = false, false, true
+for _, s in ipairs(stepsSM) do
+	if s.kind == "flight" then hasFlightStep = true end
+	if s.title and s.title:find("南海镇", 1, true) then usesSouthshore = true end
+	if s.title and (s.title:find("冰风岗", 1, true) or s.title:find("鹰巢山", 1, true)) then avoidsWPL = false end
+end
+check(hasFlightStep and usesSouthshore and avoidsWPL, "Lv.33 Alliance STV -> SM uses safe Southshore flight & avoids high-level WPL/Hinterlands (" .. sumSM .. ")")
+
+-- B. Same route with Hearthstone bound in Ironforge READY -> uses Hearthstone as Step 1 & saves major time!
+local stepsHS, secHS = ns.NavBridge.PlanJourney(
+	{ c = cSTV, wx = xSTV, wy = ySTV, mapID = 1434, x = 35, y = 11 },
+	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
+	{ faction = "Alliance", level = 33, hearthReady = true, bindLoc = "铁炉堡" }
+)
+check(stepsHS[1] and stepsHS[1].kind == "hearth" and secHS < secSM, "Ready Ironforge Hearthstone becomes Step 1 and reduces travel time")
+
+-- C. Cross-continent Alliance Stormwind -> Razorfen Kraul (Barrens): MUST include Boat leg!
+local cSW, xSW, ySW = ns.Zones.MapToWorldStatic(1453, 60, 72)
+local stepsRFK = ns.NavBridge.PlanJourney(
+	{ c = cSW, wx = xSW, wy = ySW, mapID = 1453, x = 60, y = 72 },
+	{ mapID = 1413, x = 42.3, y = 89.6, title = "剃刀沼泽入口" },
+	{ faction = "Alliance", level = 33, hearthReady = false }
+)
+local hasBoat = false
+for _, s in ipairs(stepsRFK) do if s.kind == "boat" then hasBoat = true end end
+check(hasBoat and #stepsRFK >= 4, "Cross-continent Stormwind -> Razorfen Kraul automatically includes Boat leg")
+
+-- D. Cross-continent Horde Orgrimmar -> Scarlet Monastery: MUST include Undercity Zeppelin!
+local cOrg, xOrg, yOrg = ns.Zones.MapToWorldStatic(1454, 52, 65)
+local stepsHorde = ns.NavBridge.PlanJourney(
+	{ c = cOrg, wx = xOrg, wy = yOrg, mapID = 1454, x = 52, y = 65 },
+	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
+	{ faction = "Horde", level = 33, hearthReady = false }
+)
+local hasZepp = false
+for _, s in ipairs(stepsHorde) do if s.kind == "zeppelin" then hasZepp = true end end
+check(hasZepp and #stepsHorde == 3, "Horde Orgrimmar -> Scarlet Monastery plans 3-step Zeppelin route")
+
+-- E. Mage Teleport: Ironforge shortcut (must NOT walk through Dun Morogh -> Wetlands cliff!)
+local stepsMage = ns.NavBridge.PlanJourney(
+	{ c = cSTV, wx = xSTV, wy = ySTV, mapID = 1434, x = 35, y = 11 },
+	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
+	{ faction = "Alliance", level = 40, classFile = "MAGE", hearthReady = false, knownSpells = { [3562] = true }, hasRune = true }
+)
+check(stepsMage[1] and stepsMage[1].kind == "teleport" and stepsMage[2] and stepsMage[2].title:find("铁炉堡", 1, true) ~= nil,
+	"Mage Teleport: Ironforge routes via Ironforge Flight Master (respects Dun Morogh mountain wall)")
+
+-- F. Local same-zone short walk stays 1 direct road step!
+local cWF, xWF, yWF = ns.Zones.MapToWorldStatic(1436, 56, 53)
+local stepsLocal = ns.NavBridge.PlanJourney(
+	{ c = cWF, wx = xWF, wy = yWF, mapID = 1436, x = 56, y = 53 },
+	{ mapID = 1436, x = 42.6, y = 71.8, title = "死亡矿井入口" },
+	{ faction = "Alliance", level = 20, hearthReady = false }
+)
+check(#stepsLocal == 1 and stepsLocal[1].kind == "walk", "Short same-zone walk stays 1 direct road leg")
+
+print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))
+if failed > 0 then os.exit(1) end

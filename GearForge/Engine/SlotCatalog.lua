@@ -1,0 +1,466 @@
+-- GearForge Engine/SlotCatalog.lua
+-- Per-slot multi-source gear upgrade catalog (Quest Rewards + AH BOE + 5-Man Dungeon Drops)
+-- powering the Paperdoll 17-slot status badges and the right-hand slot candidate browser.
+
+local _, ns = ...
+
+local SlotCatalog = {}
+ns.SlotCatalog = SlotCatalog
+
+local pairs, ipairs, max, min, floor, log = pairs, ipairs, math.max, math.min, math.floor, math.log
+local LOG10 = log(10)
+
+local function log10(x)
+	return log(max(1, x)) / LOG10
+end
+
+local function bitAnd(a, b)
+	if bit and bit.band then return bit.band(a, b) end
+	local res, p = 0, 1
+	while a > 0 and b > 0 do
+		if (a % 2) == 1 and (b % 2) == 1 then res = res + p end
+		a = floor(a / 2); b = floor(b / 2); p = p * 2
+	end
+	return res
+end
+
+local function matchesSide(side, faction)
+	if not side or side == 3 or side == 0 then return true end
+	if side == 1 then return faction == "Alliance" end
+	if side == 2 then return faction == "Horde" end
+	return true
+end
+
+-- Exact mapping from physical equipment slotID -> matching invTypes
+SlotCatalog.SLOT_TO_INVS = {
+	[1]  = { 1 },
+	[2]  = { 2 },
+	[3]  = { 3 },
+	[5]  = { 5, 20 },
+	[6]  = { 6 },
+	[7]  = { 7 },
+	[8]  = { 8 },
+	[9]  = { 9 },
+	[10] = { 10 },
+	[11] = { 11 },
+	[12] = { 11 },
+	[13] = { 12 },
+	[14] = { 12 },
+	[15] = { 16 },
+	[16] = { 17, 13, 21 },
+	[17] = { 14, 23, 22, 13 },
+	[18] = { 15, 26, 25, 28 },
+}
+
+local function invMatchesSlot(inv, slotID)
+	local list = SlotCatalog.SLOT_TO_INVS[slotID]
+	if not list then return false end
+	for i = 1, #list do
+		if list[i] == inv then return true end
+	end
+	return false
+end
+
+-- Score a candidate specifically against the user-selected slotID
+local function evaluateForSlot(slotID, itemID, item, snapshot)
+	local spec = snapshot.spec
+	local evalLevel = max(snapshot.level or 1, item.req or 1)
+	if not ns.StatScorer.CanEquipItem(item, snapshot.classFile, snapshot.classBit, evalLevel, spec) then
+		return nil
+	end
+	-- Dual-wield guard when inspecting Off-hand (slot 17) with a 1H weapon
+	if slotID == 17 and item.cls == 2 then
+		local prof = ns.Weights.GetProficiency(snapshot.classFile)
+		if (snapshot.level or 1) < (prof.dualWieldLv or 99) then return nil end
+	end
+	local slots = snapshot.slots or {}
+	local curItem = slots[slotID]
+	if curItem and curItem.itemID == itemID then return nil end
+	-- Unique item already equipped in the OTHER finger/trinket slot
+	if item.uniq and snapshot.equippedIDs and snapshot.equippedIDs[itemID] then
+		return nil
+	end
+
+	local candWithId = {
+		itemID = itemID, inv = item.inv, ilvl = item.ilvl, req = item.req,
+		q = item.q, cls = item.cls, sub = item.sub, s = item.s,
+	}
+
+	local curScore = 0
+	local replacesBothHands = false
+	local slotCtx
+	if slotID == 16 and item.inv == 17 then
+		local mh, oh = slots[16], slots[17]
+		slotCtx = ns.StatScorer.BuildSlotContext(snapshot, mh, oh)
+		curScore = (mh and ns.StatScorer.ScoreItem(mh, spec, slotCtx) or 0)
+			+ (oh and ns.StatScorer.ScoreItem(oh, spec, slotCtx) or 0)
+		replacesBothHands = (oh ~= nil)
+	else
+		slotCtx = ns.StatScorer.BuildSlotContext(snapshot, curItem)
+		curScore = curItem and ns.StatScorer.ScoreItem(curItem, spec, slotCtx) or 0
+	end
+
+	local newScore = ns.StatScorer.ScoreItem(candWithId, spec, slotCtx)
+	if newScore <= 0.5 then return nil end
+
+	local delta = newScore - curScore
+	local isEmpty = (curItem == nil or curScore <= 0.1)
+	local gainPct = isEmpty and 100 or floor((delta / max(1, curScore)) * 100 + 0.5)
+
+	return {
+		curItem = curItem,
+		curScore = floor(curScore * 10 + 0.5) / 10,
+		newScore = newScore,
+		delta = floor(delta * 10 + 0.5) / 10,
+		gainPct = gainPct,
+		isEmptySlot = isEmpty,
+		replacesBothHands = replacesBothHands,
+	}
+end
+
+-- Build full multi-source candidate list for a single equipment slot
+function SlotCatalog.GetSlotCandidates(slotID, report, opts)
+	opts = opts or {}
+	report = report or (ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport())
+	if not (report and report.snapshot) then return { slotID = slotID, candidates = {} } end
+
+	local snap = report.snapshot
+	local C = ns.Compat
+	local items = ns.Items or {}
+	local quests = ns.QuestUpgrades or {}
+	local milestones = ns.Milestones or {}
+	local dungDrops = ns.DungeonDrops or {}
+	local dungEnts = ns.DungeonEntrances or {}
+	local boeByInv = ns.BOEByInv or {}
+	local dungByInv = ns.DungeonByInv or {}
+
+	local level = snap.level or 1
+	local faction = snap.faction or "Alliance"
+	local classBit = snap.classBit or 1
+	local sourceFilter = opts.sourceFilter or "all" -- "all" | "quest" | "ah" | "dungeon"
+	local includeUpcoming = (opts.includeUpcoming ~= false)
+	local onlyUpgrades = (opts.onlyUpgrades == true)
+	local maxReqLv = includeUpcoming and min(60, level + 5) or level
+	local minReqLv = max(1, level - 9)
+
+	local prof = ns.Weights.GetProficiency(snap.classFile)
+	local primaryArmorSub = (level >= 40) and prof.armorHigh or prof.armorLow
+
+	-- Helper: allow real upgrades (+5%+), AND when browsing a slot (onlyUpgrades == false) also include
+	-- same-level-bracket primary-armor/weapon peers so players can inspect ALL options in their dungeon/quest bracket!
+	local function passesSlotFilter(it, ev)
+		if not ev then return false end
+		if ev.isEmptySlot or ev.gainPct >= 5 then return true end
+		if onlyUpgrades then return false end
+		-- For non-upgrade peers: keep level-relevant items matching primary armor type (or non-armor/weapon slots)
+		if it.cls == 4 and it.sub and it.sub >= 1 and it.sub <= 4 then
+			if not (snap.spec and snap.spec.crossArmor) and it.sub ~= primaryArmorSub then
+				return false
+			end
+		end
+		local effLv = (it.req and it.req > 0) and it.req or (it.ilvl and max(1, it.ilvl - 5) or 1)
+		return effLv >= max(1, level - 8) and ev.gainPct >= -45
+	end
+
+	local isCompletedFn = opts.isCompletedFn or (C and C.IsQuestCompleted) or function() return false end
+	local priceFn = opts.getPriceFn or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local playerMapID = opts.playerMapID or (C and C.GetPlayerMapPosition and C.GetPlayerMapPosition()) or nil
+
+	local money = snap.money or 0
+	local budgetRatio = (ns.GetBudgetRatio and ns.GetBudgetRatio()) or 0.40
+	local maxBudget = floor(money * budgetRatio)
+	local coveredSlots = report.coveredSlots or {}
+
+	local byItemID = {}
+	local list = {}
+
+	local function registerCandidate(entry)
+		-- Automatically attach Forever 1.60.1 Community BiS tag if item matches current class/spec/phase
+		if ns.BisTags and ns.BisTags.GetTag and snap.spec then
+			entry.bisTag = ns.BisTags.GetTag(entry.itemID, snap.classFile, snap.spec.key, level)
+		end
+		local existing = byItemID[entry.itemID]
+		if existing then
+			-- Prefer quest > dungeon > ah if an item appears in multiple tables
+			local ord = { quest = 1, dungeon = 2, ah = 3 }
+			if (ord[entry.kind] or 9) < (ord[existing.kind] or 9) then
+				for i = 1, #list do
+					if list[i] == existing then list[i] = entry; break end
+				end
+				byItemID[entry.itemID] = entry
+			end
+			return
+		end
+		byItemID[entry.itemID] = entry
+		list[#list + 1] = entry
+	end
+
+	-- 1. Quest Rewards for this slot
+	if sourceFilter == "all" or sourceFilter == "quest" then
+		for qid, q in pairs(quests) do
+			if matchesSide(q.side, faction)
+				and (not q.reqClass or q.reqClass == 0 or bitAnd(q.reqClass, classBit) ~= 0)
+				and not isCompletedFn(qid)
+			then
+				local reqLv = q.req or 0
+				local qLv = q.lvl or reqLv
+				if reqLv <= maxReqLv and qLv <= maxReqLv + 10 and qLv >= max(1, level - 14) then
+					for _, iid in ipairs(q.rewards or {}) do
+						local it = items[iid]
+						if it and invMatchesSlot(it.inv, slotID) then
+							local ev = evaluateForSlot(slotID, iid, it, snap)
+							if passesSlotFilter(it, ev) then
+								local ms = milestones[iid]
+								local nav = ns.QuestUpgradeEngine.ResolveChainStart(qid, faction, playerMapID, isCompletedFn)
+								local zName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
+								local isSolo = (ms and ms.solo ~= nil) and ms.solo or (not q.dungeon)
+								local upcoming = reqLv > level
+
+								registerCandidate({
+									kind = "quest",
+									sourceTag = isSolo and "单人任务" or "副本任务",
+									itemID = iid,
+									itemName = it.name,
+									quality = it.q or 2,
+									ilvl = it.ilvl or 0,
+									reqLv = reqLv,
+									upcoming = upcoming,
+									slotID = slotID,
+									curItem = ev.curItem,
+									curScore = ev.curScore,
+									newScore = ev.newScore,
+									delta = ev.delta,
+									gainPct = ev.gainPct,
+									isEmptySlot = ev.isEmptySlot,
+									replacesBothHands = ev.replacesBothHands,
+									statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
+									questID = qid,
+									questName = q.name,
+									questLvl = qLv,
+									solo = isSolo,
+									milestone = ms,
+									zoneName = zName,
+									nav = nav,
+									routeSummary = string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点"),
+									routeNote = ms and ms.note or string.format("需要 %d 级 · %s · 免费获取", reqLv, isSolo and "单人可完成" or "建议 5 人小队"),
+									actionLabel = "带我去接任务 (" .. zName .. ")",
+									navTarget = (nav.mapID and nav.mapID > 0) and {
+										mapID = nav.mapID, x = nav.x, y = nav.y,
+										title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
+										subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", it.name),
+										kind = "quest", questID = nav.stepQuestID, itemID = iid,
+									} or nil,
+								})
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- 2. 5-Man Dungeon Boss Drops for this slot
+	if sourceFilter == "all" or sourceFilter == "dungeon" then
+		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
+			for _, iid in ipairs(dungByInv[inv] or {}) do
+				local it = items[iid]
+				local dr = dungDrops[iid]
+				if it and dr then
+					local reqLv = (it.req and it.req > 0) and it.req or dr.minLv
+					if reqLv <= maxReqLv and dr.minLv <= maxReqLv + 2 and dr.maxLv >= max(1, level - 7) then
+						local ev = evaluateForSlot(slotID, iid, it, snap)
+						if passesSlotFilter(it, ev) then
+							local ent = dungEnts[dr.key]
+							local entZone = ent and ent.mapID and C.GetMapName(ent.mapID) or dr.dungeon
+							local upcoming = reqLv > level
+							registerCandidate({
+								kind = "dungeon",
+								sourceTag = "5人本掉落",
+								itemID = iid,
+								itemName = C.GetItemName(iid, it.name),
+								quality = it.q or 3,
+								ilvl = it.ilvl or 0,
+								reqLv = reqLv,
+								upcoming = upcoming,
+								slotID = slotID,
+								curItem = ev.curItem,
+								curScore = ev.curScore,
+								newScore = ev.newScore,
+								delta = ev.delta,
+								gainPct = ev.gainPct,
+								isEmptySlot = ev.isEmptySlot,
+								replacesBothHands = ev.replacesBothHands,
+								statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
+								dungeonName = dr.dungeon,
+								bossName = dr.boss,
+								dungeonMinLv = dr.minLv,
+								dungeonMaxLv = dr.maxLv,
+								zoneName = entZone,
+								routeSummary = string.format("%s（%d-%d级）· %s", dr.dungeon, dr.minLv, dr.maxLv, dr.boss),
+								routeNote = string.format("5人地下城掉落 · 入口位于 %s", entZone),
+								actionLabel = "带我去副本入口 (" .. entZone .. ")",
+								navTarget = (ent and ent.mapID and ent.mapID > 0) and {
+									mapID = ent.mapID, x = ent.x, y = ent.y,
+									title = "副本入口：" .. dr.dungeon,
+									subtitle = string.format("%s · %s 掉落【%s】", entZone, dr.boss, it.name),
+									kind = "dungeon", itemID = iid,
+								} or nil,
+							})
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- 3. Auction House BOE Items for this slot
+	if sourceFilter == "all" or sourceFilter == "ah" then
+		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
+			for _, iid in ipairs(boeByInv[inv] or {}) do
+				local it = items[iid]
+				if it and it.boe and it.req >= minReqLv and it.req <= maxReqLv and it.ilvl <= maxReqLv + 9 then
+					local ev = evaluateForSlot(slotID, iid, it, snap)
+					if passesSlotFilter(it, ev) and (not onlyUpgrades or ev.isEmptySlot or ev.gainPct >= 8) then
+						local priceCopper, priceSrc = priceFn(iid)
+						local overBudget = (priceCopper and money > 0 and priceCopper > maxBudget) and true or false
+						local grade = "?"
+						if priceCopper and priceCopper > 0 then
+							local vs = ev.gainPct / log10(priceCopper / 10000 + 2)
+							grade = (vs >= 36 and "S") or (vs >= 20 and "A") or "B"
+						end
+						local qConf = coveredSlots[slotID]
+						local upcoming = (it.req or 0) > level
+						local priceStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper) or "待扫价"
+						registerCandidate({
+							kind = "ah",
+							sourceTag = "AH 装绑",
+							itemID = iid,
+							itemName = it.name,
+							quality = it.q or 2,
+							ilvl = it.ilvl or 0,
+							reqLv = it.req or 1,
+							upcoming = upcoming,
+							slotID = slotID,
+							curItem = ev.curItem,
+							curScore = ev.curScore,
+							newScore = ev.newScore,
+							delta = ev.delta,
+							gainPct = ev.gainPct,
+							isEmptySlot = ev.isEmptySlot,
+							replacesBothHands = ev.replacesBothHands,
+							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
+							price = priceCopper,
+							priceSource = priceSrc,
+							grade = grade,
+							overBudget = overBudget,
+							questConflict = qConf,
+							routeSummary = string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or ""),
+							routeNote = qConf
+								and string.format("提示：该部位可免费拿任务装【%s】，请酌情购买", qConf.itemName)
+								or (priceCopper and ("性价比评级 " .. grade .. " · 打开拍卖行可一键跳转搜索") or "打开拍卖行后点击即可直接搜索查价"),
+							actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and "在拍卖行中搜索" or "带我去最近拍卖师",
+						})
+					end
+				end
+			end
+		end
+	end
+
+	-- Sort: Positive upgrades strictly above non-upgrade peers; usable now > upcoming; milestone & BiS boost
+	local function rankKey(c)
+		local isUp = (c.isEmptySlot or (c.gainPct and c.gainPct > 0))
+		local upGroup = isUp and 500 or 0
+		local usableBonus = c.upcoming and -110 or 0
+		local msBonus = (isUp and c.milestone) and 55 or 0
+		local bisBonus = c.bisTag and ((c.bisTag.tier == 1) and 38 or 16) or 0
+		local kindBonus = (c.kind == "quest" and 18) or (c.kind == "dungeon" and 10) or (c.overBudget and -25 or 6)
+		return upGroup + usableBonus + msBonus + bisBonus + kindBonus + (c.gainPct or 0)
+	end
+
+	table.sort(list, function(a, b)
+		local ra, rb = rankKey(a), rankKey(b)
+		if ra ~= rb then return ra > rb end
+		if a.delta ~= b.delta then return a.delta > b.delta end
+		return a.itemID < b.itemID
+	end)
+
+	local trimmed = {}
+	for i = 1, min(36, #list) do
+		trimmed[i] = list[i]
+	end
+
+	-- Attach slot's enchant audit info
+	local enchInfo = nil
+	if report.enchants and report.enchants.items then
+		for _, e in ipairs(report.enchants.items) do
+			if e.slotID == slotID then enchInfo = e; break end
+		end
+	end
+
+	local eq = snap.slots and snap.slots[slotID]
+	local curScore = eq and ns.StatScorer.ScoreItem(eq, snap.spec) or 0
+
+	return {
+		slotID = slotID,
+		slotName = (ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID[slotID]) or "装备槽",
+		equipped = eq,
+		equippedScore = curScore,
+		enchantInfo = enchInfo,
+		candidates = trimmed,
+		totalFound = #list,
+	}
+end
+
+-- Fast 17-slot status summary for left-hand Paperdoll badges
+function SlotCatalog.BuildSlotSummaries(report, opts)
+	local snap = report and report.snapshot
+	if not snap then return {}, 16 end
+
+	local enchBySlot = {}
+	for _, e in ipairs((report.enchants and report.enchants.items) or {}) do
+		enchBySlot[e.slotID] = e
+	end
+
+	local summaries = {}
+	local bestSlotID, bestRank = 16, -1
+
+	for _, meta in ipairs(ns.GearInspector.SLOT_LIST) do
+		local sid = meta.id
+		local cat = SlotCatalog.GetSlotCandidates(sid, report, {
+			sourceFilter = "all",
+			includeUpcoming = false,
+			onlyUpgrades = true,
+			isCompletedFn = opts and opts.isCompletedFn,
+			getPriceFn = opts and opts.getPriceFn,
+			playerMapID = opts and opts.playerMapID,
+		})
+		local top = cat.candidates[1]
+		local eq = snap.slots and snap.slots[sid]
+		local ench = enchBySlot[sid]
+
+		local bestGain = top and top.gainPct or 0
+		local bestKind = top and top.kind or nil
+		local rank = bestGain + (top and top.milestone and 50 or 0) + (sid == 16 and 15 or 0)
+		if top and rank > bestRank then
+			bestRank = rank
+			bestSlotID = sid
+		end
+
+		summaries[sid] = {
+			slotID = sid,
+			slotName = meta.name,
+			equipped = eq,
+			isEmpty = (eq == nil),
+			bestGainPct = bestGain,
+			bestKind = bestKind,
+			bestItemName = top and top.itemName or nil,
+			bestIsMilestone = (top and top.milestone ~= nil) and true or false,
+			candidateCount = cat.totalFound or 0,
+			enchantInfo = ench,
+			enchantStatus = ench and ench.status or nil,
+			isForeverEnchant = (sid == 2 or sid == 17),
+		}
+	end
+
+	return summaries, bestSlotID
+end

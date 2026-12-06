@@ -1,4 +1,6 @@
 .DS_Store
 .backups/
+dist/
+*.zip
 *.log
 *.tmp

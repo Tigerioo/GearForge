@@ -1,0 +1,403 @@
+#!/usr/bin/env luajit
+-- GearForge Full Headless UI, HintBanner, AHCompanion, Arrow, MapOverlay & Minimap Smoke Test
+-- Loads EVERY file in GearForge.toc in exact TOC order under a WoW 16001 Frame/Texture/Event simulator.
+
+local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
+
+local passed, failed = 0, 0
+local function check(cond, msg)
+	if cond then
+		passed = passed + 1
+	else
+		failed = failed + 1
+		io.stderr:write("SMOKE FAIL: " .. tostring(msg) .. "\n")
+	end
+end
+
+-- Mock WoW 16001 UI Widget Engine
+local createdFrames = {}
+local registeredEvents = {}
+local slashCommands = {}
+
+local function makeWidget(kind, name, parent)
+	local w = {
+		_kind = kind, _name = name, _parent = parent,
+		_shown = true, _alpha = 1, _scale = 1, _w = 100, _h = 24,
+		_points = {}, _scripts = {}, _text = "", _children = {},
+	}
+	if name then _G[name] = w end
+	if parent and parent._children then parent._children[#parent._children + 1] = w end
+	createdFrames[#createdFrames + 1] = w
+
+	function w:Show() self._shown = true; if self._scripts.OnShow then self._scripts.OnShow(self) end end
+	function w:Hide() self._shown = false; if self._scripts.OnHide then self._scripts.OnHide(self) end end
+	function w:IsShown() return self._shown end
+	function w:SetParent(p) self._parent = p end
+	function w:GetParent() return self._parent end
+	function w:SetSize(a, b) self._w, self._h = a, b end
+	function w:SetWidth(a) self._w = a end
+	function w:SetHeight(b) self._h = b end
+	function w:GetWidth() return self._w end
+	function w:GetHeight() return self._h end
+	function w:GetRight() return self._right or self._w end
+	function w:GetCenter() return 500, 500 end
+	function w:GetEffectiveScale() return 1 end
+	function w:SetScale(s) self._scale = s end
+	function w:SetAlpha(a) self._alpha = a end
+	function w:SetFrameStrata(s) self._strata = s end
+	function w:GetFrameStrata() return self._strata or "MEDIUM" end
+	function w:SetToplevel(v) self._toplevel = v end
+	function w:Raise() end
+	function w:SetFrameLevel(l) self._level = l end
+	function w:GetFrameLevel() return self._level or 1 end
+	function w:SetClampedToScreen() end
+	function w:SetClipsChildren() end
+	function w:SetMovable() end
+	function w:EnableMouse() end
+	function w:EnableMouseWheel() end
+	function w:RegisterForDrag() end
+	function w:RegisterForClicks() end
+	function w:StartMoving() end
+	function w:StopMovingOrSizing() end
+	function w:ClearAllPoints() self._points = {} end
+	function w:SetAllPoints() end
+	function w:SetPoint(pt, rel, relPt, x, y) self._points[#self._points + 1] = { pt, rel, relPt, x or 0, y or 0 } end
+	function w:GetPoint(i) local p = self._points[i or 1]; if p then return p[1], p[2], p[3], p[4], p[5] end end
+	function w:SetScript(ev, fn) self._scripts[ev] = fn end
+	function w:HookScript(ev, fn)
+		local prev = self._scripts[ev]
+		self._scripts[ev] = function(...)
+			if prev then prev(...) end
+			fn(...)
+		end
+	end
+	function w:GetScript(ev) return self._scripts[ev] end
+	function w:Click(btn) if self._scripts.OnClick then self._scripts.OnClick(self, btn or "LeftButton") end end
+	function w:RegisterEvent(ev)
+		registeredEvents[ev] = registeredEvents[ev] or {}
+		registeredEvents[ev][#registeredEvents[ev] + 1] = self
+	end
+	function w:SetTexture() end
+	function w:SetTexCoord() end
+	function w:SetVertexColor() end
+	function w:SetRotation() end
+	function w:SetThickness() end
+	function w:SetStartPoint() end
+	function w:SetEndPoint() end
+	function w:SetFont() end
+	function w:SetTextColor() end
+	function w:SetJustifyH() end
+	function w:SetShadowOffset() end
+	function w:SetShadowColor() end
+	function w:SetWordWrap() end
+	function w:SetText(t) self._text = tostring(t or "") end
+	function w:GetText() return self._text end
+	function w:GetStringWidth() return #self._text * 6 end
+	function w:SetScrollChild(ch) self._scrollChild = ch end
+	function w:SetVerticalScroll(v) self._scroll = v end
+	function w:UpdateScrollChildRect() end
+	function w:SetUnit() end
+	function w:SetFacing() end
+	function w:SetCamDistanceScale() end
+	function w:TryOn() return true end
+	function w:Dress() end
+	function w:CreateTexture() return makeWidget("Texture", nil, self) end
+	function w:CreateLine() return makeWidget("Line", nil, self) end
+	function w:CreateFontString() return makeWidget("FontString", nil, self) end
+	return w
+end
+
+_G.CreateFrame = function(kind, name, parent) return makeWidget(kind, name, parent) end
+_G.UIParent = makeWidget("Frame", "UIParent", nil); _G.UIParent:SetSize(1920, 1080)
+_G.Minimap = makeWidget("Frame", "Minimap", _G.UIParent); _G.Minimap:SetSize(140, 140)
+_G.Minimap.GetZoom = function() return 2 end
+_G.WorldMapFrame = makeWidget("Frame", "WorldMapFrame", _G.UIParent)
+local mapCanvas = makeWidget("Frame", "WorldMapCanvas", _G.WorldMapFrame); mapCanvas:SetSize(1000, 668)
+_G.WorldMapFrame.GetCanvas = function() return mapCanvas end
+_G.WorldMapFrame.GetMapID = function() return 1436 end
+_G.WorldMapFrame.GetCanvasScale = function() return 1 end
+_G.WorldMapFrame.SetMapID = function() end
+_G.WorldMapFrame:Hide()
+_G.AuctionHouseFrame = makeWidget("Frame", "AuctionHouseFrame", _G.UIParent); _G.AuctionHouseFrame:Hide()
+_G.AuctionHouseFrame.SelectBrowseResult = function() end
+_G.CharacterFrame = makeWidget("Frame", "CharacterFrame", _G.UIParent); _G.CharacterFrame:Hide()
+_G.CharacterFrameCloseButton = makeWidget("Button", "CharacterFrameCloseButton", _G.CharacterFrame)
+_G.CharacterFrame.CloseButton = _G.CharacterFrameCloseButton
+_G.GameTooltip = { SetOwner = function() end, SetText = function() end, AddLine = function() end, Show = function() end, Hide = function() end }
+_G.STANDARD_TEXT_FONT = "Fonts\\ARKai_T.ttf"
+_G.SlashCmdList = slashCommands
+_G.DEFAULT_CHAT_FRAME = { AddMessage = function() end }
+
+local sim = {
+	inCombat = false,
+	inInstance = false,
+	ahOpen = false,
+	scanSent = {},
+	bidsPlaced = 0,
+}
+
+_G.GetRealmName = function() return "" end
+_G.UnitGUID = function() return "Player-0-SMOKE999" end
+_G.UnitName = function() return "测试战士" end
+_G.UnitRace = function() return "人类", "Human" end
+_G.UnitClass = function() return "战士", "WARRIOR", 1 end
+_G.UnitFactionGroup = function() return "Alliance" end
+_G.UnitLevel = function() return 39 end
+_G.GetMoney = function() return 254000 end
+_G.GetServerTime = function() return 1765001000 end
+_G.GetTime = function() return 100 end
+_G.InCombatLockdown = function() return sim.inCombat end
+_G.UnitAffectingCombat = function() return sim.inCombat end
+_G.IsInInstance = function() return sim.inInstance, sim.inInstance and "party" or "none" end
+_G.IsIndoors = function() return false end
+_G.GetPlayerFacing = function() return 0.5 end
+_G.GetCVar = function() return "0" end
+_G.GetTalentTabInfo = function(i) return "Tab" .. i, "", (i == 1 and 30 or 0) end
+_G.IsQuestFlaggedCompleted = function() return false end
+_G.GetWeaponEnchantInfo = function() return false, 0, 0, 0, false, 0, 0, 0 end
+_G.GetInventoryItemLink = function(_, slot)
+	if slot == 16 then return "|cff1eff00|Hitem:1264:0:0:0:0:0:0:0|h[碎头者]|h|r" end
+	if slot == 5  then return "|cff1eff00|Hitem:1273:0:0:0:0:0:0:0|h[森林链甲]|h|r" end
+	if slot == 2  then return "|cff0070dd|Hitem:7746:0:0:0:0:0:0:0|h[泰坦项链]|h|r" end
+	return nil
+end
+_G.GetInventoryItemID = function(_, slot)
+	local l = _G.GetInventoryItemLink("player", slot)
+	return l and tonumber(l:match("item:(%d+)")) or nil
+end
+_G.C_Item = {
+	GetItemCount = function() return 0 end,
+	GetItemStats = function() return nil end,
+	GetItemInfo = function() return nil end,
+}
+_G.C_UnitAuras = { GetPlayerAuraBySpellID = function() return nil end, GetAuraDataByIndex = function() return nil end }
+_G.C_SkillInfo = { GetSkillLineInfoByID = function(sid) if sid == 164 or sid == 185 then return { name = "prof", rank = 180, maxRank = 300, isHeader = false } end end }
+local ns = {}
+_G.C_Map = {
+	GetBestMapForUnit = function() return 1436 end,
+	GetPlayerMapPosition = function() return { x = 0.45, y = 0.55 } end,
+	GetWorldPosFromMapPos = function(mid, vec)
+		if ns.Zones and ns.Zones.MapToWorldStatic then
+			local c, wx, wy = ns.Zones.MapToWorldStatic(mid, vec.x * 100, vec.y * 100)
+			if c and wx and wy then return c, { x = wx, y = wy } end
+		end
+		return 0, { x = vec.x * 2000, y = vec.y * 2000 }
+	end,
+	GetMapPosFromWorldPos = function(_, vec, mapID)
+		local b = ns.Zones and ns.Zones.Bounds and ns.Zones.Bounds[mapID or 1436]
+		if b and b.bottom ~= b.top and b.right ~= b.left then
+			return mapID or 1436, { x = (vec.y - b.left) / (b.right - b.left), y = (vec.x - b.top) / (b.bottom - b.top) }
+		end
+		return mapID or 1436, { x = vec.x / 2000, y = vec.y / 2000 }
+	end,
+}
+_G.C_AuctionHouse = {
+	IsThrottledMessageSystemReady = function() return true end,
+	MakeItemKey = function(iid) return { itemID = iid } end,
+	GetItemKeyInfo = function(k) return { itemID = k.itemID, isCommodity = false } end,
+	SendSearchQuery = function(key) sim.scanSent[#sim.scanSent + 1] = key.itemID end,
+	GetNumItemSearchResults = function() return 1 end,
+	GetItemSearchResultInfo = function() return { auctionID = 7777, buyoutAmount = 32000 } end,
+	PlaceBid = function(aid, amt) if aid == 7777 and amt == 32000 then sim.bidsPlaced = sim.bidsPlaced + 1 end end,
+}
+_G.C_Timer = { After = function(_, fn) fn() end }
+_G.GearForgeDB = nil
+
+local function fireWowEvent(ev, ...)
+	for _, f in ipairs(registeredEvents[ev] or {}) do
+		if f._scripts.OnEvent then f._scripts.OnEvent(f, ev, ...) end
+	end
+end
+
+-- 1. Load EVERY file from GearForge.toc in exact TOC order
+local loadedCount = 0
+for line in io.lines(ROOT .. "/GearForge.toc") do
+	line = line:gsub("\r", "")
+	if line ~= "" and not line:match("^#") then
+		local rel = line:gsub("\\", "/")
+		local fn = assert(loadfile(ROOT .. "/" .. rel), "Failed to load " .. rel)
+		fn("GearForge", ns)
+		loadedCount = loadedCount + 1
+	end
+end
+check(loadedCount >= 24, "Loaded all " .. loadedCount .. " files from GearForge.toc cleanly")
+
+-- 2. Simulate PLAYER_LOGIN -> Verify Opt-In Idle Zero-Disturbance Contract
+fireWowEvent("PLAYER_LOGIN")
+check(ns.Navigator.IsNavActive() == false, "Post-login navActive == false")
+check(_G.GearForgeArrowFrame ~= nil and not _G.GearForgeArrowFrame:IsShown(), "Arrow MUST be hidden after login")
+check(_G.GearForgeMainWindow ~= nil and not _G.GearForgeMainWindow:IsShown(), "MainWindow starts hidden (zero disturbance)")
+check(_G.GearForgeMinimapButton ~= nil and _G.GearForgeMinimapButton:IsShown(), "Minimap button created and shown")
+check(_G.GearForgeCharFrameBtn ~= nil and _G.GearForgeCharFrameBtn:IsShown(), "CharacterFrame header launcher button created and attached")
+_G.CharacterFrame:Show()
+_G.GearForgeCharFrameBtn:Click("RightButton")
+check(not _G.CharacterFrame:IsShown(), "Clicking CharacterFrame button closes CharacterFrame so it never blocks MainWindow")
+check(_G.GearForgeMainWindow:IsShown() and ns.GetDB().ui.activeTab == "routes" and ns.MainWindow.GetRouteMode() == "dungeon",
+	"Right-clicking CharacterFrame button opens 获取路线 -> 下副本")
+_G.CharacterFrame:Show()
+_G.GearForgeCharFrameBtn:Click("LeftButton")
+check(not _G.CharacterFrame:IsShown() and _G.GearForgeMainWindow:IsShown(),
+	"Left-clicking CharacterFrame button closes CharacterFrame and shows MainWindow")
+ns.MainWindow.Hide()
+check(_G.GearForgeHintBanner ~= nil and _G.GearForgeHintBanner:IsShown(), "Idle HintBanner shown outdoors out of combat with high-value upgrades")
+
+-- Combat hides HintBanner
+sim.inCombat = true
+fireWowEvent("PLAYER_REGEN_DISABLED")
+check(not _G.GearForgeHintBanner:IsShown(), "HintBanner hides during combat")
+sim.inCombat = false
+fireWowEvent("PLAYER_REGEN_ENABLED")
+check(_G.GearForgeHintBanner:IsShown(), "HintBanner returns after leaving combat")
+
+-- Instance hides HintBanner
+sim.inInstance = true
+ns.HintBanner.Refresh()
+check(not _G.GearForgeHintBanner:IsShown(), "HintBanner hides inside dungeons/instances")
+sim.inInstance = false
+ns.HintBanner.Refresh()
+
+-- 3. Open MainWindow via /gf and exercise ALL 4 tabs
+local slash = slashCommands["GEARFORGE"]
+check(type(slash) == "function", "/gf slash handler registered")
+slash("")
+check(_G.GearForgeMainWindow:IsShown(), "/gf opens GearForgeMainWindow")
+check(not _G.GearForgeHintBanner:IsShown(), "HintBanner hides while MainWindow is open")
+
+for _, tab in ipairs({ "gear", "routes", "enchant", "food", "camp", "cart" }) do
+	ns.MainWindow.OpenTab(tab)
+	check(ns.GetDB().ui.activeTab == tab, "Switched cleanly to tab: " .. tab)
+end
+-- Exercise all 3 Acquisition Route sub-tabs: 做任务 / 用钱买 / 下副本 + mode toggles
+ns.MainWindow.OpenTab("quest")
+check(ns.MainWindow.GetRouteMode() == "quest", "OpenTab('quest') opens 做任务 route summary")
+_G.GearForgeMainWindow._modeBtn:Click("LeftButton") -- switch 按地区汇总 -> 按提升排行
+_G.GearForgeMainWindow._modeBtn:Click("LeftButton") -- switch back 按地区汇总
+ns.MainWindow.OpenTab("ah")
+check(ns.MainWindow.GetRouteMode() == "ah", "OpenTab('ah') opens 用钱买 route summary")
+check(_G.GearForgeAHSummaryCard ~= nil and _G.GearForgeAHSummaryCard:IsShown() and _G.GearForgeAHSummaryCard._line1:GetText():find("推荐总花费", 1, true) ~= nil,
+	"用钱买 tab displays prominent 推荐总花费 summary card")
+ns.MainWindow.OpenTab("dungeon")
+check(ns.MainWindow.GetRouteMode() == "dungeon", "OpenTab('dungeon') opens 下副本 route summary")
+
+-- 3.5 Exercise Paperdoll 17 slots, 3D Try-On, and Per-Slot Source Filters
+ns.MainWindow.OpenTab("gear")
+check(_G.GearForgePaperdollPanel ~= nil and _G.GearForgePaperdollPanel:IsShown(), "PaperdollPanel created and shown inside MainWindow")
+check(_G.GearForgeSlotBtn16 ~= nil and _G.GearForgeSlotBtn3 ~= nil and _G.GearForgeSlotBtn2 ~= nil, "Paperdoll creates Head/Neck/Shoulder/MainHand slot buttons")
+_G.GearForgeSlotBtn3:Click("LeftButton")
+check(ns.MainWindow.GetSelectedSlot() == 3, "Clicking Shoulder Paperdoll slot selects slot 3")
+_G.GearForgeSlotBtn16:Click("LeftButton")
+check(ns.MainWindow.GetSelectedSlot() == 16, "Clicking MainHand Paperdoll slot selects slot 16")
+for _, fk in ipairs({ "all", "quest", "ah", "dungeon", "all" }) do
+	ns.MainWindow.SetSourceFilter(fk)
+end
+check(ns.PaperdollPanel.TryOn(6975, "旋风之斧") == true, "3D DressUpModel TryOn executes cleanly")
+ns.PaperdollPanel.ResetModel()
+
+-- 4. Opt-in Navigation activation -> Multi-Step Route, Arrow [下一步], WorldMap & Minimap; /gf stop silences all!
+slash("nav")
+check(ns.Navigator.IsNavActive() == true, "/gf nav activates navigation")
+check(_G.GearForgeArrowFrame:IsShown(), "Arrow shows when navActive == true")
+
+-- Test multi-step long-distance journey UI (Westfall -> Scarlet Monastery) + [下一步] button + WorldMap render!
+ns.Navigator.StartNav({ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口", kind = "dungeon" })
+local navSt = ns.NavBridge.GetState()
+check(navSt and navSt.steps and #navSt.steps >= 2, "Long-distance StartNav generates multi-step route (" .. tostring(navSt and navSt.steps and #navSt.steps or 0) .. " steps)")
+ns.Arrow.OnUpdate(0.05)
+check(_G.GearForgeArrowFrame._nextBtn:IsShown(), "Arrow HUD displays [下一步] button on multi-step route")
+local idxBefore = navSt.stepIndex
+_G.GearForgeArrowFrame._nextBtn:Click("LeftButton")
+check(ns.NavBridge.GetState().stepIndex == idxBefore + 1, "Clicking Arrow [下一步] advances stepIndex cleanly")
+
+_G.WorldMapFrame:Show()
+if _G.GearForgeMapOverlay and _G.GearForgeMapOverlay._scripts.OnUpdate then
+	_G.GearForgeMapOverlay._scripts.OnUpdate(_G.GearForgeMapOverlay, 0.05)
+end
+if _G.GearForgeMinimapOverlay and _G.GearForgeMinimapOverlay._scripts.OnUpdate then
+	_G.GearForgeMinimapOverlay._scripts.OnUpdate(_G.GearForgeMinimapOverlay, 0.1)
+end
+
+slash("stop")
+check(ns.Navigator.IsNavActive() == false, "/gf stop returns to idle standby")
+check(not _G.GearForgeArrowFrame:IsShown(), "Arrow hides immediately on /gf stop")
+
+-- 5. Auction House Companion Panel: Shopping List 1-Click Buy + Throttled BOE Scan Flow
+_G.AuctionHouseFrame:Show()
+-- Pre-seed another character's watchlist AND a ShoppingList item (Main -> Bank Alt flow!)
+ns.GetDB().sharedWatchlist["Player-0-OTHERMAIN"] = {
+	name = "陌上猛虎", className = "战士", level = 39, specName = "武器战",
+	updatedAt = 1765000900, items = { 3840, 6975 }, boeCount = 1, matCount = 1,
+}
+ns.ShoppingList.ClearAll()
+ns.ShoppingList.Add({ itemID = 3840, name = "强击护手", qty = 1, kind = "ah", slotName = "手部" })
+fireWowEvent("AUCTION_HOUSE_SHOW")
+check(_G.GearForgeAHCompanion ~= nil and _G.GearForgeAHCompanion:IsShown(), "AHCompanion docks and shows on AUCTION_HOUSE_SHOW")
+check(ns.AHCompanion.GetMode() == "cart", "AHCompanion auto-opens in Shopping List (cart) mode when items are pending")
+
+-- Click sequential hero button -> Search -> ITEM_SEARCH_RESULTS_UPDATED -> flips to 1-Click Buy -> Click buys!
+_G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
+fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+check(_G.GearForgeAHCompanion._heroBuyBtn._label:GetText():find("一键购买", 1, true) ~= nil, "Hero CTA flips to 一键购买 on AH_LISTING_READY")
+_G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
+check(sim.bidsPlaced == 1 and ns.ShoppingList.GetPendingCount() == 0, "Clicking 一键购买 places bid and marks shopping item bought")
+
+-- Switch to BOE mode and verify cross-character proxy scan button & /gf scan
+ns.AHCompanion.OpenBOE()
+check(_G.GearForgeAHCompanion._altScanBtn:IsShown(), "AHCompanion BOE mode displays cross-character proxy scan button")
+
+slash("scan")
+check(#sim.scanSent > 0, "/gf scan triggers C_AuctionHouse.SendSearchQuery for BOE funnel")
+-- Simulate receiving item search result
+local firstSent = sim.scanSent[#sim.scanSent]
+fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = firstSent })
+check(ns.PriceEngine.GetUnitPrice(firstSent) == 32000, "ITEM_SEARCH_RESULTS_UPDATED caches buyout price")
+ns.PriceEngine.CancelScan()
+local beforeAlt = #sim.scanSent
+slash("scan alt")
+check(#sim.scanSent > beforeAlt, "/gf scan alt triggers cross-character proxy scan")
+
+_G.AuctionHouseFrame:Hide()
+fireWowEvent("AUCTION_HOUSE_CLOSED")
+check(not _G.GearForgeAHCompanion:IsShown(), "AHCompanion hides cleanly on AUCTION_HOUSE_CLOSED")
+check(not ns.PriceEngine.IsScanning(), "AH scan auto-cancels on AUCTION_HOUSE_CLOSED")
+
+-- 5.5 CraftForge Co-Existence Smart Docking & Compact Switcher Bar Test (Zero Overlap!)
+local mockCF = makeWidget("Frame", "CraftForgeAuctionSidebar", _G.UIParent)
+mockCF:SetSize(320, 460)
+mockCF._right = 1160
+mockCF:Show()
+_G.AuctionHouseFrame:Show()
+-- Case A: Wide screen (1920px -> 1160 + 6 + 336 = 1502 <= 1912) -> side-by-side right of CraftForge!
+_G.UIParent._right = 1920
+fireWowEvent("AUCTION_HOUSE_SHOW")
+local _, relWide = _G.GearForgeAHCompanion:GetPoint(1)
+check(relWide == mockCF and _G.GearForgeAHCompanion:IsShown() and mockCF:IsShown(),
+	"Wide screen docks GearForge side-by-side right of CraftForgeAuctionSidebar")
+check(not (_G.GearForgeAHDockSwitcher and _G.GearForgeAHDockSwitcher:IsShown()),
+	"Switcher stays hidden when side-by-side fits")
+
+-- Case B: Compact screen (1280px -> 1502 > 1272) -> compact switcher bar, NEVER both overlapping!
+_G.UIParent._right = 1280
+ns.AHCompanion.Refresh()
+check(_G.GearForgeAHDockSwitcher ~= nil and _G.GearForgeAHDockSwitcher:IsShown(),
+	"Compact screen shows CraftForge/GearForge switcher bar above sidebar")
+check(_G.GearForgeAHCompanion:IsShown() ~= mockCF:IsShown(),
+	"Compact screen guarantees ZERO overlap (exactly one sidebar visible at a time)")
+_G.GearForgeAHDockSwitcher._gfBtn:Click("LeftButton")
+check(_G.GearForgeAHCompanion:IsShown() and not mockCF:IsShown(), "Clicking 战备工坊 tab switches to GearForge cleanly")
+_G.GearForgeAHDockSwitcher._cfBtn:Click("LeftButton")
+check(mockCF:IsShown() and not _G.GearForgeAHCompanion:IsShown(), "Clicking 匠途工坊 tab switches back to CraftForge cleanly")
+
+_G.AuctionHouseFrame:Hide()
+fireWowEvent("AUCTION_HOUSE_CLOSED")
+check(not _G.GearForgeAHDockSwitcher:IsShown(), "Switcher hides cleanly on AUCTION_HOUSE_CLOSED")
+_G.CraftForgeAuctionSidebar = nil
+_G.UIParent._right = 1920
+
+-- 6. Exercise all remaining slash commands cleanly
+for _, cmd in ipairs({ "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
+	slash(cmd)
+end
+check(ns.Navigator.IsNavActive() == false, "Post-reset navActive remains false")
+
+print(string.format("\n==> UI Smoke Test Summary: %d passed, %d failed (frames created: %d).", passed, failed, #createdFrames))
+if failed > 0 then os.exit(1) end
