@@ -117,6 +117,7 @@ end
 for _, f in ipairs({
 	"Core/Init.lua", "Core/Compat.lua", "Core/Theme.lua",
 	"Data/Zones.lua", "Data/Weights.lua", "Data/Items.lua", "Data/DungeonDrops.lua", "Data/BisTags.lua",
+	"Data/GearSets.lua", "Data/PvpBis.lua",
 	"Data/QuestUpgrades.lua", "Data/Milestones.lua", "Data/NpcCoords.lua",
 	"Engine/GearInspector.lua", "Engine/StatScorer.lua", "Engine/QuestUpgradeEngine.lua",
 	"Engine/PriceEngine.lua", "Engine/ShoppingList.lua", "Engine/AHUpgradeScanner.lua",
@@ -861,6 +862,152 @@ check(tag40 ~= nil and tag40.level == 40 and tag40.label == "40级BiS",
 local tag60 = ns.BisTags.GetTag(260212, "PRIEST", "holy_priest", 60)
 check(tag60 ~= nil and tag60.level == 60 and tag60.label == "60级BiS",
 	"BisTags.GetTag lights up [60级BiS] on #260212 坏帽子 for Lv.60 Holy Priest")
+end)()
+
+---------------------------------------------------------------------------
+section("19. PVE & PVP Gear Sets (Hyjal T1, Classic T0-T3, R7-R13 & Alliance Shaman / Horde Paladin)")
+---------------------------------------------------------------------------
+;(function()
+check(ns.GearSets ~= nil and #(ns.GearSets.PveSets or {}) >= 140 and #(ns.GearSets.PvpSets or {}) >= 70,
+	"GearSets loads >=140 PVE sets and >=70 PVP sets")
+
+-- 100% of PVE/PVP set pieces exist in Items.lua and every set has zhCN bonuses
+local missingSetItems, emptyBonuses = 0, 0
+for _, list in ipairs({ ns.GearSets.PveSets, ns.GearSets.PvpSets }) do
+	for _, st in ipairs(list) do
+		if #(st.b or {}) == 0 then emptyBonuses = emptyBonuses + 1 end
+		for _, pt in ipairs(st.p or {}) do
+			if not ns.Items[pt[1]] then missingSetItems = missingSetItems + 1 end
+		end
+	end
+end
+check(missingSetItems == 0, "100% of PVE & PVP set pieces exist in Items.lua (missing=" .. missingSetItems .. ")")
+check(emptyBonuses == 0, "100% of PVE & PVP sets carry zhCN set bonuses (empty=" .. emptyBonuses .. ")")
+
+-- Hyjal T1 Warrior live 2-piece activation test
+local snapHyjal = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 60, faction = "Alliance", raceFile = "Human", specKey = "arms",
+	slots = {
+		[1] = { slotID = 1, itemID = 280904, name = "荣耀战甲 · 头盔", q = 4, ilvl = 66, inv = 1, cls = 4, sub = 4, s = {} },
+		[3] = { slotID = 3, itemID = 280903, name = "荣耀战甲 · 护肩", q = 4, ilvl = 66, inv = 3, cls = 4, sub = 4, s = {} },
+	},
+})
+local hyjalRes = ns.SlotCatalog.GetGearSets({ snapshot = snapHyjal }, "pve", { catFilter = "hyjal", onlyMyClass = true })
+check(#(hyjalRes.sets) == 2, "Warrior sees exactly 2 Hyjal T1 sets (DPS + Tank)")
+local dpsSet = hyjalRes.sets[1]
+check(dpsSet.id == 2102 and dpsSet.equippedCount == 2 and dpsSet.activeBonusCount == 1
+	and dpsSet.bonuses[1].active == true and dpsSet.bonuses[2].active == false,
+	"Wearing 2 Hyjal T1 pieces activates (2) bonus green & keeps (3) bonus locked")
+check(dpsSet.piecesBySlotID[1] ~= nil and dpsSet.piecesBySlotID[3] ~= nil and dpsSet.piecesBySlotID[5] ~= nil and #dpsSet.pieceItemIDs == 6,
+	"Hyjal T1 maps all 6 distinct slots for Paperdoll set mode & 3D full-set TryOn")
+
+-- Forever-exclusive Alliance Shaman & Horde Paladin PVP sets auto-filtered by faction!
+local snapAllySham = ns.GearInspector.BuildSnapshot({
+	classFile = "SHAMAN", level = 60, faction = "Alliance", raceFile = "Draenei", specKey = "enh", slots = {},
+})
+local allyShamPvp = ns.SlotCatalog.GetGearSets({ snapshot = snapAllySham }, "pvp", { catFilter = "epic", onlyMyClass = true, onlyMyFaction = true })
+check(#(allyShamPvp.sets) >= 3 and allyShamPvp.sets[1].side == 1,
+	"Forever-exclusive Alliance Shaman resolves >=3 R12-R13 Alliance epic PvP sets")
+
+local snapHordePal = ns.GearInspector.BuildSnapshot({
+	classFile = "PALADIN", level = 60, faction = "Horde", raceFile = "BloodElf", specKey = "ret", slots = {},
+})
+local hordePalPvp = ns.SlotCatalog.GetGearSets({ snapshot = snapHordePal }, "pvp", { catFilter = "epic", onlyMyClass = true, onlyMyFaction = true })
+check(#(hordePalPvp.sets) >= 2 and hordePalPvp.sets[1].side == 2,
+	"Forever-exclusive Horde Paladin resolves >=2 R12-R13 Horde epic PvP sets")
+end)()
+
+---------------------------------------------------------------------------
+section("20. PVP BiS Builder (Lv.19/29/39/49 Twink BG Legal + Lv.60 PVP)")
+---------------------------------------------------------------------------
+;(function()
+check(ns.PvpBis.PickDefaultLevel(15) == 19 and ns.PvpBis.PickDefaultLevel(24) == 29
+	and ns.PvpBis.PickDefaultLevel(35) == 39 and ns.PvpBis.PickDefaultLevel(45) == 49
+	and ns.PvpBis.PickDefaultLevel(58) == 60,
+	"PvpBis.PickDefaultLevel maps player levels accurately to 19/29/39/49/60 brackets")
+
+-- Audit ALL 5 brackets x 28 specs: zero missing items, zero English enchants, strict Twink req <= bracket!
+local pvpMissingSpecs, pvpMissingItems, pvpEnglishEnch, illegalTwink = 0, 0, 0, 0
+for _, lv in ipairs({ 19, 29, 39, 49, 60 }) do
+	for classFile, specs in pairs(ns.Weights.Specs) do
+		for _, sp in ipairs(specs) do
+			local sl = ns.PvpBis.GetSpecList(classFile, sp.key, lv)
+			local cnt = 0
+			if type(sl) == "table" then
+				for _sid, sd in pairs(sl) do
+					cnt = cnt + 1
+					if sd.e and sd.e ~= "" and sd.e:match("[A-Za-z][A-Za-z][A-Za-z]") then
+						pvpEnglishEnch = pvpEnglishEnch + 1
+					end
+					for _, pRec in ipairs(sd.p or {}) do
+						local it = ns.Items[pRec[1]]
+						if not it then
+							pvpMissingItems = pvpMissingItems + 1
+						elseif lv < 60 and (it.req or 0) > lv then
+							illegalTwink = illegalTwink + 1
+						end
+					end
+				end
+			end
+			if cnt < 12 then pvpMissingSpecs = pvpMissingSpecs + 1 end
+		end
+	end
+end
+check(pvpMissingSpecs == 0, "All 5 PVP BiS brackets x 28 specs (140 loadouts) have >=12 slots (missing=" .. pvpMissingSpecs .. ")")
+check(pvpMissingItems == 0, "100% of PVP BiS items exist in Items.lua (missing=" .. pvpMissingItems .. ")")
+check(pvpEnglishEnch == 0, "100% of PVP BiS enchants are localized in zhCN (english=" .. pvpEnglishEnch .. ")")
+check(illegalTwink == 0, "100% of Lv.19/29/39/49 Twink BG BiS items strictly obey req <= bracket (illegal=" .. illegalTwink .. ")")
+
+-- Lv.19 Rogue Combat Twink BG BiS checks iconic staples + independent pvpBisSelections persistence!
+local snapR19 = ns.GearInspector.BuildSnapshot({
+	classFile = "ROGUE", level = 19, faction = "Alliance", raceFile = "Human", specKey = "combat", slots = {},
+})
+local pvpR19 = ns.SlotCatalog.GetPvpBisChecklist({ snapshot = snapR19 })
+check(pvpR19.mode == "pvp" and pvpR19.level == 19 and pvpR19.bracketLabel == "19级小号战场" and pvpR19.totalSlots >= 15,
+	"Lv.19 Rogue defaults to 19级小号战场 PVP BiS with >=15 slots")
+check(pvpR19.slotsByID[1].primary.itemID == 19972, "Lv.19 Rogue Head #1 BiS is #19972 幸运渔帽")
+check(pvpR19.slotsByID[5].primary.itemID == 10399, "Lv.19 Rogue Chest #1 BiS is #10399 黑暗迪菲亚护甲")
+check(pvpR19.slotsByID[13].primary.itemID == 18857 and pvpR19.slotsByID[14].primary.itemID == 273298,
+	"Lv.19 Alliance Rogue Trinket1=#18857 联盟徽记 & Trinket2=#273298 卢基的望远镜 (Forever req=18 legal)")
+
+-- Forever-exclusive Alliance Shaman uses #274445 强效联盟徽记, Horde Paladin uses #274444 强效部落徽记
+local snapAS19 = ns.GearInspector.BuildSnapshot({ classFile = "SHAMAN", level = 19, faction = "Alliance", specKey = "enh", slots = {} })
+local pvpAS19 = ns.SlotCatalog.GetPvpBisChecklist({ snapshot = snapAS19 }, 19)
+check(pvpAS19.slotsByID[13].primary.itemID == 274445, "Alliance Shaman Twink Trinket1 uses Forever #274445 强效联盟徽记")
+local snapHP19 = ns.GearInspector.BuildSnapshot({ classFile = "PALADIN", level = 19, faction = "Horde", specKey = "ret", slots = {} })
+local pvpHP19 = ns.SlotCatalog.GetPvpBisChecklist({ snapshot = snapHP19 }, 19)
+check(pvpHP19.slotsByID[13].primary.itemID == 274444, "Horde Paladin Twink Trinket1 uses Forever #274444 强效部落徽记")
+
+-- Independent PVP BiS selection persistence (does not overwrite PVE bisSelections)
+local altHead19 = pvpR19.slotsByID[1].picks[2] and pvpR19.slotsByID[1].picks[2].itemID
+if altHead19 then
+	ns.SlotCatalog.SetPvpBisSlotPick("combat", 19, 1, altHead19)
+	local pvpR19Custom = ns.SlotCatalog.GetPvpBisChecklist({ snapshot = snapR19 }, 19)
+	check(pvpR19Custom.hasCustomPicks == true and pvpR19Custom.slotsByID[1].selectedRank == 2,
+		"SetPvpBisSlotPick persists #2 pick cleanly in charDB.pvpBisSelections")
+	ns.SlotCatalog.ResetPvpBisSelections("combat", 19)
+	local pvpR19Reset = ns.SlotCatalog.GetPvpBisChecklist({ snapshot = snapR19 }, 19)
+	check(pvpR19Reset.hasCustomPicks == false and pvpR19Reset.slotsByID[1].selectedRank == 1,
+		"ResetPvpBisSelections restores Lv.19 PVP BiS back to #1")
+end
+end)()
+
+---------------------------------------------------------------------------
+section("21. PVP R1-R14 Rank Roadmap & 4 Battlegrounds (Spear / AB / WSG / AV)")
+---------------------------------------------------------------------------
+;(function()
+local snapA60 = ns.GearInspector.BuildSnapshot({ classFile = "WARRIOR", level = 60, faction = "Alliance", specKey = "arms", slots = {} })
+local rbA = ns.SlotCatalog.GetPvpRankAndBG({ snapshot = snapA60 }, { onlyMyClass = true })
+check(#(rbA.ranks) == 14 and rbA.ranks[14].title == "大元帅" and #(rbA.ranks[14].items) > 0,
+	"Alliance R1-R14 roadmap resolves 14 ranks ending in 大元帅 with wearable R14 weapons")
+check(#(rbA.battlegrounds) == 4 and rbA.bgsByKey.spear.totalItems > 0 and rbA.bgsByKey.ab.totalItems > 0
+	and rbA.bgsByKey.wsg.totalItems > 0 and rbA.bgsByKey.av.totalItems > 0,
+	"All 4 Battlegrounds (暗矛群岛/阿拉希/战歌/奥山) resolve non-empty Alliance Warrior rep rewards")
+
+local snapH60 = ns.GearInspector.BuildSnapshot({ classFile = "WARRIOR", level = 60, faction = "Horde", specKey = "arms", slots = {} })
+local rbH = ns.SlotCatalog.GetPvpRankAndBG({ snapshot = snapH60 }, { onlyMyClass = true })
+check(rbH.ranks[14].title == "高阶督军" and rbH.bgsByKey.spear.repName == "暗矛部族" and rbH.bgsByKey.spear.totalItems > 0,
+	"Horde R1-R14 & Dark Spear BG switch titles/factions cleanly to 高阶督军 & 暗矛部族")
 end)()
 
 print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))

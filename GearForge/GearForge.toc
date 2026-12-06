@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: GearForge |cffE08E45装备工坊|r
 ## Title-zhCN: |cffE08E45GearForge 装备工坊|r
-## Notes: Obsidian Forge pure-gear upgrade auditor, independent 17-slot BiS outfit builder & AH BOE companion (7,800+ items, Lv.20-60 BiS across all 28 specs, quests, 5-man & raids) for WoW: Forever 1.60.1.
-## Notes-zhCN: 魔兽世界无限服黑曜工坊装备工坊：17槽全身装备升级评估、独立BiS搭配3D试衣间（20-60级全28专精最优与备选梯队）、任务/装绑/副本三路获取汇总、全库7800+装备秒搜与拍卖行装绑全扫伴随面板。
+## Notes: Obsidian Forge PVE/PVP dual-domain pure-gear workbench, independent 17-slot PVE & PVP BiS (Lv.19/29/39/49 Twink BG + Lv.60) outfit builders, PVE/PVP Sets (Hyjal T1, Classic T0-T3, R7-R13, BG Sets), R1-R14 Rank & 4 Battlegrounds guide, and AH BOE companion for WoW: Forever 1.60.1.
+## Notes-zhCN: 魔兽世界无限服黑曜工坊装备工坊：PVE/PVP双板块纯装备工作台、17槽全身升级评估、独立PVE BiS（20-60级）与PVP BiS（19/29/39/49小号战场+60级）3D试衣搭配、PVE/PVP全套装图鉴（海加尔T1/经典T0-T3/R7-R13/战场套）、R1-R14军衔与暗矛/阿拉希/战歌/奥山战场声望装、全库装备秒搜与拍卖行装绑全扫。
 ## Author: Tigerio
-## Version: 2.0.0
+## Version: 2.1.0
 ## IconTexture: Interface\Icons\INV_Sword_04
 ## AddonCompartmentFunc: GearForge_OnAddonCompartmentClick
 ## OptionalDeps: Polestar, Auctionator, TradeSkillMaster, CraftForge
@@ -19,6 +19,8 @@ Data\Weights.lua
 Data\Items.lua
 Data\DungeonDrops.lua
 Data\BisTags.lua
+Data\GearSets.lua
+Data\PvpBis.lua
 Data\QuestUpgrades.lua
 Data\Milestones.lua
 Data\NpcCoords.lua

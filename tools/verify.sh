@@ -78,7 +78,12 @@ if missing:
     print(f"MANUAL-CODE MISMATCH: undocumented/unhandled /gf cmds: {missing}")
     sys.exit(1)
 promised_labels = [
-    "装备工坊", "装备升级", "BiS搭配", "获取路线", "购物清单",
+    "装备工坊", "PVE", "PVP", "装备升级", "BiS搭配", "PVE套装", "获取路线",
+    "PVP BiS", "PVP套装", "军衔战场", "购物清单",
+    "海加尔T1", "经典团本", "地下城", "练级套", "R12-13紫装", "R7-10蓝装", "战场套",
+    "R1-14军衔", "暗矛群岛", "阿拉希", "战歌", "奥山",
+    "3D 试穿整套", "打印套装清单", "仅本阵营",
+    "19级小号战场", "29级小号战场", "39级小号战场", "49级小号战场", "60级满级PVP",
     "做任务", "用钱买", "下副本", "按地区汇总", "一键全加清单",
     "打印接取坐标", "查看任务链", "查看入口坐标", "打印待购清单",
     "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含团本/军衔",
@@ -119,7 +124,7 @@ EOF
 echo "==> 7. Forever 1.60.1 Data Integrity Assertions..."
 luajit -e '
 local ns = {}
-for _, fn in ipairs({"Zones.lua", "Items.lua", "DungeonDrops.lua", "BisTags.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua"}) do
+for _, fn in ipairs({"Zones.lua", "Items.lua", "DungeonDrops.lua", "BisTags.lua", "GearSets.lua", "PvpBis.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua"}) do
     assert(loadfile("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data/" .. fn))("GearForge", ns)
 end
 assert(ns.Items[6975] and ns.Items[6975].name == "旋风之斧", "Missing 6975 Whirlwind Axe")
@@ -142,10 +147,14 @@ assert(ns.DungeonDropsMeta.count >= 2000, "Expected >=2000 5-man dungeon drops")
 assert(ns.DungeonDropsMeta.raids >= 600, "Expected >=600 Lv.60 raid drops across 7 raids")
 assert(ns.DungeonDropsMeta.special >= 700, "Expected >=700 rep & faction-tagged PvP items")
 assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500, "Expected 5 phases & >=1500 Forever BiS items")
+assert(ns.GearSets and ns.GearSets.Meta and ns.GearSets.Meta.pveSets >= 140 and ns.GearSets.Meta.pvpSets >= 70 and ns.GearSets.Meta.ranks == 14 and ns.GearSets.Meta.bgs == 4, "Expected >=140 PVE sets, >=70 PVP sets, 14 ranks & 4 BGs")
+assert(ns.PvpBis and ns.PvpBis.Meta and ns.PvpBis.Meta.levels == 5 and ns.PvpBis.Meta.uniqueItems >= 1500, "Expected 5 PVP BiS brackets (19/29/39/49/60) & >=1500 unique items")
+assert(ns.Items[19972] and ns.Items[19024] and ns.Items[274444] and ns.Items[274445], "Twink staples & Forever universal PvP insignias missing from Items.lua!")
 assert(ns.QuestUpgrades[1792], "Missing quest 1792 Whirlwind Weapon")
-print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid drops, %d rep/pvp, %d BiS items across %d phases.",
-    ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.DungeonDropsMeta.count, ns.DungeonDropsMeta.raids, ns.DungeonDropsMeta.special,
-    ns.BisTags.Meta.uniqueItems, ns.BisTags.Meta.levels))
+print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid drops, %d PVE sets, %d PVP sets, %d PVE BiS + %d PVP BiS items.",
+    ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.DungeonDropsMeta.count, ns.DungeonDropsMeta.raids,
+    ns.GearSets.Meta.pveSets, ns.GearSets.Meta.pvpSets,
+    ns.BisTags.Meta.uniqueItems, ns.PvpBis.Meta.uniqueItems))
 '
 
 echo "==> 8. Running automated unit test suite..."

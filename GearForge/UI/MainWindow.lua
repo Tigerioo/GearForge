@@ -1,13 +1,15 @@
 -- GearForge UI/MainWindow.lua
--- Original Obsidian Forge Dual-Pane Workbench (748x578) — Pure Gear Focus (装备工坊):
---   * Left Pane: Character Spec/Budget Bar + 17-Slot PaperdollPanel with live 3D DressUpModel
---       - In 装备升级 / 获取路线 / 购物清单: displays live equipped gear & upgrade % badges
---       - In BiS搭配: displays chosen BiS items (defaulting to #1 BiS per slot) & live full-set 3D Try-On
---   * Right Pane:
---       - Tab 1 (装备升级): Global 7,869-item Search + Selected Slot Baseline + Source Filters + Candidates
---       - Tab 2 (BiS搭配): Independent 20/30/40/50/60级 BiS Outfit Builder (2-4 ranked picks per clicked slot)
---       - Tab 3 (获取路线): 3-Way Gear Acquisition Planner (做任务 / 用钱买 / 下副本)
---       - Cart (购物清单): Cross-character account shopping list
+-- Original Obsidian Forge Dual-Domain Dual-Pane Workbench (748x578) — Pure Gear Focus (装备工坊):
+--   * Top Bar: [ PVE | PVP ] Segmented Switcher + Contextual Tabs + Account Cart
+--   * PVE Domain (4 tabs):
+--       - 装备升级: 17-Slot Paperdoll + 3D Model + Global 8,600+ Item Search + Per-Slot Upgrades
+--       - BiS搭配: Independent 20/30/40/50/60级 PVE BiS Paperdoll & 3D Full-Set Try-On
+--       - PVE套装: Hyjal T1 / Classic Raids / T0-T0.5 / Leveling Sets + Paperdoll Set Mode & Live Bonuses
+--       - 获取路线: 3-Way Acquisition Planner (做任务 / 用钱买 / 下副本)
+--   * PVP Domain (3 tabs):
+--       - PVP BiS: Independent 19/29/39/49级 Twink BG & Lv.60 PVP BiS Paperdoll & 3D Full-Set Try-On
+--       - PVP套装: R12-13 Epic / R7-10 Blue / BG Sets (auto-matched to faction, incl. Alliance Shaman & Horde Paladin)
+--       - 军衔战场: R1-R14 Honor Rank Roadmap + 4 Battlegrounds (暗矛群岛 / 阿拉希 / 战歌 / 奥山)
 
 local _, ns = ...
 
@@ -17,6 +19,7 @@ ns.MainWindow = MainWindow
 local ipairs, pairs, max, floor, pcall = ipairs, pairs, math.max, math.floor, pcall
 
 local win
+local domainButtons = {}
 local tabButtons = {}
 local filterButtons = {}
 local rowPool = {}
@@ -24,6 +27,8 @@ local candPool = {}
 local dungPool = {}
 local cartPool = {}
 local bisPool = {}
+local setPool = {}
+local rankPool = {}
 local cartBar
 local ahSummaryCard
 local bisHeaderCard
@@ -31,13 +36,13 @@ local heroCard
 local specMenu
 local copyPopup
 
-local selectedSlotID = nil     -- Currently selected Paperdoll slotID (shared across 装备升级 & BiS搭配)
+local selectedSlotID = nil     -- Currently selected Paperdoll slotID (shared across 装备升级 & BiS搭配 & PVP BiS)
 local viewOverview = false     -- false = Per-Slot Candidate Browser, true = Cross-Slot Overview
 local sourceFilter = "all"     -- "all" | "quest" | "ah" | "dungeon" | "raid"
 local includeUpcoming = true   -- Show Lv+1..Lv+5 upcoming preview gear
 local includeEndgame = true    -- Show Lv.60 Raids, Reputation & Own-Faction PvP Rank gear
 local searchQuery = ""         -- Non-empty = Global All-Item Search across entire gear DB
-local searchOnlyUsable = false -- false = 全职业 (all 7,800+ items), true = 仅本职业
+local searchOnlyUsable = false -- false = 全职业, true = 仅本职业
 local searchOnlyUpgrades = false -- false = 全部匹配, true = 仅看有提升
 local searchDebounceVer = 0
 local expandedItemID = nil     -- Accordion: itemID whose Acquisition Route drawer is currently expanded
@@ -45,15 +50,68 @@ local expandedDungeonKey = nil -- Accordion: dungeon key expanded in 下副本 v
 local expandedZoneKey = nil    -- Accordion: quest zone key expanded in 做任务(按地区) view
 local expandedRouteItemID = nil -- Accordion: itemID expanded in 用钱买 / 做任务(排行) view
 local bisLevelOverride = nil   -- nil = auto PickDefaultLevel(playerLv) | 20 | 30 | 40 | 50 | 60
-local dungeonShowAll = false   -- false = level-appropriate / Lv.60 endgame; true = all 29 5-man dungeons
+local dungeonShowAll = false   -- false = level-appropriate / Lv.60 endgame; true = all 5-man dungeons
 local routeMode = "quest"      -- "quest" (做任务) | "ah" (用钱买) | "dungeon" (下副本)
 local questGroupByZone = true  -- true = group quests by starting map/zone; false = flat gain rank
 
-local TABS = {
-	{ key = "gear",   label = "装备升级" },
-	{ key = "bis",    label = "BiS搭配" },
-	{ key = "routes", label = "获取路线" },
+-- Grouped PVE/PVP Dual-Domain UI State (keeps Lua 5.1 local count well below 200!)
+local extState = {
+	lastPveTab = "gear",
+	lastPvpTab = "pvp_bis",
+	pvpBisLevelOverride = nil,  -- nil = auto | 19 | 29 | 39 | 49 | 60
+	pveSetCat = "all",          -- "all" | "hyjal" | "raid" | "dungeon" | "leveling"
+	pvpSetCat = "all",          -- "all" | "epic" | "blue" | "bg"
+	setsOnlyMyClass = true,
+	pvpSetsOnlyMyFaction = true,
+	selectedPveSetID = nil,
+	selectedPvpSetID = nil,
+	rankMode = "ranks",         -- "ranks" | "spear" | "ab" | "wsg" | "av"
+	rankOnlyMyClass = true,
+	expandedRankNum = 14,
 }
+
+local PVE_TABS = {
+	{ key = "gear",     label = "装备升级", w = 74 },
+	{ key = "bis",      label = "BiS搭配",  w = 72 },
+	{ key = "pve_sets", label = "PVE套装",  w = 74 },
+	{ key = "routes",   label = "获取路线", w = 74 },
+}
+
+local PVP_TABS = {
+	{ key = "pvp_bis",  label = "PVP BiS",  w = 76 },
+	{ key = "pvp_sets", label = "PVP套装",  w = 76 },
+	{ key = "pvp_rank", label = "军衔战场", w = 78 },
+}
+
+local PVE_SET_CATS = {
+	{ key = "all",      label = "全部",     w = 48 },
+	{ key = "hyjal",    label = "海加尔T1", w = 68 },
+	{ key = "raid",     label = "经典团本", w = 68 },
+	{ key = "dungeon",  label = "地下城",   w = 56 },
+	{ key = "leveling", label = "练级套",   w = 56 },
+}
+
+local PVP_SET_CATS = {
+	{ key = "all",  label = "全部",       w = 48 },
+	{ key = "epic", label = "R12-13紫装", w = 82 },
+	{ key = "blue", label = "R7-10蓝装",  w = 76 },
+	{ key = "bg",   label = "战场套",     w = 58 },
+}
+
+local RANK_MODES = {
+	{ key = "ranks", label = "R1-14军衔", w = 78 },
+	{ key = "spear", label = "暗矛群岛",  w = 74 },
+	{ key = "ab",    label = "阿拉希",    w = 60 },
+	{ key = "wsg",   label = "战歌",      w = 52 },
+	{ key = "av",    label = "奥山",      w = 52 },
+}
+
+local function domainForTab(tabKey)
+	if tabKey == "pvp_bis" or tabKey == "pvp_sets" or tabKey == "pvp_rank" then
+		return "pvp"
+	end
+	return "pve"
+end
 
 local SOURCE_FILTERS = {
 	{ key = "all",     label = "全部",   w = 44 },
@@ -485,6 +543,251 @@ local function hideUnusedBis(used)
 	for i = used + 1, #bisPool do bisPool[i]:Hide() end
 end
 
+local function hideUnusedSets(used)
+	for i = used + 1, #setPool do setPool[i]:Hide() end
+end
+
+local function hideUnusedRanks(used)
+	for i = used + 1, #rankPool do rankPool[i]:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- Pooled Gear Set Card (PVE套装 & PVP套装) + Pooled Rank/BG Card (军衔战场)
+---------------------------------------------------------------------------
+
+local MAX_SET_BONUS_LINES = 5
+local MAX_SET_PIECE_ROWS = 9
+
+local function acquireSetCard(idx, parent)
+	local card = setPool[idx]
+	if not card then
+		local T = ns.Theme
+		card = CreateFrame("Button", nil, parent)
+		card:SetSize(386, 58)
+		card:RegisterForClicks("LeftButtonUp")
+		T.StylePanel(card, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.epic })
+
+		local title = T.CreateFontString(card, 12, T.Colors.text, "LEFT")
+		title:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -8)
+		title:SetWidth(274)
+		title:SetWordWrap(false)
+		card._title = title
+
+		local progTxt = T.CreateFontString(card, 11, T.Colors.amberBright, "RIGHT")
+		progTxt:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -8)
+		progTxt:SetWidth(94)
+		progTxt:SetWordWrap(false)
+		card._progTxt = progTxt
+
+		local sub = T.CreateFontString(card, 10, T.Colors.textSub, "LEFT")
+		sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -5)
+		sub:SetWidth(362)
+		sub:SetWordWrap(false)
+		card._sub = sub
+
+		-- Expanded drawer: Set Bonuses (green active vs dim locked) + Piece Rows + TryOn/Print CTAs
+		local drawer = CreateFrame("Frame", nil, card)
+		drawer:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -54)
+		drawer:SetWidth(366)
+		T.StylePanel(drawer, T.Colors.bgInset, T.Colors.divider)
+
+		drawer._bonusLines = {}
+		for i = 1, MAX_SET_BONUS_LINES do
+			local bl = T.CreateFontString(drawer, 10, T.Colors.textDim, "LEFT")
+			bl:SetWidth(350)
+			bl:SetWordWrap(false)
+			bl:Hide()
+			drawer._bonusLines[i] = bl
+		end
+
+		local sep = T.CreateDivider(drawer)
+		sep:SetWidth(350)
+		drawer._sep = sep
+
+		drawer._pieceRows = {}
+		for i = 1, MAX_SET_PIECE_ROWS do
+			local pr = CreateFrame("Button", nil, drawer)
+			pr:SetSize(350, 22)
+			pr:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			local pBg = pr:CreateTexture(nil, "BACKGROUND")
+			pBg:SetAllPoints(pr)
+			pBg:SetTexture(T.WHITE)
+			pBg:SetVertexColor(0.14, 0.12, 0.11, 0.55)
+			pBg:Hide()
+			pr._bg = pBg
+
+			local pLeft = T.CreateFontString(pr, 10, T.Colors.text, "LEFT")
+			pLeft:SetPoint("LEFT", pr, "LEFT", 4, 0)
+			pLeft:SetWidth(274)
+			pLeft:SetWordWrap(false)
+			pr._left = pLeft
+
+			local pRight = T.CreateFontString(pr, 10, T.Colors.amberBright, "RIGHT")
+			pRight:SetPoint("RIGHT", pr, "RIGHT", -4, 0)
+			pRight:SetWidth(70)
+			pRight:SetWordWrap(false)
+			pr._right = pRight
+
+			pr:SetScript("OnEnter", function(self)
+				self._bg:Show()
+				if GameTooltip and self._itemID then
+					GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+					if GameTooltip.SetItemByID then
+						pcall(GameTooltip.SetItemByID, GameTooltip, self._itemID)
+					elseif GameTooltip.SetHyperlink then
+						pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(self._itemID))
+					end
+					if GameTooltip.AddLine then
+						GameTooltip:AddLine(" ")
+						GameTooltip:AddLine("左键：在左侧 3D 试穿该部件 | 右键：搜拍卖行 / 复制名称", 0.26, 0.83, 0.77, true)
+					end
+					GameTooltip:Show()
+				end
+			end)
+			pr:SetScript("OnLeave", function(self)
+				self._bg:Hide()
+				if GameTooltip then GameTooltip:Hide() end
+			end)
+			pr:SetScript("OnClick", function(self, btn)
+				if btn == "RightButton" then
+					handleItemRightClick(self._itemID, self._itemName, 1)
+				elseif self._itemID and ns.PaperdollPanel then
+					ns.PaperdollPanel.TryOn(self._itemID, self._itemName)
+				end
+			end)
+			pr:Hide()
+			drawer._pieceRows[i] = pr
+		end
+
+		local trySetBtn = T.CreatePrimaryButton(drawer, 198, 22, "3D 试穿整套")
+		trySetBtn:SetPoint("BOTTOMLEFT", drawer, "BOTTOMLEFT", 8, 8)
+		drawer._trySetBtn = trySetBtn
+
+		local printBtn = T.CreateGhostButton(drawer, 144, 22, "打印套装清单", T.Colors.jade, true)
+		printBtn:SetPoint("LEFT", trySetBtn, "RIGHT", 8, 0)
+		drawer._printBtn = printBtn
+
+		drawer:Hide()
+		card._drawer = drawer
+
+		card:SetScript("OnEnter", function(self)
+			if not self._expanded then self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover)) end
+		end)
+		card:SetScript("OnLeave", function(self)
+			self._gfBg:SetVertexColor(T.Unpack(self._expanded and T.Colors.bgCard or T.Colors.bgSubCard))
+		end)
+
+		setPool[idx] = card
+	end
+	card:SetParent(parent)
+	return card
+end
+
+local MAX_RANK_ITEM_ROWS = 10
+
+local function acquireRankCard(idx, parent)
+	local card = rankPool[idx]
+	if not card then
+		local T = ns.Theme
+		card = CreateFrame("Button", nil, parent)
+		card:SetSize(386, 52)
+		card:RegisterForClicks("LeftButtonUp")
+		T.StylePanel(card, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.amber })
+
+		local title = T.CreateFontString(card, 12, T.Colors.text, "LEFT")
+		title:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -7)
+		title:SetWidth(232)
+		title:SetWordWrap(false)
+		card._title = title
+
+		local metaTxt = T.CreateFontString(card, 10, T.Colors.amberBright, "RIGHT")
+		metaTxt:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -8)
+		metaTxt:SetWidth(134)
+		metaTxt:SetWordWrap(false)
+		card._metaTxt = metaTxt
+
+		local sub = T.CreateFontString(card, 10, T.Colors.textSub, "LEFT")
+		sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -5)
+		sub:SetWidth(362)
+		sub:SetWordWrap(false)
+		card._sub = sub
+
+		local drawer = CreateFrame("Frame", nil, card)
+		drawer:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -48)
+		drawer:SetWidth(366)
+		T.StylePanel(drawer, T.Colors.bgInset, T.Colors.divider)
+
+		drawer._itemRows = {}
+		for i = 1, MAX_RANK_ITEM_ROWS do
+			local ir = CreateFrame("Button", nil, drawer)
+			ir:SetSize(350, 22)
+			ir:SetPoint("TOPLEFT", drawer, "TOPLEFT", 8, -6 - (i - 1) * 22)
+			ir:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+			local iBg = ir:CreateTexture(nil, "BACKGROUND")
+			iBg:SetAllPoints(ir)
+			iBg:SetTexture(T.WHITE)
+			iBg:SetVertexColor(0.14, 0.12, 0.11, 0.55)
+			iBg:Hide()
+			ir._bg = iBg
+
+			local iLeft = T.CreateFontString(ir, 10, T.Colors.text, "LEFT")
+			iLeft:SetPoint("LEFT", ir, "LEFT", 4, 0)
+			iLeft:SetWidth(246)
+			iLeft:SetWordWrap(false)
+			ir._left = iLeft
+
+			local iRight = T.CreateFontString(ir, 10, T.Colors.jade, "RIGHT")
+			iRight:SetPoint("RIGHT", ir, "RIGHT", -4, 0)
+			iRight:SetWidth(96)
+			iRight:SetWordWrap(false)
+			ir._right = iRight
+
+			ir:SetScript("OnEnter", function(self)
+				self._bg:Show()
+				if GameTooltip and self._itemID then
+					GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+					if GameTooltip.SetItemByID then
+						pcall(GameTooltip.SetItemByID, GameTooltip, self._itemID)
+					elseif GameTooltip.SetHyperlink then
+						pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(self._itemID))
+					end
+					if GameTooltip.AddLine then
+						GameTooltip:AddLine(" ")
+						GameTooltip:AddLine("左键：左侧 3D 试穿 | 右键：搜拍卖行 / 复制名称", 0.26, 0.83, 0.77, true)
+					end
+					GameTooltip:Show()
+				end
+			end)
+			ir:SetScript("OnLeave", function(self)
+				self._bg:Hide()
+				if GameTooltip then GameTooltip:Hide() end
+			end)
+			ir:SetScript("OnClick", function(self, btn)
+				if btn == "RightButton" then
+					handleItemRightClick(self._itemID, self._itemName, 1)
+				elseif self._itemID and ns.PaperdollPanel then
+					ns.PaperdollPanel.TryOn(self._itemID, self._itemName)
+				end
+			end)
+			ir:Hide()
+			drawer._itemRows[i] = ir
+		end
+		drawer:Hide()
+		card._drawer = drawer
+
+		card:SetScript("OnEnter", function(self)
+			if not self._expanded then self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover)) end
+		end)
+		card:SetScript("OnLeave", function(self)
+			self._gfBg:SetVertexColor(T.Unpack(self._expanded and T.Colors.bgCard or T.Colors.bgSubCard))
+		end)
+
+		rankPool[idx] = card
+	end
+	card:SetParent(parent)
+	return card
+end
+
 ---------------------------------------------------------------------------
 -- Pooled Per-Slot Ranked BiS Pick Card (2-4 Curated Picks) & Pinned Header
 ---------------------------------------------------------------------------
@@ -600,15 +903,11 @@ local function ensureBisHeaderCard(parent)
 	bisHeaderCard:SetHeight(104)
 	T.StylePanel(bisHeaderCard, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amberBright })
 
-	bisHeaderCard._lvBtns = {}
-	local lvs = { 20, 30, 40, 50, 60 }
-	for i, lv in ipairs(lvs) do
-		local b = T.CreateGhostButton(bisHeaderCard, 46, 22, tostring(lv) .. "级", T.Colors.textSub, true)
+	bisHeaderCard._slotBtns = {}
+	for i = 1, 5 do
+		local b = T.CreateGhostButton(bisHeaderCard, 46, 22, tostring(i * 10 + 10) .. "级", T.Colors.textSub, true)
 		b:SetPoint("TOPLEFT", bisHeaderCard, "TOPLEFT", 10 + (i - 1) * 50, -6)
-		b:SetScript("OnClick", function()
-			MainWindow.SetBisLevel(lv)
-		end)
-		bisHeaderCard._lvBtns[lv] = b
+		bisHeaderCard._slotBtns[i] = b
 	end
 
 	local nextMissBtn = T.CreateGhostButton(bisHeaderCard, 82, 22, "下一缺口", T.Colors.jade, true)
@@ -1036,7 +1335,7 @@ local function createWindow()
 	win:SetPoint(p[1], _G[p[2]] or UIParent, p[3], p[4], p[5])
 	win:SetScale(ns.GetUIScale and ns.GetUIScale() or db.ui.scale or 1.0)
 
-	-- 1. Header Bar (Logo + 5 Tabs + Cart + Nav Toggle + Close)
+	-- 1. Header Bar (Logo + [PVE|PVP] Domain Switcher + Contextual Tabs + Cart + Close)
 	local header = CreateFrame("Frame", nil, win)
 	header:SetHeight(36)
 	header:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -1)
@@ -1048,20 +1347,50 @@ local function createWindow()
 
 	local title = T.CreateFontString(header, 12, T.Colors.amberBright, "LEFT")
 	title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
-	title:SetText("装备工坊 · GearForge")
+	title:SetText("装备工坊")
 
-	for i, def in ipairs(TABS) do
-		local tb = T.CreateGhostButton(header, 84, 24, def.label, T.Colors.textSub, true)
-		tb:SetPoint("LEFT", header, "LEFT", 188 + (i - 1) * 92, 0)
+	-- Segmented [ PVE | PVP ] Domain Switcher
+	local domWrap = CreateFrame("Frame", nil, header)
+	domWrap:SetSize(96, 24)
+	domWrap:SetPoint("LEFT", header, "LEFT", 100, 0)
+	T.StylePanel(domWrap, T.Colors.bgInset, T.Colors.borderAccent)
+
+	local pveDomBtn = T.CreateGhostButton(domWrap, 45, 20, "PVE", T.Colors.amberBright, true)
+	pveDomBtn:SetPoint("LEFT", domWrap, "LEFT", 2, 0)
+	pveDomBtn:SetScript("OnClick", function() MainWindow.SetDomain("pve", true) end)
+	domainButtons["pve"] = pveDomBtn
+
+	local pvpDomBtn = T.CreateGhostButton(domWrap, 45, 20, "PVP", T.Colors.red, true)
+	pvpDomBtn:SetPoint("RIGHT", domWrap, "RIGHT", -2, 0)
+	pvpDomBtn:SetScript("OnClick", function() MainWindow.SetDomain("pvp", true) end)
+	domainButtons["pvp"] = pvpDomBtn
+
+	-- Contextual PVE Tabs (4 tabs)
+	local tx = 204
+	for _, def in ipairs(PVE_TABS) do
+		local tb = T.CreateGhostButton(header, def.w, 24, def.label, T.Colors.textSub, true)
+		tb:SetPoint("LEFT", header, "LEFT", tx, 0)
 		tb:SetScript("OnClick", function() MainWindow.OpenTab(def.key) end)
 		tabButtons[def.key] = tb
+		tx = tx + def.w + 4
+	end
+
+	-- Contextual PVP Tabs (3 tabs, occupy same header slot when PVP domain active)
+	local ptx = 204
+	for _, def in ipairs(PVP_TABS) do
+		local tb = T.CreateGhostButton(header, def.w, 24, def.label, T.Colors.textSub, true)
+		tb:SetPoint("LEFT", header, "LEFT", ptx, 0)
+		tb:SetScript("OnClick", function() MainWindow.OpenTab(def.key) end)
+		tb:Hide()
+		tabButtons[def.key] = tb
+		ptx = ptx + def.w + 4
 	end
 
 	local closeBtn = T.CreateIconButton(header, 22, "close", T.Colors.textSub, "关闭主窗口（/gf 重新打开）")
 	closeBtn:SetPoint("RIGHT", header, "RIGHT", -8, 0)
 	closeBtn:SetScript("OnClick", function() MainWindow.Hide() end)
 
-	local cartBtn = T.CreateGhostButton(header, 80, 22, "购物清单", T.Colors.jade, true)
+	local cartBtn = T.CreateGhostButton(header, 82, 22, "购物清单", T.Colors.jade, true)
 	cartBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
 	cartBtn:SetScript("OnClick", function() MainWindow.OpenTab("cart") end)
 	win._cartBtn = cartBtn
@@ -1336,7 +1665,71 @@ local function createWindow()
 	routeBar:Hide()
 	win._routeBar = routeBar
 
-	-- Right Scroll List (dynamically anchored below filterBar / routeBar / rHead depending on view!)
+	-- PVE / PVP Sets Category Filter Bar (shown in PVE套装 & PVP套装)
+	local setsBar = CreateFrame("Frame", nil, rightPane)
+	setsBar:SetHeight(26)
+	setsBar:SetPoint("TOPLEFT", rHead, "BOTTOMLEFT", 0, -6)
+	setsBar:SetPoint("TOPRIGHT", rHead, "BOTTOMRIGHT", 0, -6)
+	setsBar._pveBtns = {}
+	local sx = 0
+	for _, catDef in ipairs(PVE_SET_CATS) do
+		local sb = T.CreateGhostButton(setsBar, catDef.w, 22, catDef.label, T.Colors.textSub, true)
+		sb:SetPoint("LEFT", setsBar, "LEFT", sx, 0)
+		sb:SetScript("OnClick", function()
+			extState.pveSetCat = catDef.key
+			extState.selectedPveSetID = nil
+			MainWindow.Refresh()
+		end)
+		setsBar._pveBtns[catDef.key] = sb
+		sx = sx + catDef.w + 4
+	end
+	setsBar._pvpBtns = {}
+	local psx = 0
+	for _, catDef in ipairs(PVP_SET_CATS) do
+		local sb = T.CreateGhostButton(setsBar, catDef.w, 22, catDef.label, T.Colors.textSub, true)
+		sb:SetPoint("LEFT", setsBar, "LEFT", psx, 0)
+		sb:SetScript("OnClick", function()
+			extState.pvpSetCat = catDef.key
+			extState.selectedPvpSetID = nil
+			MainWindow.Refresh()
+		end)
+		sb:Hide()
+		setsBar._pvpBtns[catDef.key] = sb
+		psx = psx + catDef.w + 4
+	end
+	local facBtn = T.CreateGhostButton(setsBar, 72, 22, "仅本阵营", T.Colors.jade, true)
+	facBtn:SetPoint("RIGHT", setsBar, "RIGHT", 0, 0)
+	facBtn:SetScript("OnClick", function()
+		extState.pvpSetsOnlyMyFaction = not extState.pvpSetsOnlyMyFaction
+		extState.selectedPvpSetID = nil
+		MainWindow.Refresh()
+	end)
+	facBtn:Hide()
+	setsBar._facBtn = facBtn
+	setsBar:Hide()
+	win._setsBar = setsBar
+
+	-- PVP Rank & 4 Battlegrounds Sub-Tab Bar (shown in 军衔战场)
+	local rankBar = CreateFrame("Frame", nil, rightPane)
+	rankBar:SetHeight(26)
+	rankBar:SetPoint("TOPLEFT", rHead, "BOTTOMLEFT", 0, -6)
+	rankBar:SetPoint("TOPRIGHT", rHead, "BOTTOMRIGHT", 0, -6)
+	rankBar._btns = {}
+	local rx = 0
+	for _, rm in ipairs(RANK_MODES) do
+		local rb = T.CreateGhostButton(rankBar, rm.w, 22, rm.label, T.Colors.textSub, true)
+		rb:SetPoint("LEFT", rankBar, "LEFT", rx, 0)
+		rb:SetScript("OnClick", function()
+			extState.rankMode = rm.key
+			MainWindow.Refresh()
+		end)
+		rankBar._btns[rm.key] = rb
+		rx = rx + rm.w + 4
+	end
+	rankBar:Hide()
+	win._rankBar = rankBar
+
+	-- Right Scroll List (dynamically anchored below filterBar / routeBar / setsBar / rankBar / rHead!)
 	local scroll, child = T.CreateSmoothScroll(rightPane)
 	scroll:SetPoint("TOPLEFT", filterBar, "BOTTOMLEFT", 0, -6)
 	scroll:SetPoint("BOTTOMRIGHT", rightPane, "BOTTOMRIGHT", 0, 0)
@@ -1391,7 +1784,11 @@ end
 local function setRightHeaderChrome(mode)
 	if ahSummaryCard then ahSummaryCard:Hide() end
 	if bisHeaderCard then bisHeaderCard:Hide() end
-	if mode ~= "bis" then hideUnusedBis(0) end
+	if mode ~= "bis" and mode ~= "pvp_bis" then hideUnusedBis(0) end
+	if mode ~= "pve_sets" and mode ~= "pvp_sets" then hideUnusedSets(0) end
+	if mode ~= "pvp_rank" then hideUnusedRanks(0) end
+	if win._setsBar then win._setsBar:Hide() end
+	if win._rankBar then win._rankBar:Hide() end
 
 	local showSearch = (mode == true or mode == "slot" or mode == "search" or mode == "overview")
 	if win._searchBar and win._rHead then
@@ -1427,7 +1824,7 @@ local function setRightHeaderChrome(mode)
 		win._scroll:ClearAllPoints()
 		win._scroll:SetPoint("TOPLEFT", win._filterBar, "BOTTOMLEFT", 0, -6)
 		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
-	elseif mode == "bis" then
+	elseif mode == "bis" or mode == "pvp_bis" then
 		win._baseCard:Hide()
 		win._filterBar:Hide()
 		if win._routeBar then win._routeBar:Hide() end
@@ -1438,6 +1835,22 @@ local function setRightHeaderChrome(mode)
 		bh:Show()
 		win._scroll:ClearAllPoints()
 		win._scroll:SetPoint("TOPLEFT", bh, "BOTTOMLEFT", 0, -6)
+		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
+	elseif mode == "pve_sets" or mode == "pvp_sets" then
+		win._baseCard:Hide()
+		win._filterBar:Hide()
+		if win._routeBar then win._routeBar:Hide() end
+		if win._setsBar then win._setsBar:Show() end
+		win._scroll:ClearAllPoints()
+		win._scroll:SetPoint("TOPLEFT", win._setsBar, "BOTTOMLEFT", 0, -6)
+		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
+	elseif mode == "pvp_rank" then
+		win._baseCard:Hide()
+		win._filterBar:Hide()
+		if win._routeBar then win._routeBar:Hide() end
+		if win._rankBar then win._rankBar:Show() end
+		win._scroll:ClearAllPoints()
+		win._scroll:SetPoint("TOPLEFT", win._rankBar, "BOTTOMLEFT", 0, -6)
 		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
 	elseif mode == "routes" then
 		win._baseCard:Hide()
@@ -2029,7 +2442,7 @@ local function updateRouteBarBadges(report)
 	rb._dungBtn:SetActive(routeMode == "dungeon")
 end
 
-local function renderBisBuilderTab(report, child, bis)
+local function renderBisBuilderTab(report, child, bis, isPvp)
 	local T = ns.Theme
 	if heroCard then heroCard:Hide() end
 	if cartBar then cartBar:Hide() end
@@ -2037,20 +2450,37 @@ local function renderBisBuilderTab(report, child, bis)
 	hideUnusedCands(0)
 	hideUnusedDungeons(0)
 	hideUnusedCart(0)
-	setRightHeaderChrome("bis")
+	setRightHeaderChrome(isPvp and "pvp_bis" or "bis")
 
-	bis = bis or (ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist and ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride))
-		or { level = 60, slots = {}, slotsByID = {}, totalSlots = 0, ownedCount = 0, equippedCount = 0, bagCount = 0, missingCount = 0, pct = 0, selectedItemIDs = {} }
+	local defaultLvs = isPvp and { 19, 29, 39, 49, 60 } or { 20, 30, 40, 50, 60 }
+	if not bis then
+		if isPvp and ns.SlotCatalog and ns.SlotCatalog.GetPvpBisChecklist then
+			bis = ns.SlotCatalog.GetPvpBisChecklist(report, extState.pvpBisLevelOverride)
+		elseif ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist then
+			bis = ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride)
+		else
+			bis = { mode = isPvp and "pvp" or "pve", level = 60, levels = defaultLvs, slots = {}, slotsByID = {}, totalSlots = 0, ownedCount = 0, equippedCount = 0, bagCount = 0, missingCount = 0, pct = 0, selectedItemIDs = {} }
+		end
+	end
 
 	local activeSid = selectedSlotID or bis.firstMissingSlotID or 16
 	local sl = bis.slotsByID and bis.slotsByID[activeSid]
 	local slotName = (sl and sl.slotName) or (ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID and ns.GearInspector.SLOT_NAME_BY_ID[activeSid]) or "部位"
 
-	win._rTitle:SetText(string.format("BiS 搭配 · %s（%d级）", bis.specName or "专精", bis.level or 60))
+	if isPvp then
+		local bLbl = bis.bracketLabel or (tostring(bis.level or 60) .. "级PVP")
+		win._rTitle:SetText(string.format("PVP BiS · %s（%s）", bis.specName or "专精", bLbl))
+	else
+		win._rTitle:SetText(string.format("BiS 搭配 · %s（%d级）", bis.specName or "专精", bis.level or 60))
+	end
 	win._modeBtn:SetLabel("重置全套#1")
 	win._modeBtn:SetActive(bis.hasCustomPicks == true)
 	win._modeBtn:SetScript("OnClick", function()
-		if ns.SlotCatalog and ns.SlotCatalog.ResetBisSelections then
+		if isPvp then
+			if ns.SlotCatalog and ns.SlotCatalog.ResetPvpBisSelections then
+				ns.SlotCatalog.ResetPvpBisSelections(bis.specKey, bis.level)
+			end
+		elseif ns.SlotCatalog and ns.SlotCatalog.ResetBisSelections then
 			ns.SlotCatalog.ResetBisSelections(bis.specKey, bis.level)
 		end
 		MainWindow.Refresh()
@@ -2058,8 +2488,24 @@ local function renderBisBuilderTab(report, child, bis)
 	win._modeBtn:Show()
 
 	local bh = ensureBisHeaderCard(win._rightPane)
-	for lv, btn in pairs(bh._lvBtns) do
-		btn:SetActive(lv == bis.level)
+	local lvs = bis.levels or defaultLvs
+	for i = 1, 5 do
+		local lv = lvs[i]
+		local btn = bh._slotBtns and bh._slotBtns[i]
+		if btn and lv then
+			btn:SetLabel(tostring(lv) .. "级")
+			btn:SetActive(lv == bis.level)
+			btn:SetScript("OnClick", function()
+				if isPvp then
+					MainWindow.SetPvpBisLevel(lv)
+				else
+					MainWindow.SetBisLevel(lv)
+				end
+			end)
+			btn:Show()
+		elseif btn then
+			btn:Hide()
+		end
 	end
 	bh._nextMissBtn:SetLabel((bis.missingCount or 0) > 0 and "下一缺口" or "已全齐")
 	bh._nextMissBtn:SetScript("OnClick", function()
@@ -2068,12 +2514,13 @@ local function renderBisBuilderTab(report, child, bis)
 
 	local pct = (bis.totalSlots and bis.totalSlots > 0) and ((bis.ownedCount or 0) / bis.totalSlots) or 0
 	bh._bar._fill:SetWidth(max(2, floor(pct * 380)))
-	bh._bar._txt:SetText(string.format("%d级进度：%d/%d (%d%%) · 已穿 %d · 在包 %d · 待获取 %d",
-		bis.level or 60, bis.ownedCount or 0, bis.totalSlots or 0, bis.pct or 0,
+	local progPrefix = isPvp and (bis.bracketLabel or (tostring(bis.level or 60) .. "级PVP")) or (tostring(bis.level or 60) .. "级")
+	bh._bar._txt:SetText(string.format("%s进度：%d/%d (%d%%) · 已穿 %d · 在包 %d · 待获取 %d",
+		progPrefix, bis.ownedCount or 0, bis.totalSlots or 0, bis.pct or 0,
 		bis.equippedCount or 0, bis.bagCount or 0, bis.missingCount or 0))
 
 	local pickCnt = (sl and sl.picks and #sl.picks) or 0
-	bh._slotTitle:SetText(string.format("[%s] 梯队可选（共 %d 件 · 由最优往下）", slotName, pickCnt))
+	bh._slotTitle:SetText(string.format("[%s] %s可选（共 %d 件 · 由最优往下）", slotName, isPvp and "PVP 梯队" or "梯队", pickCnt))
 	local curEq = (sl and sl.equippedItem) or (report.snapshot and report.snapshot.slots and report.snapshot.slots[activeSid])
 	if curEq and curEq.name then
 		bh._eqTxt:SetText(string.format("当前：%s【%s】|r", T.QualityHex(curEq.q), curEq.name))
@@ -2083,6 +2530,9 @@ local function renderBisBuilderTab(report, child, bis)
 	if sl and sl.enchant and sl.enchant ~= "" then
 		bh._slotSub:SetText("推荐附魔：" .. sl.enchant .. " · 点卡片换装到左侧3D人物")
 		bh._slotSub:SetTextColor(T.Unpack(T.Colors.jade))
+	elseif isPvp and (bis.level or 60) < 60 then
+		bh._slotSub:SetText(string.format("%d级战场锁经验合法装备（req<=%d）· 点击卡片换装试穿", bis.level, bis.level))
+		bh._slotSub:SetTextColor(T.Unpack(T.Colors.amberBright))
 	else
 		bh._slotSub:SetText("点击任意备选直接换装到左侧孔位与3D人物 · 右键搜AH/复制")
 		bh._slotSub:SetTextColor(T.Unpack(T.Colors.textSub))
@@ -2106,7 +2556,9 @@ local function renderBisBuilderTab(report, child, bis)
 			row._onClick = function() MainWindow.SelectSlot(16) end
 		else
 			row._title:SetText(string.format("当前阶段 [%s] 暂无独立 BiS 条目", slotName))
-			row._sub:SetText("请点击左侧纸娃娃其他孔位，或切换上方 20/30/40/50/60 级阶段。")
+			row._sub:SetText(isPvp
+				and "请点击左侧纸娃娃其他孔位，或切换上方 19/29/39/49/60 级战场分段。"
+				or "请点击左侧纸娃娃其他孔位，或切换上方 20/30/40/50/60 级阶段。")
 			row._rightTop:SetText("切换槽位")
 			row._onClick = nil
 		end
@@ -2178,7 +2630,11 @@ local function renderBisBuilderTab(report, child, bis)
 		card._srcLine:SetText(pk.sourceLine or pk.sourceTag or "")
 
 		local function selectThisPick()
-			if ns.SlotCatalog and ns.SlotCatalog.SetBisSlotPick then
+			if isPvp then
+				if ns.SlotCatalog and ns.SlotCatalog.SetPvpBisSlotPick then
+					ns.SlotCatalog.SetPvpBisSlotPick(bis.specKey, bis.level, activeSid, (idx == 1) and nil or pk.itemID)
+				end
+			elseif ns.SlotCatalog and ns.SlotCatalog.SetBisSlotPick then
 				ns.SlotCatalog.SetBisSlotPick(bis.specKey, bis.level, activeSid, (idx == 1) and nil or pk.itemID)
 			end
 			MainWindow.Refresh()
@@ -2207,7 +2663,7 @@ local function renderBisBuilderTab(report, child, bis)
 							qty = 1,
 							kind = "ah",
 							slotName = slotName,
-							note = string.format("%d级BiS #%d", bis.level or 60, idx),
+							note = string.format("%d级%sBiS #%d", bis.level or 60, isPvp and "PVP " or "", idx),
 						})
 						MainWindow.Refresh()
 					end
@@ -2221,8 +2677,8 @@ local function renderBisBuilderTab(report, child, bis)
 			card._actBtn:SetLabel("看来源")
 			card._actBtn:SetActive(false)
 			card._actBtn:SetScript("OnClick", function()
-				ns.Print(string.format("%d级BiS [%s] #%d【%s】：%s（编号 #%d）",
-					bis.level or 60, slotName, idx, pk.itemName or "", pk.sourceLine or "", pk.itemID or 0))
+				ns.Print(string.format("%d级%sBiS [%s] #%d【%s】：%s（编号 #%d）",
+					bis.level or 60, isPvp and "PVP " or "", slotName, idx, pk.itemName or "", pk.sourceLine or "", pk.itemID or 0))
 			end)
 		end
 
@@ -2232,6 +2688,400 @@ local function renderBisBuilderTab(report, child, bis)
 
 	hideUnusedBis(usedB)
 	return max(92, y + 6)
+end
+
+local function renderSetsTab(report, child, mode, setsData, selectedSet)
+	local T = ns.Theme
+	local isPvp = (mode == "pvp")
+	if heroCard then heroCard:Hide() end
+	if cartBar then cartBar:Hide() end
+	hideUnusedRows(0)
+	hideUnusedCands(0)
+	hideUnusedDungeons(0)
+	hideUnusedCart(0)
+	setRightHeaderChrome(isPvp and "pvp_sets" or "pve_sets")
+
+	local sets = (setsData and setsData.sets) or {}
+	local factionZh = (report.snapshot and report.snapshot.faction == "Horde") and "部落" or "联盟"
+	if isPvp then
+		win._rTitle:SetText(string.format("PVP 套装图鉴（%s · 共 %d 套）",
+			extState.pvpSetsOnlyMyFaction and factionZh or "双阵营", #sets))
+	else
+		win._rTitle:SetText(string.format("PVE 套装图鉴（共 %d 套）", #sets))
+	end
+	win._modeBtn:SetLabel(extState.setsOnlyMyClass and "仅本职业" or "全职业")
+	win._modeBtn:SetActive(extState.setsOnlyMyClass == true)
+	win._modeBtn:SetScript("OnClick", function()
+		extState.setsOnlyMyClass = not extState.setsOnlyMyClass
+		if isPvp then extState.selectedPvpSetID = nil else extState.selectedPveSetID = nil end
+		MainWindow.Refresh()
+	end)
+	win._modeBtn:Show()
+
+	-- Sync PVE vs PVP category bar buttons
+	local sb = win._setsBar
+	if sb then
+		for k, b in pairs(sb._pveBtns) do
+			if isPvp then b:Hide() else b:Show(); b:SetActive(k == extState.pveSetCat) end
+		end
+		for k, b in pairs(sb._pvpBtns) do
+			if isPvp then b:Show(); b:SetActive(k == extState.pvpSetCat) else b:Hide() end
+		end
+		if sb._facBtn then
+			if isPvp then
+				sb._facBtn:Show()
+				sb._facBtn:SetLabel(extState.pvpSetsOnlyMyFaction and "仅本阵营" or "双阵营")
+				sb._facBtn:SetActive(extState.pvpSetsOnlyMyFaction == true)
+			else
+				sb._facBtn:Hide()
+			end
+		end
+	end
+
+	if #sets == 0 then
+		hideUnusedSets(0)
+		local row = acquireRow(1, child)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+		T.AddLeftAccentBar(row, T.Colors.jade)
+		row._glyph:SetKind("dot")
+		row._glyph:SetColor(T.Colors.jade)
+		row._glyph:Show()
+		row._title:ClearAllPoints()
+		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
+		row._title:SetText("当前筛选下暂无对应套装")
+		row._sub:SetText("可点右上切换「全职业」或切回「全部」分类浏览全部无限服套装。")
+		row._rightTop:SetText("0 套")
+		row._rightTop:SetTextColor(T.Unpack(T.Colors.textDim))
+		row._rightSub:SetText("")
+		row._onClick = nil
+		row:Show()
+		return 68
+	end
+
+	local selID = selectedSet and selectedSet.id or (sets[1] and sets[1].id)
+	local y = 0
+	local usedS = 0
+	for _, st in ipairs(sets) do
+		usedS = usedS + 1
+		local card = acquireSetCard(usedS, child)
+		card:ClearAllPoints()
+		card:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
+
+		local isExp = (st.id == selID)
+		card._expanded = isExp
+
+		local barCol = (st.cat == "hyjal" and T.Colors.epic)
+			or (st.cat == "epic" and T.Colors.epic)
+			or (st.cat == "raid" and T.Colors.amberBright)
+			or (st.cat == "blue" and T.Colors.rare)
+			or (st.cat == "dungeon" and T.Colors.jade)
+			or (st.cat == "bg" and T.Colors.amber)
+			or T.Colors.green
+		T.AddLeftAccentBar(card, barCol)
+		card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
+		T.SetBorderColor(card, isExp and T.Colors.amberBright or T.Colors.border)
+
+		local tierBadge = (st.tierLabel ~= "") and ("|cffF2AA61[" .. st.tierLabel .. "]|r ") or ""
+		local specTag = (st.specHint ~= "" and st.specHint ~= "通用" and st.specHint ~= "全专精")
+			and ("(" .. st.specHint .. ")") or ""
+		card._title:SetText(string.format("%s【%s】%s", tierBadge, st.name or "套装", specTag))
+
+		if (st.equippedCount or 0) > 0 then
+			card._progTxt:SetText(string.format("已穿 %d/%d", st.equippedCount, st.totalPieces or 0))
+			card._progTxt:SetTextColor(T.Unpack(T.Colors.green))
+		elseif (st.ownedCount or 0) > 0 then
+			card._progTxt:SetText(string.format("已收 %d/%d", st.ownedCount, st.totalPieces or 0))
+			card._progTxt:SetTextColor(T.Unpack(T.Colors.jade))
+		else
+			card._progTxt:SetText(string.format("0/%d 件", st.totalPieces or 0))
+			card._progTxt:SetTextColor(T.Unpack(T.Colors.textSub))
+		end
+
+		card._sub:SetText(string.format("%s · 需%d级 · %d件 · %d条套装效果%s",
+			st.source or "", st.minLv or 60, st.totalPieces or 0, #(st.bonuses or {}),
+			(st.activeBonusCount and st.activeBonusCount > 0) and (" (已激活" .. tostring(st.activeBonusCount) .. "条)") or ""))
+
+		card:SetScript("OnClick", function()
+			if isPvp then
+				extState.selectedPvpSetID = st.id
+			else
+				extState.selectedPveSetID = st.id
+			end
+			MainWindow.Refresh()
+		end)
+
+		if isExp then
+			local dr = card._drawer
+			local dy = 8
+			local bCount = math.min(MAX_SET_BONUS_LINES, #(st.bonuses or {}))
+			for bi = 1, MAX_SET_BONUS_LINES do
+				local bl = dr._bonusLines[bi]
+				local b = st.bonuses and st.bonuses[bi]
+				if b and bi <= bCount then
+					bl:ClearAllPoints()
+					bl:SetPoint("TOPLEFT", dr, "TOPLEFT", 8, -dy)
+					local mark = b.active and "[已激活] " or ""
+					bl:SetText(string.format("%s(%d) 套装：%s", mark, b.count or 2, b.text or ""))
+					bl:SetTextColor(T.Unpack(b.active and T.Colors.green or T.Colors.textDim))
+					bl:Show()
+					dy = dy + 16
+				else
+					bl:Hide()
+				end
+			end
+
+			dr._sep:ClearAllPoints()
+			dr._sep:SetPoint("TOPLEFT", dr, "TOPLEFT", 8, -dy - 2)
+			dy = dy + 8
+
+			local pCount = math.min(MAX_SET_PIECE_ROWS, #(st.pieces or {}))
+			for pi = 1, MAX_SET_PIECE_ROWS do
+				local pr = dr._pieceRows[pi]
+				local pc = st.pieces and st.pieces[pi]
+				if pc and pi <= pCount then
+					pr:ClearAllPoints()
+					pr:SetPoint("TOPLEFT", dr, "TOPLEFT", 8, -dy)
+					pr._itemID = pc.itemID
+					pr._itemName = pc.itemName
+					pr._left:SetText(string.format("[%s] %s【%s】|r",
+						pc.slotName or "槽", T.QualityHex(pc.quality), pc.itemName or ""))
+					if pc.status == "equipped" then
+						pr._right:SetText("已穿戴")
+						pr._right:SetTextColor(T.Unpack(T.Colors.green))
+					elseif pc.status == "bag" then
+						pr._right:SetText("背包已有")
+						pr._right:SetTextColor(T.Unpack(T.Colors.jade))
+					else
+						pr._right:SetText("试穿/复制")
+						pr._right:SetTextColor(T.Unpack(T.Colors.amberBright))
+					end
+					pr:Show()
+					dy = dy + 22
+				else
+					pr:Hide()
+				end
+			end
+
+			local drawerH = dy + 38
+			dr:SetHeight(drawerH)
+			dr._trySetBtn:SetScript("OnClick", function()
+				if ns.PaperdollPanel and st.pieceItemIDs and #st.pieceItemIDs > 0 then
+					ns.PaperdollPanel.TryOnSet(st.pieceItemIDs, st.name)
+				end
+			end)
+			dr._printBtn:SetScript("OnClick", function()
+				ns.Print(string.format("=== %s（%s · 已穿 %d/%d）===",
+					st.name or "套装", st.source or "", st.equippedCount or 0, st.totalPieces or 0))
+				for _, b in ipairs(st.bonuses or {}) do
+					ns.Print(string.format("  (%d) 套装：%s%s", b.count or 2, b.text or "", b.active and " [已激活]" or ""))
+				end
+				for i2, pc in ipairs(st.pieces or {}) do
+					ns.Print(string.format("  %d. [%s] 【%s】(#%d) %s",
+						i2, pc.slotName or "槽", pc.itemName or "", pc.itemID or 0,
+						pc.status == "equipped" and "[已穿]" or (pc.status == "bag" and "[在包]" or "")))
+				end
+			end)
+			dr:Show()
+			card:SetHeight(60 + drawerH)
+			y = y + 66 + drawerH
+		else
+			card:SetHeight(56)
+			card._drawer:Hide()
+			y = y + 62
+		end
+		card:Show()
+	end
+
+	hideUnusedSets(usedS)
+	return max(72, y + 8)
+end
+
+local function renderPvpRankTab(report, child)
+	local T = ns.Theme
+	if heroCard then heroCard:Hide() end
+	if cartBar then cartBar:Hide() end
+	hideUnusedRows(0)
+	hideUnusedCands(0)
+	hideUnusedDungeons(0)
+	hideUnusedCart(0)
+	setRightHeaderChrome("pvp_rank")
+
+	local data = ns.SlotCatalog and ns.SlotCatalog.GetPvpRankAndBG
+		and ns.SlotCatalog.GetPvpRankAndBG(report, { onlyMyClass = extState.rankOnlyMyClass })
+		or { faction = "Alliance", ranks = {}, battlegrounds = {}, bgsByKey = {} }
+
+	local facZh = (data.faction == "Horde") and "部落" or "联盟"
+	local rmode = extState.rankMode or "ranks"
+	if win._rankBar and win._rankBar._btns then
+		for k, b in pairs(win._rankBar._btns) do
+			b:SetActive(k == rmode)
+		end
+	end
+
+	win._modeBtn:SetLabel(extState.rankOnlyMyClass and "仅本职业" or "全职业")
+	win._modeBtn:SetActive(extState.rankOnlyMyClass == true)
+	win._modeBtn:SetScript("OnClick", function()
+		extState.rankOnlyMyClass = not extState.rankOnlyMyClass
+		MainWindow.Refresh()
+	end)
+	win._modeBtn:Show()
+
+	local y = 0
+	local usedR = 0
+
+	if rmode == "ranks" then
+		win._rTitle:SetText(string.format("无限服 R1-R14 军衔路线（%s）", facZh))
+		for _, rk in ipairs(data.ranks or {}) do
+			usedR = usedR + 1
+			local card = acquireRankCard(usedR, child)
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
+
+			local hasItems = #(rk.items or {}) > 0
+			local isExp = hasItems and (extState.expandedRankNum == rk.rank)
+			card._expanded = isExp
+
+			local barCol = (rk.rank >= 12 and T.Colors.epic)
+				or (rk.rank >= 7 and T.Colors.rare)
+				or (rk.rank >= 3 and T.Colors.jade)
+				or T.Colors.amber
+			T.AddLeftAccentBar(card, barCol)
+			card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
+
+			local itemTag = hasItems and string.format(" |cff42D4C4(%d件奖励)|r", #rk.items) or ""
+			card._title:SetText(string.format("R%d · %s%s", rk.rank or 1, rk.title or "", itemTag))
+			card._metaTxt:SetText(string.format("荣誉 %d · 第%d周", rk.pts or 0, rk.week or 0))
+			card._metaTxt:SetTextColor(T.Unpack(rk.rank >= 12 and T.Colors.epic or T.Colors.amberBright))
+
+			local markStr = (#(rk.marks or {}) > 0) and (" · 印记槽:" .. table.concat(rk.marks, "/")) or ""
+			card._sub:SetText((rk.note or "") .. markStr)
+
+			card:SetScript("OnClick", function()
+				if not hasItems then
+					ns.Print(string.format("R%d %s：周需荣誉 %d（累计 %d · 约第%d周）- %s",
+						rk.rank or 1, rk.title or "", rk.pts or 0, rk.cum or 0, rk.week or 0, rk.note or ""))
+					return
+				end
+				extState.expandedRankNum = (extState.expandedRankNum == rk.rank) and nil or rk.rank
+				MainWindow.Refresh()
+			end)
+
+			if isExp then
+				local dr = card._drawer
+				local showN = math.min(MAX_RANK_ITEM_ROWS, #rk.items)
+				for i = 1, MAX_RANK_ITEM_ROWS do
+					local ir = dr._itemRows[i]
+					local it = rk.items[i]
+					if it and i <= showN then
+						ir._itemID = it.itemID
+						ir._itemName = it.itemName
+						ir._left:SetText(string.format("%s【%s】|r 装等%d",
+							T.QualityHex(it.quality), it.itemName or "", it.ilvl or 0))
+						ir._right:SetText(it.status == "equipped" and "|cff58C98F已穿|r"
+							or (it.status == "bag" and "|cff42D4C4在包|r" or "试穿/复制"))
+						ir:Show()
+					else
+						ir:Hide()
+					end
+				end
+				local drH = 12 + showN * 22
+				dr:SetHeight(drH)
+				dr:Show()
+				card:SetHeight(54 + drH)
+				y = y + 60 + drH
+			else
+				card:SetHeight(50)
+				card._drawer:Hide()
+				y = y + 55
+			end
+			card:Show()
+		end
+		hideUnusedRanks(usedR)
+		return max(72, y + 8)
+	end
+
+	-- Battleground Reputation Rewards (暗矛群岛 / 阿拉希 / 战歌 / 奥山)
+	local bg = data.bgsByKey and data.bgsByKey[rmode]
+	if not bg then
+		hideUnusedRanks(0)
+		return 72
+	end
+	win._rTitle:SetText(string.format("%s · %s（%d件）", bg.name or "战场", bg.repName or "", bg.totalItems or 0))
+
+	local anyStanding = false
+	for _, st in ipairs(bg.standings or {}) do
+		if #(st.items or {}) > 0 then
+			anyStanding = true
+			usedR = usedR + 1
+			local card = acquireRankCard(usedR, child)
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
+			card._expanded = true
+
+			local barCol = (st.key == "exalted" and T.Colors.epic)
+				or (st.key == "revered" and T.Colors.rare)
+				or (st.key == "honored" and T.Colors.jade)
+				or T.Colors.green
+			T.AddLeftAccentBar(card, barCol)
+			card._gfBg:SetVertexColor(T.Unpack(T.Colors.bgCard))
+
+			card._title:SetText(string.format("%s · %s声望（%d件）", bg.repName or "", st.label or "", #st.items))
+			card._metaTxt:SetText(string.format("%d级+ · %dv%d", bg.minLv or 10, bg.size or 15, bg.size or 15))
+			card._metaTxt:SetTextColor(T.Unpack(barCol))
+			card._sub:SetText("悬停看属性 · 左键在左侧 3D 试穿 · 右键复制名称")
+			card:SetScript("OnClick", nil)
+
+			local dr = card._drawer
+			local showN = math.min(MAX_RANK_ITEM_ROWS, #st.items)
+			for i = 1, MAX_RANK_ITEM_ROWS do
+				local ir = dr._itemRows[i]
+				local it = st.items[i]
+				if it and i <= showN then
+					ir._itemID = it.itemID
+					ir._itemName = it.itemName
+					ir._left:SetText(string.format("%s【%s】|r 需%d级",
+						T.QualityHex(it.quality), it.itemName or "", it.reqLv or 1))
+					ir._right:SetText(it.status == "equipped" and "|cff58C98F已穿|r"
+						or (it.status == "bag" and "|cff42D4C4在包|r" or (it.statsBrief ~= "" and it.statsBrief:sub(1, 14) or "试穿")))
+					ir:Show()
+				else
+					ir:Hide()
+				end
+			end
+			local drH = 12 + showN * 22
+			dr:SetHeight(drH)
+			dr:Show()
+			card:SetHeight(54 + drH)
+			card:Show()
+			y = y + 60 + drH
+		end
+	end
+
+	hideUnusedRanks(usedR)
+	if not anyStanding then
+		local row = acquireRow(1, child)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+		T.AddLeftAccentBar(row, T.Colors.jade)
+		row._glyph:SetKind("dot")
+		row._glyph:SetColor(T.Colors.jade)
+		row._glyph:Show()
+		row._title:ClearAllPoints()
+		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
+		row._title:SetText("当前职业在本战场暂无专属过滤项")
+		row._sub:SetText("点右上切换「全职业」可浏览该战场所有声望装备。")
+		row._rightTop:SetText("切换全职业")
+		row._rightTop:SetTextColor(T.Unpack(T.Colors.amberBright))
+		row._rightSub:SetText("")
+		row._onClick = function()
+			extState.rankOnlyMyClass = false
+			MainWindow.Refresh()
+		end
+		row:Show()
+		return 68
+	end
+	return max(72, y + 8)
 end
 
 local function renderQuestRouteTab(report, child)
@@ -2968,8 +3818,18 @@ function MainWindow.SelectSlot(slotID)
 		if win and win._clearSearchBtn then win._clearSearchBtn:Hide() end
 	end
 	local db = ns.GetDB()
-	if db.ui.activeTab ~= "gear" and db.ui.activeTab ~= "bis" then
-		db.ui.activeTab = "gear"
+	local curTab = db.ui.activeTab
+	if curTab == "pve_sets" or curTab == "pvp_sets" then
+		-- Clicking a lit set slot already tried on that piece in PaperdollPanel; keep set view open!
+		MainWindow.Refresh()
+		return
+	end
+	if curTab ~= "gear" and curTab ~= "bis" and curTab ~= "pvp_bis" then
+		if db.ui.domain == "pvp" then
+			db.ui.activeTab = "pvp_bis"
+		else
+			db.ui.activeTab = "gear"
+		end
 	end
 	MainWindow.Refresh()
 end
@@ -3076,11 +3936,47 @@ function MainWindow.Refresh()
 
 	local activeTab = db.ui.activeTab or "gear"
 	if activeTab == "dungeon" then activeTab = "routes"; routeMode = "dungeon" end
-	if activeTab ~= "gear" and activeTab ~= "bis" and activeTab ~= "routes" and activeTab ~= "cart" then
+	local validTabs = {
+		gear = true, bis = true, pve_sets = true, routes = true,
+		pvp_bis = true, pvp_sets = true, pvp_rank = true, cart = true,
+	}
+	if not validTabs[activeTab] then
 		activeTab = "gear"
 		db.ui.activeTab = "gear"
 	end
-	for k, tb in pairs(tabButtons) do tb:SetActive(k == activeTab) end
+
+	local activeDomain = db.ui.domain or "pve"
+	if activeTab ~= "cart" then
+		activeDomain = domainForTab(activeTab)
+		db.ui.domain = activeDomain
+		if activeDomain == "pvp" then
+			extState.lastPvpTab = activeTab
+		else
+			extState.lastPveTab = activeTab
+		end
+	end
+
+	-- Sync [ PVE | PVP ] domain buttons & contextual tab visibility
+	for dk, dbBtn in pairs(domainButtons) do
+		dbBtn:SetActive(dk == activeDomain)
+	end
+	for _, def in ipairs(PVE_TABS) do
+		local tb = tabButtons[def.key]
+		if tb then
+			if activeDomain == "pve" then tb:Show() else tb:Hide() end
+			tb:SetActive(def.key == activeTab)
+		end
+	end
+	for _, def in ipairs(PVP_TABS) do
+		local tb = tabButtons[def.key]
+		if tb then
+			if activeDomain == "pvp" then tb:Show() else tb:Hide() end
+			tb:SetActive(def.key == activeTab)
+		end
+	end
+	if tabButtons["cart"] then
+		tabButtons["cart"]:SetActive(activeTab == "cart")
+	end
 
 	-- Sync global search scope toggle & clear button state
 	if win._searchScopeBtn then
@@ -3097,26 +3993,64 @@ function MainWindow.Refresh()
 		end
 	end
 
-	-- Compute active BiS loadout once when in independent BiS搭配 tab
-	local activeBisData = nil
+	-- Compute active auxData for Paperdoll (PVE BiS / PVP BiS / PVE Set / PVP Set)
+	local activeAuxData = nil
+	local setsData = nil
 	if activeTab == "bis" and ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist then
-		activeBisData = ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride)
-		-- If current slot has no BiS entry and player just opened BiS tab, default to a populated slot if none selected
-		if not selectedSlotID and activeBisData then
-			selectedSlotID = activeBisData.firstMissingSlotID or 16
+		activeAuxData = ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride)
+		if not selectedSlotID and activeAuxData then
+			selectedSlotID = activeAuxData.firstMissingSlotID or 16
+		end
+	elseif activeTab == "pvp_bis" and ns.SlotCatalog and ns.SlotCatalog.GetPvpBisChecklist then
+		activeAuxData = ns.SlotCatalog.GetPvpBisChecklist(report, extState.pvpBisLevelOverride)
+		if not selectedSlotID and activeAuxData then
+			selectedSlotID = activeAuxData.firstMissingSlotID or 16
+		end
+	elseif activeTab == "pve_sets" and ns.SlotCatalog and ns.SlotCatalog.GetGearSets then
+		setsData = ns.SlotCatalog.GetGearSets(report, "pve", {
+			catFilter = extState.pveSetCat,
+			onlyMyClass = extState.setsOnlyMyClass,
+		})
+		for _, st in ipairs(setsData.sets or {}) do
+			if st.id == extState.selectedPveSetID then activeAuxData = st; break end
+		end
+		if not activeAuxData and setsData.sets and setsData.sets[1] then
+			activeAuxData = setsData.sets[1]
+			extState.selectedPveSetID = activeAuxData.id
+		end
+	elseif activeTab == "pvp_sets" and ns.SlotCatalog and ns.SlotCatalog.GetGearSets then
+		setsData = ns.SlotCatalog.GetGearSets(report, "pvp", {
+			catFilter = extState.pvpSetCat,
+			onlyMyClass = extState.setsOnlyMyClass,
+			onlyMyFaction = extState.pvpSetsOnlyMyFaction,
+		})
+		for _, st in ipairs(setsData.sets or {}) do
+			if st.id == extState.selectedPvpSetID then activeAuxData = st; break end
+		end
+		if not activeAuxData and setsData.sets and setsData.sets[1] then
+			activeAuxData = setsData.sets[1]
+			extState.selectedPvpSetID = activeAuxData.id
 		end
 	end
 
-	-- Refresh Left Paperdoll Panel (live equipped gear OR independent 17-slot BiS Outfit Builder!)
+	-- Refresh Left Paperdoll Panel (live gear / PVE BiS / PVP BiS / Set Dress-Up!)
 	if ns.PaperdollPanel then
-		local hlSlot = (activeTab == "bis" or (not viewOverview and searchQuery == "")) and selectedSlotID or nil
-		ns.PaperdollPanel.Refresh(report, hlSlot, activeTab, activeBisData)
+		local hlSlot = (activeTab == "bis" or activeTab == "pvp_bis" or (activeTab == "gear" and not viewOverview and searchQuery == "")) and selectedSlotID or nil
+		ns.PaperdollPanel.Refresh(report, hlSlot, activeTab, activeAuxData)
 	end
 
 	-- Render Right Pane
 	local contentH = 120
 	if activeTab == "bis" then
-		contentH = renderBisBuilderTab(report, win._child, activeBisData)
+		contentH = renderBisBuilderTab(report, win._child, activeAuxData, false)
+	elseif activeTab == "pvp_bis" then
+		contentH = renderBisBuilderTab(report, win._child, activeAuxData, true)
+	elseif activeTab == "pve_sets" then
+		contentH = renderSetsTab(report, win._child, "pve", setsData, activeAuxData)
+	elseif activeTab == "pvp_sets" then
+		contentH = renderSetsTab(report, win._child, "pvp", setsData, activeAuxData)
+	elseif activeTab == "pvp_rank" then
+		contentH = renderPvpRankTab(report, win._child)
 	elseif activeTab == "routes" then
 		if routeMode == "quest" then
 			contentH = renderQuestRouteTab(report, win._child)
@@ -3171,25 +4105,59 @@ function MainWindow.Toggle()
 	if win:IsShown() then MainWindow.Hide() else MainWindow.Show() end
 end
 
+function MainWindow.SetDomain(dom, openWin)
+	local db = ns.GetDB()
+	dom = (dom == "pvp") and "pvp" or "pve"
+	db.ui.domain = dom
+	if dom == "pvp" then
+		db.ui.activeTab = extState.lastPvpTab or "pvp_bis"
+	else
+		db.ui.activeTab = extState.lastPveTab or "gear"
+	end
+	if openWin then
+		MainWindow.Show()
+	else
+		MainWindow.Refresh()
+	end
+end
+
+function MainWindow.GetDomain()
+	local db = ns.GetDB()
+	return (db and db.ui and db.ui.domain) or "pve"
+end
+
 function MainWindow.OpenTab(tabKey)
 	if win and win._searchBox and win._searchBox.ClearFocus then win._searchBox:ClearFocus() end
 	if tabKey ~= "gear" and searchQuery ~= "" then
 		searchQuery = ""
 		if win and win._searchBox then win._searchBox:SetText("") end
 	end
+	local db = ns.GetDB()
 	if tabKey == "dungeon" then
 		routeMode = "dungeon"
-		ns.GetDB().ui.activeTab = "routes"
+		db.ui.domain = "pve"
+		db.ui.activeTab = "routes"
 	elseif tabKey == "quest" then
 		routeMode = "quest"
-		ns.GetDB().ui.activeTab = "routes"
+		db.ui.domain = "pve"
+		db.ui.activeTab = "routes"
 	elseif tabKey == "ah" then
 		routeMode = "ah"
-		ns.GetDB().ui.activeTab = "routes"
-	elseif tabKey == "bis" then
-		ns.GetDB().ui.activeTab = "bis"
+		db.ui.domain = "pve"
+		db.ui.activeTab = "routes"
+	elseif tabKey == "pvp_bis" or tabKey == "pvp_sets" or tabKey == "pvp_rank" then
+		db.ui.domain = "pvp"
+		db.ui.activeTab = tabKey
+		extState.lastPvpTab = tabKey
+	elseif tabKey == "gear" or tabKey == "bis" or tabKey == "pve_sets" or tabKey == "routes" then
+		db.ui.domain = "pve"
+		db.ui.activeTab = tabKey
+		extState.lastPveTab = tabKey
+	elseif tabKey == "cart" then
+		db.ui.activeTab = "cart"
 	else
-		ns.GetDB().ui.activeTab = tabKey or "gear"
+		db.ui.domain = "pve"
+		db.ui.activeTab = "gear"
 	end
 	if tabKey == "gear" then viewOverview = false end
 	MainWindow.Show()
@@ -3204,6 +4172,33 @@ end
 
 function MainWindow.GetBisLevel()
 	return bisLevelOverride
+end
+
+function MainWindow.SetPvpBisLevel(lv)
+	if lv == 19 or lv == 29 or lv == 39 or lv == 49 or lv == 60 then
+		extState.pvpBisLevelOverride = lv
+		MainWindow.Refresh()
+	end
+end
+
+function MainWindow.GetPvpBisLevel()
+	return extState.pvpBisLevelOverride
+end
+
+function MainWindow.SetSetsCategory(mode, catKey)
+	if mode == "pvp" then
+		extState.pvpSetCat = catKey or "all"
+		extState.selectedPvpSetID = nil
+	else
+		extState.pveSetCat = catKey or "all"
+		extState.selectedPveSetID = nil
+	end
+	MainWindow.Refresh()
+end
+
+function MainWindow.SetRankMode(modeKey)
+	extState.rankMode = modeKey or "ranks"
+	MainWindow.Refresh()
 end
 
 function MainWindow.JumpNextMissingBisSlot(bis)
@@ -3233,6 +4228,13 @@ function MainWindow.OpenBis(lv)
 		bisLevelOverride = lv
 	end
 	MainWindow.OpenTab("bis")
+end
+
+function MainWindow.OpenPvpBis(lv)
+	if lv == 19 or lv == 29 or lv == 39 or lv == 49 or lv == 60 then
+		extState.pvpBisLevelOverride = lv
+	end
+	MainWindow.OpenTab("pvp_bis")
 end
 
 ns.On("ADDON_READY", createWindow)

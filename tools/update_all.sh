@@ -10,11 +10,14 @@ echo "================================================================"
 echo "  GearForge 装备工坊 Automated Refresh Pipeline (WoW: Forever 1.60.1)"
 echo "================================================================"
 
-echo "==> Step 1/3: Compiling Forever dual-source BiS tables (Lv.20/30/40/50/60)..."
+echo "==> Step 1/4: Compiling Forever dual-source PVE BiS tables (Lv.20/30/40/50/60)..."
 python3 "$ROOT/tools/sync_forever_bis.py"
 
-echo "==> Step 2/3: Compiling gear, quests, milestones & 5-man/raid drops..."
+echo "==> Step 2/4: Compiling Forever PVE/PVP Sets, Ranks/BGs & PVP BiS (Lv.19/29/39/49/60)..."
+python3 "$ROOT/tools/sync_forever_sets_and_pvp.py"
+
+echo "==> Step 3/4: Compiling gear, quests, milestones & 5-man/raid drops..."
 python3 "$ROOT/tools/build_gear_db.py"
 
-echo "==> Step 3/3: Running all offline verification gates & deploying..."
+echo "==> Step 4/4: Running all offline verification gates & deploying..."
 bash "$ROOT/tools/deploy.sh"

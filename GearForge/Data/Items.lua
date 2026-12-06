@@ -1628,6 +1628,12 @@ I[7944]={inv=13,ilvl=48,req=43,q=2,cls=2,sub=7,boe=true,name="秘银细剑",s={a
 I[7945]={inv=13,ilvl=46,req=41,q=2,cls=2,sub=4,boe=true,name="巨型黑色锤",s={str=8,dmin=49,dmax=93,spd=2600}}
 I[7946]={inv=13,ilvl=49,req=44,q=2,cls=2,sub=4,boe=true,name="秘银符文战锤",s={sta=7,defense=4,dmin=32,dmax=61,spd=1600}}
 I[7947]={inv=13,ilvl=51,req=46,q=2,cls=2,sub=15,boe=true,name="乌木刀",s={agi=9,dmin=36,dmax=67,spd=1700}}
+I[7948]={inv=6,ilvl=32,req=0,q=2,cls=4,sub=2,clsM=8,name="忍者腰带",s={agi=6,sta=6,armor=54}}
+I[7949]={inv=7,ilvl=36,req=0,q=2,cls=4,sub=2,clsM=8,name="忍者短裤",s={agi=10,ap=10,armor=90}}
+I[7950]={inv=5,ilvl=42,req=0,q=2,cls=4,sub=2,clsM=8,name="忍者护甲",s={agi=7,hit=1,spellHit=1,armor=115}}
+I[7951]={inv=10,ilvl=32,req=0,q=2,cls=4,sub=2,clsM=8,name="忍者手套",s={armor=60}}
+I[7952]={inv=8,ilvl=36,req=0,q=2,cls=4,sub=2,clsM=8,name="忍者之靴",s={agi=10,sta=3,armor=71}}
+I[7953]={inv=1,ilvl=42,req=0,q=2,cls=4,sub=2,clsM=8,name="忍者面罩",s={agi=14,armor=93}}
 I[7954]={inv=13,ilvl=47,req=42,q=3,cls=2,sub=4,boe=true,name="粉碎者",s={dmin=53,dmax=99,spd=2400}}
 I[7955]={inv=17,ilvl=11,req=6,q=2,cls=2,sub=8,boe=true,name="铜质双刃刀",s={str=1,sta=1,dmin=20,dmax=31,spd=3300}}
 I[7956]={inv=17,ilvl=25,req=20,q=2,cls=2,sub=5,boe=true,name="青铜战锤",s={str=6,sta=6,dmin=47,dmax=71,spd=3500}}
@@ -3062,6 +3068,7 @@ I[14543]={inv=10,ilvl=62,req=57,q=3,cls=4,sub=1,dung=true,name="暗影手套",s=
 I[14545]={inv=7,ilvl=62,req=57,q=3,cls=4,sub=2,dung=true,name="鬼影护腿",s={sta=10,int=18,spi=13,mpr=6,armor=152}}
 I[14548]={inv=3,ilvl=62,req=57,q=3,cls=4,sub=3,dung=true,name="皇家肩甲",s={sta=8,int=9,spi=13,heal=26,armor=274}}
 I[14549]={inv=8,ilvl=45,req=40,q=4,cls=4,sub=4,dung=true,name="闪避之靴",s={str=6,sta=11,dodge=1.5,armor=360}}
+I[14550]={inv=9,ilvl=49,req=44,q=4,cls=4,sub=2,name="折刃护臂",s={str=6,agi=10,sta=10,spi=8,armor=69}}
 I[14552]={inv=3,ilvl=55,req=50,q=4,cls=4,sub=4,dung=true,name="牢狱肩甲",s={sta=20,spi=10,defense=10,armor=472}}
 I[14553]={inv=6,ilvl=61,req=56,q=4,cls=4,sub=2,dung=true,name="怜悯",s={sta=14,spi=10,heal=53,armor=105}}
 I[14554]={inv=7,ilvl=62,req=57,q=4,cls=4,sub=4,dung=true,name="踏云腿甲",s={str=20,agi=20,sta=20,armor=617}}
@@ -4591,6 +4598,7 @@ I[18830]={inv=17,ilvl=78,req=60,q=4,cls=2,sub=1,name="大元帅的斩石斧",s={
 I[18831]={inv=17,ilvl=78,req=60,q=4,cls=2,sub=1,name="高阶督军的战斧",s={str=26,sta=41,crit=1,spellCrit=1,dmin=235,dmax=353,spd=3800}}
 I[18832]={inv=13,ilvl=70,req=60,q=4,cls=2,sub=7,uniq=true,raid=true,name="残忍利刃",s={str=9,agi=9,crit=1,dmin=90,dmax=168,spd=2500}}
 I[18833]={inv=15,ilvl=78,req=60,q=4,cls=2,sub=2,name="大元帅的硬弓",s={sta=7,rap=36,dmin=66,dmax=100,spd=1800}}
+I[18834]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=1,uniq=true,name="部落徽记",s={}}
 I[18835]={inv=15,ilvl=78,req=60,q=4,cls=2,sub=2,name="高阶督军的弯弓",s={sta=7,rap=36,dmin=66,dmax=100,spd=1800}}
 I[18836]={inv=26,ilvl=78,req=60,q=4,cls=2,sub=18,name="大元帅的强弩",s={sta=7,rap=36,dmin=107,dmax=162,spd=2900}}
 I[18837]={inv=26,ilvl=78,req=60,q=4,cls=2,sub=18,name="高阶督军的弩",s={sta=7,rap=36,dmin=107,dmax=162,spd=2900}}
@@ -4599,11 +4607,26 @@ I[18840]={inv=13,ilvl=78,req=60,q=4,cls=2,sub=15,name="高阶督军的剃刀",s=
 I[18842]={inv=17,ilvl=70,req=60,q=4,cls=2,sub=10,raid=true,name="统御法杖",s={sta=16,int=37,spi=14,sp=40,heal=40,spellCrit=1,dmin=155,dmax=234,spd=2900}}
 I[18843]={inv=21,ilvl=78,req=60,q=4,cls=2,sub=13,name="大元帅的右手刃",s={sta=7,ap=28,crit=1,spellCrit=1,dmin=138,dmax=207,spd=2900}}
 I[18844]={inv=21,ilvl=78,req=60,q=4,cls=2,sub=13,name="高阶督军的右手爪",s={sta=7,ap=28,crit=1,spellCrit=1,dmin=138,dmax=207,spd=2900}}
+I[18845]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=64,uniq=true,name="部落徽记",s={}}
+I[18846]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=4,uniq=true,name="部落徽记",s={}}
 I[18847]={inv=22,ilvl=78,req=60,q=4,cls=2,sub=13,name="大元帅的左手刃",s={sta=7,ap=28,crit=1,spellCrit=1,dmin=138,dmax=207,spd=2900}}
 I[18848]={inv=22,ilvl=78,req=60,q=4,cls=2,sub=13,name="高阶督军的左手爪",s={sta=7,ap=28,crit=1,spellCrit=1,dmin=138,dmax=207,spd=2900}}
+I[18849]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=8,uniq=true,name="部落徽记",s={}}
+I[18850]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=128,uniq=true,name="部落徽记",s={}}
+I[18851]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=16,uniq=true,name="部落徽记",s={}}
+I[18852]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=256,uniq=true,name="部落徽记",s={}}
+I[18853]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=1024,uniq=true,name="部落徽记",s={}}
+I[18854]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=1,uniq=true,name="联盟徽记",s={}}
 I[18855]={inv=26,ilvl=78,req=60,q=4,cls=2,sub=3,name="大元帅的手持火炮",s={sta=7,rap=36,dmin=107,dmax=162,spd=2900}}
+I[18856]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=4,uniq=true,name="联盟徽记",s={}}
+I[18857]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=8,uniq=true,name="联盟徽记",s={}}
+I[18858]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=256,uniq=true,name="联盟徽记",s={}}
+I[18859]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=128,uniq=true,name="联盟徽记",s={}}
 I[18860]={inv=26,ilvl=78,req=60,q=4,cls=2,sub=3,name="高阶督军的火枪",s={sta=7,rap=36,dmin=107,dmax=162,spd=2900}}
 I[18861]={inv=7,ilvl=61,req=56,q=4,cls=4,sub=4,raid=true,name="召火腿甲",s={str=18,sta=22,dodge=1,armor=608}}
+I[18862]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=16,uniq=true,name="联盟徽记",s={}}
+I[18863]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=1024,uniq=true,name="联盟徽记",s={}}
+I[18864]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,clsM=2,uniq=true,name="联盟徽记",s={}}
 I[18865]={inv=13,ilvl=78,req=60,q=4,cls=2,sub=4,name="大元帅的惩戒之锤",s={sta=7,ap=28,crit=1,spellCrit=1,dmin=138,dmax=207,spd=2900}}
 I[18866]={inv=13,ilvl=78,req=60,q=4,cls=2,sub=4,name="高阶督军的大头棒",s={sta=7,ap=28,crit=1,spellCrit=1,dmin=138,dmax=207,spd=2900}}
 I[18867]={inv=17,ilvl=78,req=60,q=4,cls=2,sub=5,name="大元帅的战锤",s={str=26,sta=41,crit=1,spellCrit=1,dmin=235,dmax=353,spd=3800}}
@@ -4666,6 +4689,7 @@ I[19102]={inv=17,ilvl=65,req=60,q=3,cls=2,sub=10,uniq=true,name="细碎法杖",s
 I[19103]={inv=13,ilvl=65,req=60,q=3,cls=2,sub=0,uniq=true,name="寒霜之咬",s={str=15,dmin=80,dmax=150,spd=2700}}
 I[19104]={inv=13,ilvl=65,req=60,q=3,cls=2,sub=4,uniq=true,name="雷霆战锤",s={str=15,dmin=80,dmax=150,spd=2700}}
 I[19105]={inv=1,ilvl=63,req=58,q=3,cls=4,sub=1,name="冰霜符文坠饰",s={sta=10,int=10,spFrost=41,armor=73}}
+I[19108]={inv=26,ilvl=63,req=0,q=3,cls=2,sub=19,name="骨寒魔杖",s={spFrost=16,dmin=67,dmax=125,spd=1500}}
 I[19109]={inv=11,ilvl=63,req=58,q=3,cls=4,sub=0,name="树根戒指",s={sta=10,int=10,sp=12,heal=12}}
 I[19110]={inv=13,ilvl=63,req=58,q=3,cls=2,sub=7,name="极寒之刃",s={agi=5,sta=13,dmin=75,dmax=140,spd=2600}}
 I[19111]={inv=3,ilvl=63,req=58,q=3,cls=4,sub=3,name="冰斧肩甲",s={sta=20,int=10,spi=6,armor=278}}
@@ -5022,6 +5046,15 @@ I[19929]={inv=10,ilvl=71,req=60,q=3,cls=4,sub=1,raid=true,name="淡血手套",s=
 I[19944]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=10,uniq=true,dung=true,name="纳特·帕格的鱼类终结者",s={str=41,sta=19,dmin=172,dmax=258,spd=3500}}
 I[19945]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,uniq=true,dung=true,name="蜥蜴鳞片眼罩",s={sta=19,ap=44,crit=2,armor=160}}
 I[19946]={inv=17,ilvl=68,req=60,q=3,cls=2,sub=6,uniq=true,dung=true,name="提古勒的鱼叉",s={sta=20,hit=2,dmin=154,dmax=232,spd=3300}}
+I[19951]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=1,uniq=true,name="格里雷克的力量护符",s={}}
+I[19952]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=2,uniq=true,name="格里雷克的勇气护符",s={}}
+I[19953]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=4,uniq=true,name="雷纳塔基的野兽护符",s={}}
+I[19954]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=8,uniq=true,name="雷纳塔基的狡诈护符",s={}}
+I[19955]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=1024,uniq=true,name="乌苏雷的自然护符",s={}}
+I[19956]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=64,uniq=true,name="乌苏雷的灵魂护符",s={}}
+I[19957]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=256,uniq=true,name="哈扎拉尔的毁灭护符",s={}}
+I[19958]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=16,uniq=true,name="哈扎拉尔的治疗护符",s={}}
+I[19959]={inv=12,ilvl=65,req=60,q=4,cls=4,sub=0,clsM=128,uniq=true,name="哈扎拉尔的魔法护符",s={}}
 I[19961]={inv=13,ilvl=68,req=60,q=3,cls=2,sub=4,raid=true,name="格里雷克的磨具",s={dmin=75,dmax=140,spd=2400}}
 I[19962]={inv=17,ilvl=68,req=60,q=3,cls=2,sub=1,raid=true,name="格里雷克的刻刀",s={dmin=182,dmax=274,spd=3900}}
 I[19963]={inv=17,ilvl=68,req=60,q=3,cls=2,sub=6,raid=true,name="疯狂草叉",s={dmin=163,dmax=246,spd=3500}}
@@ -5204,6 +5237,9 @@ I[20295]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,boe=true,name="蓝龙鳞片护腿
 I[20296]={inv=10,ilvl=56,req=51,q=3,cls=4,sub=3,boe=true,name="绿色龙鳞护手",s={sta=5,sp=14,heal=40,armor=208}}
 I[20369]={inv=10,ilvl=52,req=0,q=3,cls=4,sub=3,name="蓝铜之拳",s={agi=6,sta=7,int=7,spi=6,spellCrit=1,armor=195}}
 I[20380]={inv=5,ilvl=68,req=60,q=4,cls=4,sub=3,boe=true,name="梦幻龙鳞胸甲",s={agi=15,sta=15,int=14,mpr=4,armor=434}}
+I[20406]={inv=3,ilvl=60,req=60,q=2,cls=4,sub=1,name="暮光信徒披肩",s={armor=58}}
+I[20407]={inv=20,ilvl=60,req=60,q=2,cls=4,sub=1,name="暮光信徒长袍",s={armor=77}}
+I[20408]={inv=1,ilvl=60,req=60,q=2,cls=4,sub=1,name="暮光信徒兜帽",s={armor=63}}
 I[20425]={inv=17,ilvl=23,req=18,q=3,cls=2,sub=10,name="顾问的木节法杖",s={sta=8,int=4,mpr=3,dmin=45,dmax=69,spd=2900}}
 I[20426]={inv=11,ilvl=23,req=18,q=3,cls=4,sub=0,uniq=true,name="顾问之戒",s={sta=2,sp=5,heal=5,mpr=2}}
 I[20427]={inv=16,ilvl=23,req=18,q=3,cls=4,sub=1,uniq=true,name="战地治疗者披风",s={sta=4,spi=2,sp=3,heal=9,armor=20}}
@@ -5374,6 +5410,7 @@ I[21318]={inv=10,ilvl=58,req=0,q=2,cls=4,sub=1,name="大地守望者手套",s={s
 I[21319]={inv=10,ilvl=58,req=0,q=2,cls=4,sub=2,name="寻路者手套",s={str=13,agi=12,armor=94}}
 I[21320]={inv=5,ilvl=58,req=0,q=2,cls=4,sub=3,name="巢穴守卫外套",s={agi=20,sta=12,armor=313}}
 I[21322]={inv=5,ilvl=58,req=0,q=2,cls=4,sub=4,name="巨熊的拥抱",s={agi=17,defense=10,armor=552}}
+I[21326]={inv=12,ilvl=62,req=0,q=4,cls=4,sub=0,name="木喉防御者",s={}}
 I[21329]={inv=1,ilvl=81,req=60,q=4,cls=4,sub=4,clsM=1,name="征服者的皇冠",s={str=29,agi=18,sta=34,defense=6,armor=739}}
 I[21330]={inv=3,ilvl=78,req=60,q=4,cls=4,sub=4,clsM=1,name="征服者的肩铠",s={str=20,agi=16,sta=21,hit=1,spellHit=1,defense=4,armor=659}}
 I[21331]={inv=5,ilvl=88,req=60,q=4,cls=4,sub=4,clsM=1,name="征服者的胸甲",s={str=34,agi=24,sta=38,defense=6,armor=985}}
@@ -6053,6 +6090,10 @@ I[23070]={inv=7,ilvl=85,req=60,q=4,cls=4,sub=1,raid=true,name="极性护腿",s={
 I[23071]={inv=7,ilvl=83,req=60,q=4,cls=4,sub=2,raid=true,name="天启护腿",s={str=15,agi=31,sta=23,crit=2,armor=211}}
 I[23073]={inv=8,ilvl=83,req=60,q=4,cls=4,sub=2,raid=true,name="偏移之靴",s={agi=33,sta=21,armor=166}}
 I[23075]={inv=14,ilvl=83,req=60,q=4,cls=4,sub=6,raid=true,name="死亡的契约",s={sta=12,int=12,heal=29,spellCrit=1,mpr=4,armor=3106}}
+I[23078]={inv=10,ilvl=63,req=0,q=3,cls=4,sub=4,name="亡灵毁灭手套",s={sta=15,ap=30,armor=410}}
+I[23081]={inv=10,ilvl=63,req=0,q=3,cls=4,sub=2,name="亡灵毁灭裹手",s={sta=15,ap=30,armor=110}}
+I[23082]={inv=10,ilvl=63,req=0,q=3,cls=4,sub=3,name="亡灵毁灭护手",s={sta=15,ap=30,armor=231}}
+I[23084]={inv=10,ilvl=63,req=0,q=3,cls=4,sub=1,name="亡灵净化手套",s={sta=10,int=10,sp=18,heal=18,armor=56}}
 I[23085]={inv=20,ilvl=63,req=58,q=3,cls=4,sub=1,name="亡灵净化之袍",s={sta=12,int=13,armor=89}}
 I[23087]={inv=5,ilvl=63,req=58,q=3,cls=4,sub=4,name="亡灵毁灭胸甲",s={sta=20,armor=657}}
 I[23088]={inv=5,ilvl=63,req=58,q=3,cls=4,sub=3,name="亡灵毁灭护胸",s={sta=20,armor=370}}
@@ -6175,6 +6216,7 @@ I[23666]={inv=6,ilvl=85,req=60,q=4,cls=4,sub=4,clsM=2,raid=true,name="大十字�
 I[23667]={inv=3,ilvl=85,req=60,q=4,cls=4,sub=4,clsM=2,raid=true,name="大十字军的肩甲",s={str=18,sta=18,int=17,sp=20,heal=20,crit=1,mpr=4,armor=714}}
 I[23668]={inv=7,ilvl=85,req=60,q=4,cls=4,sub=4,clsM=2,raid=true,name="大十字军的护腿",s={str=21,sta=21,int=21,sp=26,heal=26,crit=2,armor=833}}
 I[24222]={inv=13,ilvl=57,req=52,q=3,cls=2,sub=15,dung=true,name="黑暗刺剑",s={sta=8,ap=18,dmin=47,dmax=88,spd=1800}}
+I[210781]={inv=9,ilvl=30,req=25,q=3,cls=4,sub=1,name="凤凰缚腕",s={spFire=13,armor=21}}
 I[213105]={inv=13,ilvl=40,req=0,q=2,cls=2,sub=4,name="馍肉决战",s={dmin=40,dmax=75,spd=2600}}
 I[217287]={inv=26,ilvl=35,req=30,q=2,cls=2,sub=19,boe=true,name="强效秘法杖",s={sp=5,heal=5,dmin=40,dmax=76,spd=2000}}
 I[217314]={inv=26,ilvl=27,req=23,q=2,cls=2,sub=3,name="夜视步枪",s={dmin=13,dmax=24,spd=1700}}
@@ -6182,6 +6224,187 @@ I[217315]={inv=15,ilvl=27,req=23,q=2,cls=2,sub=2,name="精准之弓",s={hit=0.3,
 I[219345]={inv=12,ilvl=50,req=50,q=3,cls=4,sub=0,name="地狱火套索",s={sp=8,heal=8}}
 I[220606]={inv=28,ilvl=60,req=55,q=3,cls=4,sub=8,name="梦境神像",s={}}
 I[221344]={inv=23,ilvl=55,req=0,q=3,cls=4,sub=0,clsM=128,uniq=true,name="私人法术书",s={int=9,sp=16,heal=16}}
+I[226772]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心系链",s={}}
+I[226773]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心罩帽",s={}}
+I[226774]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心套鞋",s={}}
+I[226775]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心裹腕",s={}}
+I[226776]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心外套",s={}}
+I[226777]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="狂野之心手具",s={}}
+I[226778]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心肩甲",s={}}
+I[226779]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="狂野之心褶裙",s={}}
+I[226780]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心束腰",s={}}
+I[226781]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心软鞋",s={}}
+I[226782]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心腕轮",s={}}
+I[226783]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心的拥抱",s={}}
+I[226784]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="狂野之心护手",s={}}
+I[226785]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心衬肩",s={}}
+I[226786]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心头巾",s={}}
+I[226787]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="狂野之心短裤",s={}}
+I[226788]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心腕带",s={}}
+I[226789]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心束带",s={}}
+I[226790]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心肩饰",s={}}
+I[226791]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="狂野之心长裤",s={}}
+I[226793]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="狂野之心拳套",s={}}
+I[226794]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心便鞋",s={}}
+I[226796]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心腕铠",s={}}
+I[226797]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心护腰",s={}}
+I[226798]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心肩铠",s={}}
+I[226799]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="狂野之心腿甲",s={}}
+I[226802]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="狂野之心手甲",s={}}
+I[226803]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心足具",s={}}
+I[226815]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心束腕",s={}}
+I[226816]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心腰甲",s={}}
+I[226817]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="狂野之心护肩",s={}}
+I[226818]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="狂野之心护腿",s={}}
+I[226819]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心头盔",s={}}
+I[226820]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="狂野之心手套",s={}}
+I[226821]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心长靴",s={}}
+I[226822]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=2,name="狂野之心胸甲",s={}}
+I[226825]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=2,name="暗幕外套",s={}}
+I[226826]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="暗幕肩甲",s={}}
+I[226827]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="暗幕短裤",s={}}
+I[226828]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="暗幕手甲",s={}}
+I[226829]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=2,name="暗幕皮帽",s={}}
+I[226830]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="暗幕护腕",s={}}
+I[226831]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="暗幕足垫",s={}}
+I[226832]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="暗幕腰带",s={}}
+I[226845]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=2,name="暗幕束腕",s={}}
+I[226846]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=2,name="暗幕腰甲",s={}}
+I[226847]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=2,name="暗幕护肩",s={}}
+I[226848]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=2,name="暗幕护腿",s={}}
+I[226849]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=2,name="暗幕头盔",s={}}
+I[226850]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=2,name="暗幕手套",s={}}
+I[226851]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=2,name="暗幕长靴",s={}}
+I[226852]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=2,name="暗幕胸甲",s={}}
+I[226857]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="英勇战靴",s={}}
+I[226858]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇肩铠",s={}}
+I[226859]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="英勇腿铠",s={}}
+I[226861]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=4,name="英勇护手",s={}}
+I[226863]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇护腕",s={}}
+I[226864]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇腰带",s={}}
+I[226865]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇腕铠",s={}}
+I[226866]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇腰铠",s={}}
+I[226867]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇肩甲",s={}}
+I[226868]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="英勇腿甲",s={}}
+I[226870]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=4,name="英勇手铠",s={}}
+I[226871]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="英勇军靴",s={}}
+I[226873]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇手腕",s={}}
+I[226874]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇腰部",s={}}
+I[226875]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="英勇肩部",s={}}
+I[226876]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="英勇腿部",s={}}
+I[226877]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=4,name="英勇头盔",s={}}
+I[226878]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=4,name="英勇手套",s={}}
+I[226879]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="英勇长靴",s={}}
+I[226880]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=4,name="英勇胸部",s={}}
+I[226881]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=3,name="兽王足具",s={}}
+I[226882]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=3,name="兽王短裤",s={}}
+I[226884]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=3,name="兽王护肩",s={}}
+I[226885]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=3,name="兽王护腕",s={}}
+I[226897]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=3,name="兽王手腕",s={}}
+I[226898]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=3,name="兽王腰部",s={}}
+I[226899]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=3,name="兽王肩部",s={}}
+I[226900]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=3,name="兽王腿部",s={}}
+I[226901]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=3,name="兽王头盔",s={}}
+I[226902]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=3,name="兽王手套",s={}}
+I[226903]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=3,name="兽王长靴",s={}}
+I[226904]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=3,name="兽王胸部",s={}}
+I[226906]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="死雾长袍",s={}}
+I[226907]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=1,name="死雾护腕",s={}}
+I[226908]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="死雾便鞋",s={}}
+I[226910]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="死雾护腿",s={}}
+I[226912]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="死雾衬肩",s={}}
+I[226921]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=1,name="死雾手腕",s={}}
+I[226922]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=1,name="死雾腰部",s={}}
+I[226923]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="死雾肩部",s={}}
+I[226924]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="死雾腿部",s={}}
+I[226925]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=1,name="死雾头盔",s={}}
+I[226926]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=1,name="死雾手套",s={}}
+I[226927]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="死雾靴子",s={}}
+I[226928]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="死雾胸部",s={}}
+I[226931]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="巫师便鞋",s={}}
+I[226932]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="巫师长袍",s={}}
+I[226933]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="巫师护腿",s={}}
+I[226936]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="巫师衬肩",s={}}
+I[226937]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=1,name="巫师手腕",s={}}
+I[226938]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=1,name="巫师腰部",s={}}
+I[226939]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="巫师肩部",s={}}
+I[226940]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="巫师腿部",s={}}
+I[226941]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=1,name="巫师头盔",s={}}
+I[226942]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=1,name="巫师手套",s={}}
+I[226943]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="巫师软靴",s={}}
+I[226944]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="巫师胸部",s={}}
+I[226945]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞长袍",s={}}
+I[226946]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="坚贞长裙",s={}}
+I[226948]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞腰带",s={}}
+I[226949]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞护腕",s={}}
+I[226950]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=1,name="坚贞手套",s={}}
+I[226951]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞衬肩",s={}}
+I[226952]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞便鞋",s={}}
+I[226953]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞束腕",s={}}
+I[226954]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞束腰",s={}}
+I[226955]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞肩饰",s={}}
+I[226956]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="坚贞护腿",s={}}
+I[226958]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=1,name="坚贞护手",s={}}
+I[226959]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞软鞋",s={}}
+I[226960]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞罩袍",s={}}
+I[226961]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞护腕",s={}}
+I[226962]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞腰部",s={}}
+I[226963]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=1,name="坚贞肩部",s={}}
+I[226964]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=1,name="坚贞腿部",s={}}
+I[226965]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞头盔",s={}}
+I[226966]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=1,name="坚贞手套",s={}}
+I[226967]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞靴子",s={}}
+I[226968]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=1,name="坚贞胸部",s={}}
+I[226969]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸肩铠",s={}}
+I[226970]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸护腕",s={}}
+I[226972]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="魂铸腿甲",s={}}
+I[226974]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸战靴",s={}}
+I[226977]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸束腕",s={}}
+I[226979]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸肩饰",s={}}
+I[226980]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="魂铸护腿",s={}}
+I[226983]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸足具",s={}}
+I[226985]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸腕铠",s={}}
+I[226986]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸腰铠",s={}}
+I[226987]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸肩甲",s={}}
+I[226988]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="魂铸腿铠",s={}}
+I[226989]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸面甲",s={}}
+I[226990]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=4,name="魂铸手铠",s={}}
+I[226991]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸军靴",s={}}
+I[226992]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸胸铠",s={}}
+I[226993]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸手腕",s={}}
+I[226994]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸腰部",s={}}
+I[226995]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=4,name="魂铸肩部",s={}}
+I[226996]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=4,name="魂铸腿部",s={}}
+I[226997]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸头盔",s={}}
+I[226998]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=4,name="魂铸手套",s={}}
+I[226999]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸靴子",s={}}
+I[227000]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=4,name="魂铸胸部",s={}}
+I[227001]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷护腕",s={}}
+I[227003]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷肩甲",s={}}
+I[227005]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=3,name="五雷褶裙",s={}}
+I[227006]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=3,name="五雷护手",s={}}
+I[227007]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=3,name="五雷软鞋",s={}}
+I[227008]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷腰带",s={}}
+I[227009]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷腕带",s={}}
+I[227010]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷系链",s={}}
+I[227011]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷披肩",s={}}
+I[227012]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=3,name="五雷护腿",s={}}
+I[227014]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=3,name="五雷之握",s={}}
+I[227015]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=3,name="五雷护胫",s={}}
+I[227017]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷束腕",s={}}
+I[227018]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷束带",s={}}
+I[227019]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷肩甲",s={}}
+I[227020]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=3,name="五雷腿甲",s={}}
+I[227022]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=3,name="五雷拳甲",s={}}
+I[227023]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=3,name="五雷足具",s={}}
+I[227033]={inv=9,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷手腕",s={}}
+I[227034]={inv=6,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷腰部",s={}}
+I[227035]={inv=3,ilvl=65,req=1,q=3,cls=4,sub=3,name="五雷肩部",s={}}
+I[227036]={inv=7,ilvl=66,req=1,q=3,cls=4,sub=3,name="五雷腿部",s={}}
+I[227037]={inv=1,ilvl=60,req=1,q=4,cls=4,sub=3,name="五雷头盔",s={}}
+I[227038]={inv=10,ilvl=55,req=1,q=4,cls=4,sub=3,name="五雷手套",s={}}
+I[227039]={inv=8,ilvl=60,req=1,q=4,cls=4,sub=3,name="五雷长靴",s={}}
+I[227040]={inv=5,ilvl=60,req=1,q=4,cls=4,sub=3,name="五雷胸部",s={}}
 I[228175]={inv=28,ilvl=60,req=55,q=3,cls=4,sub=7,name="神圣灵动圣契",s={}}
 I[228176]={inv=28,ilvl=65,req=60,q=3,cls=4,sub=9,name="滚滚惊雷图腾",s={}}
 I[240020]={inv=7,ilvl=98,req=60,q=4,cls=4,sub=4,clsM=2,name="裁决腿甲",s={sta=17,int=24,sp=33,heal=99,crit=3,spellCrit=3,armor=954}}
@@ -6752,6 +6975,7 @@ I[263937]={inv=17,ilvl=15,req=10,q=2,cls=2,sub=10,boe=true,name="觅天者巨杖
 I[267090]={inv=2,ilvl=44,req=0,q=2,cls=4,sub=0,name="装备 #267090",s={sta=8,blockValue=8}}
 I[267369]={inv=17,ilvl=31,req=0,q=3,cls=2,sub=8,clsM=2,name="狼毒草",s={sta=9,int=10,dmin=69,dmax=105,spd=3400}}
 I[268484]={inv=17,ilvl=31,req=0,q=2,cls=2,sub=8,clsM=2,name="月银之刃",s={sta=7,int=7,dmin=57,dmax=86,spd=3400}}
+I[268873]={inv=12,ilvl=62,req=55,q=4,cls=4,sub=0,name="树皮熊怪防御者",s={}}
 I[269501]={inv=9,ilvl=60,req=55,q=2,cls=4,sub=1,name="精灵链甲腕甲",s={sta=10,sp=5,heal=5,armor=184}}
 I[269716]={inv=21,ilvl=18,req=0,q=2,cls=2,sub=15,name="锋利的剥皮小刀",s={int=2,sp=10,heal=10,dmin=6,dmax=12,spd=1500}}
 I[269717]={inv=17,ilvl=18,req=0,q=2,cls=2,sub=8,name="凝血巨剑",s={str=5,dmin=29,dmax=44,spd=3100}}
@@ -7045,7 +7269,100 @@ I[272439]={inv=12,ilvl=65,req=60,q=3,cls=4,sub=0,name="宁静领域",s={sp=14,he
 I[272440]={inv=12,ilvl=65,req=60,q=3,cls=4,sub=0,name="防御者的握把稳定器",s={defense=13}}
 I[272451]={inv=16,ilvl=50,req=45,q=3,cls=4,sub=1,uniq=true,name="中士的披风",s={sta=14,armor=96}}
 I[272452]={inv=13,ilvl=65,req=60,q=4,cls=2,sub=7,name="精锐高阶督军之剑",s={sta=2,ap=24,crit=1,spellCrit=1,dmin=109,dmax=165,spd=2900}}
+I[272453]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐魔导师裹足",s={sta=19,int=12,sp=9,heal=9,armor=59}}
+I[272455]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐魔导师手套",s={sta=19,int=10,sp=12,heal=12,armor=53}}
+I[272457]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐魔导师兜帽",s={sta=25,int=12,sp=11,heal=11,crit=0.5,spellCrit=0.5,armor=69}}
+I[272458]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐魔导师短裤",s={sta=26,int=11,sp=14,heal=14,armor=75}}
+I[272459]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐魔导师法袍",s={sta=25,int=10,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=85}}
+I[272462]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐龙皮战靴",s={str=12,agi=6,sta=19,int=4,armor=116}}
+I[272464]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐科多兽皮护手",s={sta=19,int=10,spi=7,sp=4,heal=11,armor=106}}
+I[272467]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐暗皮护手",s={sta=19,ap=24,crit=0.5,spellCrit=0.5,armor=106}}
+I[272469]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐龙皮护肩",s={str=10,agi=5,sta=20,int=4,armor=127}}
+I[272470]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐龙皮长裤",s={str=12,agi=5,sta=26,dodge=0.5,armor=148}}
+I[272471]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐龙皮头盔",s={str=14,agi=7,sta=26,armor=167}}
+I[272472]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐龙皮胸甲",s={str=11,sta=26,int=7,crit=0.5,spellCrit=0.5,armor=169}}
+I[272473]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐暗皮外衣",s={sta=26,ap=16,crit=1,spellCrit=1,armor=169}}
+I[272474]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐暗皮护头",s={sta=25,ap=14,crit=1,spellCrit=1,dodge=0.5,armor=137}}
+I[272475]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐暗皮衬肩",s={sta=19,ap=24,crit=0.5,spellCrit=0.5,armor=127}}
+I[272476]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐暗皮护腿",s={agi=15,sta=26,dodge=0.5,armor=148}}
+I[272477]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐迫击板甲战靴",s={str=9,agi=8,sta=20,armor=431}}
+I[272478]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐迫击板甲手套",s={str=10,agi=10,sta=19,armor=392}}
+I[272479]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐迫击板甲护甲",s={str=11,sta=25,crit=1,spellCrit=1,armor=627}}
+I[272480]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐迫击板甲护头",s={str=16,sta=25,crit=0.5,spellCrit=0.5,armor=509}}
+I[272481]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐迫击板甲腿甲",s={str=15,agi=9,sta=25,armor=548}}
+I[272484]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁甲便鞋",s={sta=19,int=10,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=244}}
+I[272485]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁链护手",s={str=8,sta=19,int=8,sp=8,heal=8,armor=221}}
+I[272486]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁甲头盔",s={sta=25,int=10,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=288}}
+I[272487]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁甲胸甲",s={sta=25,int=11,sp=12,heal=12,crit=0.5,spellCrit=0.5,armor=354}}
+I[272488]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁链护腿",s={str=14,sta=25,int=8,dodge=0.5,armor=310}}
+I[272489]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁链护肩",s={str=10,sta=19,int=6,sp=7,heal=7,armor=266}}
+I[272490]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链甲胸甲",s={agi=14,sta=19,int=8,ap=14,armor=354}}
+I[272491]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,name="精锐链甲护头",s={}}
+I[272492]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链甲护腿",s={agi=13,sta=19,int=9,dodge=0.5,armor=310}}
+I[272495]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链甲护手",s={agi=8,sta=20,int=6,ap=12,armor=221}}
+I[272496]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链甲战靴",s={agi=11,sta=19,int=5,ap=12,armor=244}}
+I[272498]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐督军的魔导师兜帽",s={sta=37,int=15,sp=14,heal=14,crit=1,spellCrit=1,armor=81}}
+I[272499]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐将军的魔导师长裤",s={sta=34,int=17,sp=18,heal=18,crit=0.5,spellCrit=0.5,armor=88}}
+I[272500]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐督军的魔导师外衣",s={sta=34,int=12,sp=18,heal=18,crit=1,spellCrit=1,armor=100}}
+I[272501]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐将军的魔导师衬肩",s={sta=26,int=17,sp=12,heal=12,armor=75}}
+I[272504]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐百夫长的魔导师战靴",s={sta=26,int=15,sp=14,heal=14,armor=69}}
+I[272505]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐勇士的魔导师护手",s={sta=26,int=15,sp=14,heal=14,armor=63}}
+I[272506]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐督军的迫击板甲护甲",s={str=21,sta=34,crit=1,spellCrit=1,armor=738}}
+I[272507]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐督军的迫击板甲头饰",s={str=18,sta=34,crit=1,spellCrit=1,armor=669}}
+I[272508]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐将军的迫击板甲腿甲",s={str=21,agi=13,sta=34,armor=646}}
+I[272509]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐将军的迫击板甲护肩",s={str=14,sta=26,crit=1,spellCrit=1,armor=553}}
+I[272510]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐百夫长的迫击板甲战靴",s={str=13,agi=11,sta=28,armor=507}}
+I[272513]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐勇士的迫击板甲护手",s={str=14,agi=14,sta=26,armor=461}}
+I[272514]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐督军的龙皮锁甲",s={str=12,sta=37,int=8,crit=1,spellCrit=1,armor=197}}
+I[272515]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐督军的龙皮头盔",s={str=18,agi=9,sta=37,armor=210}}
+I[272516]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐将军的龙皮肩垫",s={str=12,agi=8,sta=28,int=6,armor=188}}
+I[272517]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐将军的龙皮护腿",s={str=17,agi=11,sta=34,dodge=1,armor=173}}
+I[272519]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐百夫长的龙皮战靴",s={str=14,agi=10,sta=26,int=8,armor=136}}
+I[272520]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐勇士的龙皮手套",s={str=16,agi=10,sta=26,armor=163}}
+I[272523]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐百夫长的暗皮踏靴",s={agi=20,sta=26,armor=176}}
+I[272525]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐勇士的暗皮手套",s={sta=26,ap=28,crit=1,spellCrit=1,armor=123}}
+I[272526]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐督军的暗皮头盔",s={sta=37,ap=16,crit=1,spellCrit=1,dodge=1,armor=160}}
+I[272527]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐将军的暗皮护肩",s={sta=26,ap=28,crit=1,spellCrit=1,armor=148}}
+I[272528]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐督军的暗皮胸甲",s={sta=37,ap=32,crit=1,spellCrit=1,armor=197}}
+I[272529]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐将军的暗皮腿甲",s={agi=17,sta=37,dodge=1,armor=173}}
+I[272530]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐督军的链甲护胸",s={agi=18,sta=34,int=12,ap=24,armor=416}}
+I[272531]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐督军的链甲头盔",s={agi=18,sta=34,int=12,ap=24,armor=338}}
+I[272532]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐将军的链甲护腿",s={agi=17,sta=34,int=12,dodge=1,armor=364}}
+I[272533]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐将军的链甲护肩",s={agi=17,sta=26,ap=18,armor=312}}
+I[272534]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐百夫长的链甲马靴",s={agi=14,sta=26,int=7,ap=18,armor=286}}
+I[272536]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐勇士的链甲手套",s={agi=10,sta=27,int=10,ap=18,armor=260}}
+I[272538]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐百夫长的锁链战靴",s={str=12,sta=27,int=7,sp=11,heal=11,armor=286}}
+I[272539]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐勇士的锁链护手",s={str=11,sta=26,int=10,sp=14,heal=14,armor=260}}
+I[272542]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐督军的锁链护甲",s={str=16,sta=34,int=11,crit=1,spellCrit=1,armor=416}}
+I[272543]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐督军的锁链头盔",s={str=16,sta=34,int=11,crit=1,spellCrit=1,armor=338}}
+I[272544]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐将军的锁链护腿",s={str=18,sta=34,int=10,dodge=1,armor=364}}
+I[272545]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐将军的锁链护肩",s={str=12,sta=26,int=8,sp=14,heal=14,armor=312}}
+I[272548]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐邪纹法袍",s={sta=25,int=9,sp=18,heal=18,armor=85}}
+I[272549]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐邪纹护肩",s={sta=19,int=12,sp=9,heal=9,armor=64}}
 I[272552]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐邪纹战靴",s={sta=19,int=7,sp=14,heal=14,armor=59}}
+I[272553]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐邪纹手套",s={sta=19,int=13,sp=7,heal=7,armor=53}}
+I[272554]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐百夫长的邪纹战靴",s={sta=26,int=12,sp=18,heal=18,armor=69}}
+I[272556]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐勇士的邪纹手套",s={sta=26,int=17,sp=12,heal=12,armor=63}}
+I[272558]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐将军的邪纹衬肩",s={sta=26,int=12,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=75}}
+I[272559]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐督军的邪纹兜帽",s={sta=34,int=20,sp=16,heal=16,armor=121}}
+I[272560]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐督军的邪纹法袍",s={sta=34,int=12,sp=23,heal=23,crit=0.5,spellCrit=0.5,armor=100}}
+I[272561]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐将军的邪纹短裤",s={sta=34,int=20,sp=18,heal=18,armor=88}}
+I[272562]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐绸缎兜帽",s={sta=25,int=15,sp=11,heal=11,armor=69}}
+I[272563]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐绸缎长裤",s={sta=25,int=13,sp=14,heal=14,armor=75}}
+I[272564]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐绸缎法衣",s={sta=26,int=11,sp=14,heal=14,armor=85}}
+I[272565]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐绸缎护肩",s={sta=19,int=12,sp=11,heal=11,armor=64}}
+I[272568]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐绸缎战靴",s={sta=18,int=11,sp=14,heal=14,armor=59}}
+I[272569]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐绸缎手套",s={sta=19,int=12,sp=8,heal=8,armor=53}}
+I[272570]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐百夫长的绸缎战靴",s={sta=26,int=13,sp=19,heal=19,armor=69}}
+I[272572]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐勇士的绸缎手套",s={sta=26,int=15,sp=14,heal=14,armor=63}}
+I[272574]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐将军的绸缎衬肩",s={sta=26,int=14,sp=16,heal=16,armor=75}}
+I[272575]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐督军的绸缎兜帽",s={sta=34,int=17,sp=19,heal=19,crit=0.5,spellCrit=0.5,armor=81}}
+I[272576]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐督军的绸缎法袍",s={sta=34,int=16,sp=21,heal=21,armor=140}}
+I[272577]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐将军的绸缎护腿",s={sta=34,int=18,sp=18,heal=18,crit=0.5,spellCrit=0.5,armor=88}}
+I[272578]={inv=16,ilvl=60,req=55,q=3,cls=4,sub=1,name="精锐中士的披风",s={str=8,agi=8,sta=8,int=8,spi=8,armor=43}}
+I[272580]={inv=9,ilvl=50,req=45,q=3,cls=4,sub=4,clsM=1,uniq=true,name="一等军士长的板甲护腕",s={str=6,sta=14,armor=231}}
+I[272581]={inv=9,ilvl=50,req=45,q=3,cls=4,sub=3,clsM=68,uniq=true,name="一等军士长的锁甲护腕",s={sta=14,int=6,armor=131}}
+I[272589]={inv=16,ilvl=60,req=55,q=3,cls=4,sub=1,name="精锐中士的斗篷",s={sta=16,armor=110}}
 I[272591]={inv=14,ilvl=65,req=60,q=4,cls=4,sub=6,name="精锐高阶督军的墙盾",s={str=9,sta=21,armor=2468}}
 I[272592]={inv=13,ilvl=65,req=60,q=4,cls=2,sub=0,name="精锐高阶督军的利斧",s={sta=2,ap=24,crit=1,spellCrit=1,dmin=109,dmax=165,spd=2900}}
 I[272593]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=1,name="精锐高阶督军的战斧",s={str=23,sta=35,crit=1,spellCrit=1,dmin=187,dmax=281,spd=3800}}
@@ -7060,6 +7377,37 @@ I[272601]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=5,name="精锐高阶督军的粉�
 I[272602]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=6,name="精锐高阶督军的赶猪棒",s={str=23,sta=35,crit=1,spellCrit=1,dmin=187,dmax=281,spd=3800}}
 I[272603]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=10,name="精锐高阶督军的战斗法杖",s={sta=36,int=20,sp=94,heal=94,dmin=109,dmax=164,spd=3000}}
 I[272604]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=8,name="精锐高阶督军的巨剑",s={str=23,sta=35,crit=1,spellCrit=1,dmin=187,dmax=281,spd=3800}}
+I[272606]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐科多兽皮踏靴",s={sta=19,int=12,spi=4,sp=4,heal=11,armor=116}}
+I[272608]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐暗皮便鞋",s={agi=14,sta=19,armor=146}}
+I[272609]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁链护胫",s={str=8,sta=20,int=5,sp=7,heal=7,armor=244}}
+I[272611]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐柔丝便鞋",s={sta=19,int=10,spi=10,sp=5,heal=15,armor=59}}
+I[272614]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐龙皮护手",s={str=10,agi=6,sta=20,armor=106}}
+I[272617]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁甲护手",s={sta=19,int=10,sp=12,heal=12,armor=221}}
+I[272619]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐柔丝护手",s={sta=20,int=9,sp=6,heal=18,armor=53}}
+I[272625]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁链外衣",s={str=11,sta=25,int=6,crit=0.5,spellCrit=0.5,armor=354}}
+I[272626]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐科多兽皮胸甲",s={sta=26,int=9,spi=7,sp=11,heal=33,armor=169}}
+I[272627]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐科多兽皮护腿",s={sta=26,int=12,spi=4,sp=7,heal=20,armor=148}}
+I[272630]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐邪纹腿甲",s={sta=25,int=14,sp=12,heal=12,armor=75}}
+I[272634]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐柔丝外衣",s={sta=25,int=10,spi=6,sp=9,heal=26,armor=85}}
+I[272636]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁甲腿甲",s={sta=25,int=8,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=310}}
+I[272637]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐迫击板甲护肩",s={str=12,sta=19,crit=0.5,spellCrit=0.5,armor=470}}
+I[272640]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链甲护肩",s={agi=13,sta=19,ap=12,armor=266}}
+I[272641]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐科多兽皮护头",s={sta=26,int=9,spi=6,sp=8,heal=24,armor=137}}
+I[272642]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐科多兽皮护肩",s={sta=20,int=8,spi=4,sp=5,heal=15,armor=127}}
+I[272643]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐邪纹兜帽",s={sta=26,int=13,sp=11,heal=11,armor=69}}
+I[272647]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁链护头",s={str=11,sta=26,int=6,crit=0.5,spellCrit=0.5,armor=288}}
+I[272648]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐锁甲肩甲",s={sta=20,int=9,sp=9,heal=9,armor=266}}
+I[272649]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐柔丝兜帽",s={sta=25,int=10,spi=10,sp=7,heal=20,armor=69}}
+I[272650]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐柔丝衬肩",s={sta=19,int=8,spi=8,sp=5,heal=15,armor=64}}
+I[272656]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐月皮护腿",s={sta=26,int=11,sp=9,heal=9,crit=0.5,spellCrit=0.5,armor=148}}
+I[272657]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐鬼纹腿甲",s={sta=25,int=14,sp=12,heal=12,armor=75}}
+I[272663]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐柔丝腿甲",s={sta=25,int=14,sp=8,heal=24,armor=75}}
+I[272669]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐月皮护头",s={sta=26,int=14,sp=9,heal=9,armor=137}}
+I[272670]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐月皮护肩",s={sta=20,int=8,sp=7,heal=7,armor=177}}
+I[272671]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐鬼纹兜帽",s={sta=26,int=13,sp=11,heal=11,armor=69}}
+I[272677]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐月布兜帽",s={sta=25,int=10,spi=10,sp=7,heal=20,armor=69}}
+I[272678]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐月布衬肩",s={sta=19,int=8,spi=8,sp=5,heal=15,armor=64}}
+I[272680]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐魔导师衬肩",s={sta=20,int=10,sp=7,heal=7,armor=64}}
 I[272681]={inv=21,ilvl=65,req=60,q=4,cls=2,sub=4,name="精锐高阶督军的战斗钉锤",s={sta=12,int=7,sp=58,heal=176,mpr=5,dmin=64,dmax=119,spd=2900}}
 I[272682]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=5,name="精锐高阶督军的毁灭者",s={str=15,sta=25,int=24,sp=24,heal=24,dmin=187,dmax=281,spd=3800}}
 I[272683]={inv=21,ilvl=65,req=60,q=4,cls=2,sub=15,name="精锐高阶督军的法术之刃",s={sta=8,int=7,sp=94,heal=94,crit=1,spellCrit=1,dmin=44,dmax=82,spd=2000}}
@@ -7069,7 +7417,115 @@ I[272686]={inv=23,ilvl=65,req=60,q=4,cls=4,sub=0,name="精锐高阶督军的治�
 I[272693]={inv=13,ilvl=65,req=60,q=4,cls=2,sub=7,name="精锐大元帅的长剑",s={sta=2,ap=24,crit=1,spellCrit=1,dmin=109,dmax=165,spd=2900}}
 I[272698]={inv=16,ilvl=60,req=55,q=3,cls=4,sub=1,name="精锐中士的披风",s={str=8,agi=8,sta=8,int=8,spi=8,armor=43}}
 I[272699]={inv=16,ilvl=60,req=55,q=3,cls=4,sub=1,name="精锐中士的斗篷",s={sta=16,armor=110}}
+I[272701]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐丝质战靴",s={sta=19,int=12,sp=9,heal=9,armor=59}}
+I[272703]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐丝质手套",s={sta=19,int=10,sp=12,heal=12,armor=53}}
+I[272704]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐皮甲战靴",s={agi=14,sta=19,armor=146}}
+I[272705]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐兽皮裹足",s={str=12,agi=6,sta=19,int=4,armor=116}}
+I[272708]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐皮甲护手",s={sta=19,ap=24,crit=0.5,spellCrit=0.5,armor=106}}
+I[272709]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐兽皮手套",s={str=10,agi=6,sta=20,armor=106}}
+I[272713]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链锁战靴",s={agi=11,sta=19,int=5,ap=12,armor=244}}
+I[272715]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链锁护手",s={agi=8,sta=20,int=6,ap=12,armor=221}}
+I[272716]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐板甲战靴",s={str=9,agi=8,sta=20,armor=431}}
+I[272717]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐板甲护手",s={str=10,agi=10,sta=19,armor=392}}
+I[272718]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐骑士马靴",s={str=10,sta=19,int=7,sp=7,heal=7,armor=431}}
+I[272719]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐骑士护手",s={str=11,sta=19,int=5,sp=7,heal=7,armor=392}}
+I[272722]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐丝质外衣",s={sta=25,int=10,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=85}}
+I[272723]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐丝质护腿",s={sta=26,int=11,sp=14,heal=14,armor=75}}
+I[272724]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐丝质护肩",s={sta=20,int=10,sp=7,heal=7,armor=64}}
+I[272725]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=128,name="精锐丝质桂冠",s={sta=25,int=12,sp=11,heal=11,crit=0.5,spellCrit=0.5,armor=69}}
+I[272726]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐皮甲护甲",s={sta=26,ap=16,crit=1,spellCrit=1,armor=169}}
+I[272727]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐皮甲面纱",s={sta=25,ap=14,crit=1,spellCrit=1,dodge=0.5,armor=137}}
+I[272728]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐皮甲腿甲",s={agi=15,sta=26,dodge=0.5,armor=148}}
+I[272729]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=8,name="精锐皮甲护肩",s={sta=19,ap=24,crit=0.5,spellCrit=0.5,armor=127}}
+I[272730]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐兽皮外衣",s={str=11,sta=26,int=7,crit=0.5,spellCrit=0.5,armor=169}}
+I[272731]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐兽皮护腿",s={str=12,agi=5,sta=26,dodge=0.5,armor=148}}
+I[272732]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐兽皮肩垫",s={str=10,agi=5,sta=20,int=4,armor=127}}
+I[272733]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐兽皮裹布",s={str=14,agi=7,sta=26,armor=167}}
+I[272734]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链锁外衣",s={agi=14,sta=19,int=8,ap=14,armor=354}}
+I[272735]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链锁护腿",s={agi=13,sta=19,int=9,dodge=0.5,armor=310}}
+I[272736]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链锁肩甲",s={agi=13,sta=19,ap=12,armor=266}}
+I[272737]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=4,name="精锐链锁头盔",s={agi=10,sta=19,int=7,ap=12,armor=288}}
+I[272738]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐板甲头盔",s={str=16,sta=25,crit=0.5,spellCrit=0.5,armor=509}}
+I[272739]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐板甲护胸",s={str=11,sta=25,crit=1,spellCrit=1,armor=627}}
+I[272740]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐板甲护腿",s={str=15,agi=9,sta=25,armor=548}}
+I[272741]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=1,name="精锐板甲肩甲",s={str=12,sta=19,crit=0.5,spellCrit=0.5,armor=470}}
+I[272742]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐骑士胸甲",s={str=11,sta=25,int=11,crit=0.5,spellCrit=0.5,armor=627}}
+I[272743]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐骑士护头",s={str=11,sta=25,int=7,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=509}}
+I[272744]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐骑士护腿",s={str=13,sta=25,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=548}}
+I[272745]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐骑士护肩",s={str=11,sta=19,int=5,sp=7,heal=7,armor=470}}
+I[272746]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐护卫骑士的丝质裹足",s={sta=26,int=15,sp=14,heal=14,armor=69}}
+I[272747]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐骑士队长的丝质护腕",s={sta=20,int=10,sp=12,heal=12,armor=44}}
+I[272748]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐骑士队长的丝质腰带",s={sta=26,int=15,sp=14,heal=14,armor=56}}
+I[272749]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐少校的丝质手套",s={sta=26,int=15,sp=14,heal=14,armor=63}}
+I[272750]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐元帅的丝质头冠",s={sta=37,int=15,sp=14,heal=14,crit=1,spellCrit=1,armor=81}}
+I[272751]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐统帅的丝质护腿",s={sta=34,int=17,sp=18,heal=18,crit=0.5,spellCrit=0.5,armor=88}}
+I[272752]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐元帅的丝质外衣",s={sta=34,int=12,sp=18,heal=18,crit=1,spellCrit=1,armor=100}}
+I[272753]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=128,name="精锐统帅的丝质肩甲",s={sta=26,int=17,sp=12,heal=12,armor=75}}
+I[272754]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐骑士队长的兽皮护腕",s={str=12,agi=7,sta=20,armor=86}}
+I[272755]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐护卫骑士的皮甲战靴",s={agi=20,sta=26,armor=176}}
+I[272756]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐骑士队长的兽皮束带",s={str=14,agi=10,sta=26,int=8,armor=111}}
+I[272757]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐少校的兽皮护手",s={str=16,agi=10,sta=26,armor=163}}
+I[272758]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐统帅的兽皮护肩",s={str=12,agi=8,sta=28,int=6,armor=188}}
+I[272759]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐统帅的兽皮腿甲",s={str=17,agi=11,sta=34,dodge=1,armor=173}}
+I[272760]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐元帅的兽皮头盔",s={str=18,agi=9,sta=37,armor=210}}
+I[272761]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐元帅的兽皮胸甲",s={str=12,sta=37,int=8,crit=1,spellCrit=1,armor=197}}
+I[272762]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐元帅的皮甲护胸",s={sta=37,ap=32,crit=1,spellCrit=1,armor=197}}
+I[272763]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐少校的皮甲护手",s={sta=26,ap=28,crit=1,spellCrit=1,armor=123}}
+I[272764]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐元帅的皮甲面具",s={sta=37,ap=16,crit=1,spellCrit=1,dodge=1,armor=160}}
+I[272765]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐统帅的皮甲护腿",s={agi=17,sta=37,dodge=1,armor=173}}
+I[272766]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐统帅的皮甲肩饰",s={sta=26,ap=28,crit=1,spellCrit=1,armor=148}}
+I[272767]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐骑士队长的皮甲束带",s={str=10,agi=17,sta=26,armor=111}}
+I[272768]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐护卫骑士的兽皮战靴",s={str=14,agi=10,sta=26,int=8,armor=136}}
+I[272769]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=8,name="精锐骑士队长的皮甲护臂",s={agi=13,sta=21,armor=86}}
+I[272771]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐护卫骑士的链甲战靴",s={agi=14,sta=26,int=7,ap=18,armor=286}}
+I[272772]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐少校的链甲护手",s={agi=10,sta=27,int=10,ap=18,armor=260}}
+I[272773]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐骑士队长的链甲束带",s={agi=17,sta=26,int=10,armor=234}}
+I[272774]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐元帅的链甲头盔",s={agi=18,sta=34,int=12,ap=24,armor=338}}
+I[272775]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐元帅的链甲胸甲",s={agi=18,sta=34,int=12,ap=24,armor=416}}
+I[272776]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐统帅的链甲腿甲",s={agi=17,sta=34,int=12,dodge=1,armor=364}}
+I[272777]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=4,name="精锐统帅的链甲护肩",s={agi=17,sta=26,ap=18,armor=312}}
+I[272778]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐骑士队长的骑士护臂",s={str=12,sta=20,int=7,armor=323}}
+I[272779]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐骑士队长的骑士腰带",s={str=17,sta=26,int=10,armor=415}}
+I[272780]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐少校的骑士手套",s={str=13,sta=26,int=7,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=461}}
+I[272781]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐护卫骑士的骑士战靴",s={str=12,sta=26,int=8,sp=14,heal=14,armor=507}}
+I[272782]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐元帅的骑士胸甲",s={str=15,sta=34,int=12,crit=1,spellCrit=1,armor=738}}
+I[272783]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐元帅的骑士护面",s={str=12,sta=34,int=8,sp=14,heal=14,crit=1,spellCrit=1,armor=599}}
+I[272784]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐统帅的骑士腿铠",s={str=15,sta=34,sp=14,heal=14,crit=1,spellCrit=1,armor=646}}
+I[272785]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐统帅的骑士肩甲",s={str=12,sta=26,int=8,sp=14,heal=14,armor=553}}
+I[272786]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐元帅的板甲护胸",s={str=21,sta=34,crit=1,spellCrit=1,armor=738}}
+I[272787]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐元帅的板甲头盔",s={str=18,sta=34,crit=1,spellCrit=1,armor=669}}
+I[272788]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐统帅的板甲护腿",s={str=21,agi=13,sta=34,armor=646}}
+I[272789]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐统帅的板甲护肩",s={str=14,sta=26,crit=1,spellCrit=1,armor=553}}
+I[272790]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐骑士队长的板甲护腕",s={str=13,sta=21,armor=323}}
+I[272791]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐骑士队长的板甲束带",s={str=17,agi=10,sta=26,armor=415}}
+I[272792]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐护卫骑士的板甲战靴",s={str=13,agi=11,sta=28,armor=507}}
+I[272793]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=1,name="精锐少校的板甲护手",s={str=14,agi=14,sta=26,armor=461}}
 I[272794]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐鬼纹战靴",s={sta=19,int=7,sp=14,heal=14,armor=59}}
+I[272796]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐鬼纹手套",s={sta=19,int=13,sp=7,heal=7,armor=53}}
+I[272800]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐鬼纹法袍",s={sta=25,int=9,sp=18,heal=18,armor=85}}
+I[272801]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=256,name="精锐鬼纹衬肩",s={sta=19,int=12,sp=9,heal=9,armor=64}}
+I[272802]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐元帅的鬼纹头冠",s={sta=34,int=20,sp=16,heal=16,armor=121}}
+I[272803]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐统帅的鬼纹护腿",s={sta=34,int=20,sp=18,heal=18,armor=88}}
+I[272804]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐统帅的鬼纹护肩",s={sta=26,int=12,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=75}}
+I[272805]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐元帅的鬼纹长袍",s={sta=34,int=12,sp=23,heal=23,crit=0.5,spellCrit=0.5,armor=100}}
+I[272806]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐骑士队长的鬼纹护腕",s={sta=20,int=10,sp=12,heal=12,armor=44}}
+I[272807]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐护卫骑士的鬼纹战靴",s={sta=26,int=12,sp=18,heal=18,armor=69}}
+I[272808]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐少校的鬼纹手套",s={sta=26,int=17,sp=12,heal=12,armor=63}}
+I[272809]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=256,name="精锐骑士队长的鬼纹腰带",s={sta=26,int=17,sp=12,heal=12,armor=56}}
+I[272810]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐虚空布战靴",s={sta=18,int=11,sp=14,heal=14,armor=59}}
+I[272812]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐虚空布手套",s={sta=19,int=12,sp=8,heal=8,armor=53}}
+I[272814]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐虚空布头冠",s={sta=25,int=15,sp=11,heal=11,armor=69}}
+I[272815]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐虚空布护腿",s={sta=25,int=13,sp=14,heal=14,armor=75}}
+I[272816]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐虚空布法袍",s={sta=26,int=11,sp=14,heal=14,armor=85}}
+I[272817]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐虚空布衬肩",s={sta=19,int=12,sp=11,heal=11,armor=64}}
+I[272818]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐元帅的虚空布头饰",s={sta=34,int=17,sp=19,heal=19,crit=0.5,spellCrit=0.5,armor=81}}
+I[272819]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐统帅的虚空布长裤",s={sta=34,int=18,sp=18,heal=18,crit=0.5,spellCrit=0.5,armor=88}}
+I[272820]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐统帅的虚空布衬肩",s={sta=26,int=14,sp=16,heal=16,armor=75}}
+I[272821]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐元帅的虚空布法衣",s={sta=34,int=16,sp=21,heal=21,armor=140}}
+I[272822]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐骑士队长的虚空布护腕",s={sta=20,int=10,sp=12,heal=12,armor=44}}
+I[272823]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐护卫骑士的虚空布凉鞋",s={sta=26,int=13,sp=19,heal=19,armor=69}}
+I[272824]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐少校的虚空布手套",s={sta=26,int=15,sp=14,heal=14,armor=63}}
+I[272825]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐骑士队长的虚空布腰带",s={sta=26,int=17,sp=11,heal=11,armor=56}}
 I[272838]={inv=14,ilvl=65,req=60,q=4,cls=4,sub=6,name="精锐大元帅的庇护之盾",s={str=9,sta=21,armor=2468}}
 I[272839]={inv=13,ilvl=65,req=60,q=4,cls=2,sub=0,name="精锐大元帅的手斧",s={sta=2,ap=24,crit=1,spellCrit=1,dmin=109,dmax=165,spd=2900}}
 I[272840]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=1,name="精锐大元帅的斩石斧",s={str=23,sta=35,crit=1,spellCrit=1,dmin=187,dmax=281,spd=3800}}
@@ -7084,6 +7540,10 @@ I[272848]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=5,name="精锐大元帅的战斗�
 I[272849]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=6,name="精锐大元帅的长刀",s={str=23,sta=35,crit=1,spellCrit=1,dmin=187,dmax=281,spd=3800}}
 I[272850]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=10,name="精锐大元帅的手杖",s={sta=36,int=20,sp=94,heal=94,dmin=109,dmax=164,spd=3000}}
 I[272851]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=8,name="精锐大元帅的双刃刀",s={str=23,sta=35,crit=1,spellCrit=1,dmin=187,dmax=281,spd=3800}}
+I[272852]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐发光胸甲",s={sta=26,int=7,sp=7,heal=22,mpr=4,armor=627}}
+I[272853]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐发光护腿",s={sta=25,int=14,sp=7,heal=22,armor=548}}
+I[272854]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐发光护头",s={sta=25,int=9,sp=8,heal=24,mpr=4,armor=509}}
+I[272855]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐发光护肩",s={sta=19,int=4,sp=6,heal=18,mpr=4,armor=470}}
 I[272856]={inv=21,ilvl=65,req=60,q=4,cls=2,sub=15,name="精锐大元帅的法师之刃",s={sta=8,int=7,sp=94,heal=94,crit=1,spellCrit=1,dmin=44,dmax=82,spd=2000}}
 I[272857]={inv=21,ilvl=65,req=60,q=4,cls=2,sub=4,name="精锐大元帅的战锤",s={sta=12,int=7,sp=58,heal=176,mpr=5,dmin=64,dmax=119,spd=2900}}
 I[272858]={inv=17,ilvl=65,req=60,q=4,cls=2,sub=5,name="精锐大元帅的破坏者",s={str=15,sta=25,int=24,sp=24,heal=24,dmin=187,dmax=281,spd=3800}}
@@ -7136,6 +7596,94 @@ I[273289]={inv=7,ilvl=22,req=17,q=3,cls=4,sub=1,dung=true,name="食人魔缠腰"
 I[273293]={inv=9,ilvl=21,req=16,q=3,cls=4,sub=3,dung=true,name="带锯护腕",s={sta=5,armor=82}}
 I[273297]={inv=21,ilvl=23,req=18,q=3,cls=2,sub=4,dung=true,name="地精之锤",s={sta=4,armor=20,dmin=21,dmax=40,spd=2000}}
 I[273298]={inv=12,ilvl=23,req=18,q=3,cls=4,sub=0,dung=true,name="卢基的望远镜",s={spi=1}}
+I[273327]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐骑士队长的发光护臂",s={sta=20,int=12,sp=6,heal=18,armor=323}}
+I[273328]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐骑士队长的发光腰带",s={sta=26,int=11,sp=8,heal=24,mpr=4,armor=415}}
+I[273329]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐少校的发光手套",s={sta=28,int=12,sp=8,heal=26,armor=461}}
+I[273330]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐护卫骑士的发光战靴",s={sta=26,int=11,sp=8,heal=26,mpr=4,armor=507}}
+I[273331]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐元帅的发光胸甲",s={sta=33,int=13,sp=11,heal=33,crit=0.5,spellCrit=0.5,mpr=5,armor=738}}
+I[273332]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐元帅的发光护面",s={sta=34,int=15,sp=10,heal=29,mpr=5,armor=599}}
+I[273333]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐统帅的发光腿铠",s={sta=34,int=18,sp=11,heal=33,crit=0.5,spellCrit=0.5,armor=646}}
+I[273334]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐统帅的发光肩甲",s={sta=26,int=12,sp=8,heal=24,mpr=4,armor=553}}
+I[273336]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐百夫长的锁甲战靴",s={sta=26,int=10,sp=11,heal=11,crit=1,spellCrit=1,armor=286}}
+I[273337]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐勇士的锁甲护手",s={sta=26,int=14,sp=16,heal=16,armor=260}}
+I[273340]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐督军的锁甲护甲",s={sta=34,int=14,sp=16,heal=16,crit=1,spellCrit=1,armor=416}}
+I[273341]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐督军的锁甲头盔",s={sta=34,int=14,sp=16,heal=16,crit=1,spellCrit=1,armor=338}}
+I[273342]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐将军的锁甲护腿",s={sta=34,int=14,sp=16,heal=16,crit=1,spellCrit=1,armor=364}}
+I[273343]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐将军的锁甲护肩",s={sta=28,int=12,sp=14,heal=14,armor=312}}
+I[273344]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐百夫长的环甲战靴",s={sta=26,int=14,sp=10,heal=31,armor=286}}
+I[273345]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐勇士的环甲护手",s={sta=26,int=10,spi=11,sp=8,heal=26,armor=260}}
+I[273348]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐督军的环甲",s={sta=34,int=14,sp=10,heal=31,crit=1,spellCrit=1,armor=416}}
+I[273349]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐督军的环甲头盔",s={sta=37,int=11,spi=10,sp=11,heal=33,armor=338}}
+I[273350]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐将军的环甲护腿",s={sta=34,int=14,sp=10,heal=31,crit=1,spellCrit=1,armor=364}}
+I[273351]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐将军的环甲护肩",s={sta=26,int=13,spi=9,sp=7,heal=22,armor=312}}
+I[273355]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐环甲便鞋",s={sta=19,int=10,sp=7,heal=22,armor=244}}
+I[273356]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐环甲头盔",s={sta=26,int=8,spi=8,sp=7,heal=22,armor=288}}
+I[273357]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐环甲胸甲",s={sta=25,int=11,sp=7,heal=22,crit=0.5,spellCrit=0.5,armor=354}}
+I[273358]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐环甲护手",s={sta=19,int=7,spi=6,sp=5,heal=15,armor=221}}
+I[273359]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐环甲腿甲",s={sta=25,int=11,sp=7,heal=22,crit=0.5,spellCrit=0.5,armor=310}}
+I[273360]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐环甲肩甲",s={sta=19,int=9,spi=6,sp=5,heal=15,armor=266}}
+I[273363]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐发光护手",s={sta=20,int=9,sp=6,heal=18,armor=392}}
+I[273365]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐发光马靴",s={sta=19,int=10,sp=7,heal=22,armor=431}}
+I[273368]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐月皮手套",s={sta=21,int=8,sp=7,heal=7,armor=106}}
+I[273370]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐月皮裹足",s={sta=20,int=10,sp=7,heal=7,armor=116}}
+I[273371]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐月皮外衣",s={sta=26,int=11,sp=9,heal=9,crit=0.5,spellCrit=0.5,armor=169}}
+I[273373]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐梦皮护腿",s={sta=26,int=12,spi=4,sp=7,heal=20,armor=148}}
+I[273374]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐梦皮护头",s={sta=26,int=9,spi=6,sp=8,heal=24,armor=137}}
+I[273375]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐梦皮护肩",s={sta=20,int=8,spi=4,sp=5,heal=15,armor=127}}
+I[273377]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐梦皮手套",s={sta=19,int=10,spi=7,sp=4,heal=11,armor=106}}
+I[273379]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐梦皮裹足",s={sta=19,int=12,spi=4,sp=4,heal=11,armor=116}}
+I[273380]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐梦皮外衣",s={sta=26,int=9,spi=7,sp=11,heal=33,armor=169}}
+I[273382]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐飞龙皮护手",s={sta=21,int=8,sp=7,heal=7,armor=106}}
+I[273383]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐飞龙皮踏靴",s={sta=20,int=10,sp=7,heal=7,armor=116}}
+I[273384]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐飞龙皮胸甲",s={sta=26,int=11,sp=9,heal=9,crit=0.5,spellCrit=0.5,armor=169}}
+I[273385]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐飞龙皮护腿",s={sta=26,int=11,sp=9,heal=9,crit=0.5,spellCrit=0.5,armor=148}}
+I[273386]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐飞龙皮护头",s={sta=26,int=14,sp=9,heal=9,armor=137}}
+I[273387]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=2,clsM=1024,name="精锐飞龙皮护肩",s={sta=20,int=8,sp=7,heal=7,armor=177}}
+I[273389]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐骑士队长的月皮护腕",s={sta=21,int=10,sp=7,heal=7,armor=86}}
+I[273390]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐骑士队长的月皮束带",s={sta=28,int=14,sp=11,heal=11,armor=111}}
+I[273391]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐少校的月皮护手",s={sta=28,int=14,sp=11,heal=11,armor=123}}
+I[273392]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐统帅的月皮护肩",s={sta=28,int=11,sp=11,heal=11,armor=218}}
+I[273393]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐统帅的月皮腿甲",s={sta=34,int=15,sp=14,heal=14,crit=1,spellCrit=1,armor=173}}
+I[273394]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐元帅的月皮头盔",s={sta=37,int=18,sp=13,heal=13,armor=160}}
+I[273395]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐元帅的月皮胸甲",s={sta=34,int=15,sp=14,heal=14,crit=1,spellCrit=1,armor=197}}
+I[273396]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐护卫骑士的月皮战靴",s={sta=28,int=14,sp=11,heal=11,armor=136}}
+I[273397]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐骑士队长的梦皮护腕",s={sta=20,int=12,sp=6,heal=18,armor=86}}
+I[273399]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐少校的梦皮护手",s={sta=26,int=14,spi=8,sp=7,heal=22,armor=123}}
+I[273400]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐统帅的梦皮护肩",s={sta=28,int=10,spi=7,sp=7,heal=22,armor=148}}
+I[273401]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐统帅的梦皮腿甲",s={sta=37,int=14,spi=5,sp=11,heal=33,armor=173}}
+I[273402]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐元帅的梦皮头盔",s={sta=34,int=14,spi=13,sp=11,heal=33,armor=160}}
+I[273403]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐元帅的梦皮胸甲",s={sta=34,int=12,spi=8,sp=15,heal=44,armor=197}}
+I[273404]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐护卫骑士的梦皮战靴",s={sta=26,int=14,spi=8,sp=7,heal=22,armor=136}}
+I[273405]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐督军的飞龙皮锁甲",s={sta=34,int=15,sp=14,heal=14,crit=1,spellCrit=1,armor=197}}
+I[273406]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐督军的飞龙皮头盔",s={sta=37,int=18,sp=13,heal=13,armor=160}}
+I[273407]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐将军的飞龙皮肩垫",s={sta=28,int=11,sp=11,heal=11,armor=218}}
+I[273408]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐将军的飞龙皮护腿",s={sta=34,int=15,sp=14,heal=14,crit=1,spellCrit=1,armor=173}}
+I[273410]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐百夫长的飞龙皮战靴",s={sta=28,int=14,sp=11,heal=11,armor=136}}
+I[273411]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐勇士的飞龙皮手套",s={sta=28,int=14,sp=11,heal=11,armor=123}}
+I[273413]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐督军的科多皮锁甲",s={sta=34,int=12,spi=8,sp=15,heal=44,armor=197}}
+I[273414]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐督军的科多皮头盔",s={sta=34,int=14,spi=13,sp=11,heal=33,armor=160}}
+I[273415]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐将军的科多兽皮肩垫",s={sta=28,int=10,spi=7,sp=7,heal=22,armor=148}}
+I[273416]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐将军的科多皮护腿",s={sta=37,int=14,spi=5,sp=11,heal=33,armor=173}}
+I[273418]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐百夫长的科多兽皮战靴",s={sta=26,int=14,spi=8,sp=7,heal=22,armor=136}}
+I[273419]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=2,clsM=1024,name="精锐勇士的科多兽皮手套",s={sta=26,int=14,spi=8,sp=7,heal=22,armor=123}}
+I[273421]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐元帅的月布头饰",s={sta=34,int=14,spi=13,sp=11,heal=33,armor=81}}
+I[273422]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐统帅的月布长裤",s={sta=34,int=17,spi=8,sp=11,heal=33,armor=88}}
+I[273423]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐统帅的月布衬肩",s={sta=26,int=10,spi=10,sp=9,heal=26,armor=75}}
+I[273424]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐元帅的月布法衣",s={sta=34,int=14,spi=9,sp=13,heal=40,armor=100}}
+I[273425]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐骑士队长的月布护腕",s={sta=20,int=12,sp=6,heal=18,armor=44}}
+I[273426]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐护卫骑士的月布凉鞋",s={sta=26,int=12,spi=11,sp=7,heal=22,armor=69}}
+I[273427]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐少校的月布手套",s={sta=28,int=12,sp=9,heal=26,armor=63}}
+I[273428]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐骑士队长的月布腰带",s={sta=26,int=12,spi=11,sp=7,heal=22,armor=56}}
+I[273429]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐百夫长的柔丝战靴",s={sta=26,int=12,spi=11,sp=7,heal=22,armor=69}}
+I[273431]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐勇士的柔丝手套",s={sta=28,int=12,sp=9,heal=26,armor=63}}
+I[273433]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐将军的柔丝衬肩",s={sta=26,int=10,spi=10,sp=9,heal=26,armor=75}}
+I[273434]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐督军的柔丝兜帽",s={sta=34,int=14,spi=13,sp=11,heal=33,armor=81}}
+I[273435]={inv=20,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐督军的柔丝法袍",s={sta=34,int=14,spi=9,sp=13,heal=40,armor=100}}
+I[273436]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=16,name="精锐将军的柔丝长裤",s={sta=34,int=17,spi=8,sp=11,heal=33,armor=88}}
+I[273443]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐月布战靴",s={sta=19,int=10,spi=10,sp=5,heal=15,armor=59}}
+I[273445]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐月布手套",s={sta=20,int=9,sp=6,heal=18,armor=53}}
+I[273447]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐月布护腿",s={sta=25,int=14,sp=8,heal=24,armor=75}}
+I[273448]={inv=20,ilvl=60,req=55,q=3,cls=4,sub=1,clsM=16,name="精锐月布法袍",s={sta=25,int=10,spi=6,sp=9,heal=26,armor=85}}
 I[273456]={inv=21,ilvl=22,req=17,q=3,cls=2,sub=13,dung=true,name="牢房看守的利爪",s={agi=2,ap=6,dmin=25,dmax=48,spd=2500}}
 I[273457]={inv=2,ilvl=22,req=17,q=3,cls=4,sub=0,dung=true,name="巫师项圈",s={int=2,spi=2}}
 I[273637]={inv=21,ilvl=26,req=21,q=3,cls=2,sub=7,dung=true,name="席瓦莱恩之刃",s={sp=28,heal=28,dmin=17,dmax=33,spd=2300}}
@@ -7179,6 +7727,8 @@ I[273907]={inv=8,ilvl=61,req=60,q=4,cls=4,sub=1,clsM=128,name="法力闪焰靴�
 I[273909]={inv=10,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义手铠",s={armor=434}}
 I[273910]={inv=3,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护肩",s={armor=521}}
 I[273911]={inv=8,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义胫甲",s={armor=478}}
+I[273912]={inv=7,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义腿铠",s={armor=608}}
+I[273913]={inv=10,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义手套",s={armor=434}}
 I[273917]={inv=10,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护手",s={armor=434}}
 I[273918]={inv=3,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义肩铠",s={armor=521}}
 I[273919]={inv=8,ilvl=61,req=60,q=4,cls=4,sub=4,clsM=2,name="正义马靴",s={armor=478}}
@@ -7217,6 +7767,72 @@ I[274158]={inv=17,ilvl=31,req=26,q=3,cls=2,sub=10,dung=true,name="死亡预言�
 I[274159]={inv=10,ilvl=33,req=27,q=3,cls=4,sub=2,dung=true,name="咒棘裹手",s={ap=18,armor=68}}
 I[274160]={inv=25,ilvl=36,req=31,q=3,cls=2,sub=16,dung=true,name="Quilrager Throwing Axe",s={str=4,armor=40,dmin=27,dmax=51,spd=1800}}
 I[274161]={inv=7,ilvl=34,req=29,q=3,cls=4,sub=3,dung=true,name="野猪人领主链甲护腿",s={sta=11,spi=8,block=2,armor=202}}
+I[274176]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐鳞甲便鞋",s={sta=19,int=10,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=244}}
+I[274177]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐平甲护手",s={str=8,sta=19,int=8,sp=8,heal=8,armor=221}}
+I[274178]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐鳞甲头盔",s={sta=25,int=10,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=288}}
+I[274179]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐鳞甲胸甲",s={sta=24,int=11,sp=12,heal=12,crit=0.5,spellCrit=0.5,armor=354}}
+I[274180]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐平甲护腿",s={str=14,sta=25,int=8,dodge=0.5,armor=310}}
+I[274181]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐平甲护肩",s={str=10,sta=19,int=6,sp=7,heal=7,armor=266}}
+I[274183]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐护卫骑士的平甲战靴",s={str=12,sta=27,int=7,sp=11,heal=11,armor=286}}
+I[274184]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐少校的平甲护手",s={str=11,sta=26,int=10,sp=14,heal=14,armor=260}}
+I[274185]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐骑士队长的平甲束带",s={str=15,sta=26,int=12,armor=234}}
+I[274186]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐骑士队长的平甲护腕",s={str=12,sta=20,int=7,armor=182}}
+I[274187]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐元帅的平甲护甲",s={str=16,sta=34,int=11,crit=1,spellCrit=1,armor=416}}
+I[274188]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐元帅的平甲头盔",s={str=16,sta=34,int=11,crit=1,spellCrit=1,armor=338}}
+I[274189]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐统帅的平甲护腿",s={str=18,sta=34,int=10,dodge=1,armor=364}}
+I[274190]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐统帅的平甲护肩",s={str=12,sta=26,int=8,sp=14,heal=14,armor=312}}
+I[274192]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐平甲护胫",s={str=8,sta=20,int=5,sp=7,heal=7,armor=244}}
+I[274193]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐鳞甲护手",s={sta=19,int=10,sp=12,heal=12,armor=221}}
+I[274194]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐平甲外衣",s={str=11,sta=25,int=6,crit=0.5,spellCrit=0.5,armor=354}}
+I[274195]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐鳞甲腿甲",s={sta=25,int=8,sp=14,heal=14,crit=0.5,spellCrit=0.5,armor=310}}
+I[274196]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐平甲护头",s={str=11,sta=26,int=6,crit=0.5,spellCrit=0.5,armor=288}}
+I[274197]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐鳞甲肩甲",s={sta=20,int=9,sp=9,heal=9,armor=266}}
+I[274198]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐护卫骑士的鳞甲战靴",s={sta=26,int=10,sp=11,heal=11,crit=1,spellCrit=1,armor=286}}
+I[274199]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐少校的鳞甲护手",s={sta=26,int=14,sp=16,heal=16,armor=260}}
+I[274200]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐骑士队长的鳞甲束带",s={sta=28,int=18,sp=14,heal=14,armor=234}}
+I[274201]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐骑士队长的鳞甲护腕",s={sta=20,int=10,sp=12,heal=12,armor=182}}
+I[274202]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐元帅的鳞甲护甲",s={sta=34,int=14,sp=16,heal=16,crit=1,spellCrit=1,armor=416}}
+I[274203]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐元帅的鳞甲头盔",s={sta=34,int=14,sp=16,heal=16,crit=1,spellCrit=1,armor=338}}
+I[274204]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐统帅的鳞甲护腿",s={sta=34,int=14,sp=16,heal=16,crit=1,spellCrit=1,armor=364}}
+I[274205]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐统帅的鳞甲护肩",s={sta=28,int=12,sp=14,heal=14,armor=312}}
+I[274206]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐护卫骑士的连环甲战靴",s={sta=26,int=14,sp=10,heal=31,armor=286}}
+I[274207]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐少校的连环甲护手",s={sta=26,int=10,spi=11,sp=8,heal=26,armor=260}}
+I[274208]={inv=6,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐骑士队长的连环甲束带",s={sta=26,int=12,spi=11,sp=7,heal=22,armor=234}}
+I[274209]={inv=9,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐骑士队长的连环甲护腕",s={sta=20,int=12,sp=6,heal=18,armor=182}}
+I[274210]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐元帅的连环甲护甲",s={sta=34,int=14,sp=10,heal=31,crit=1,spellCrit=1,armor=416}}
+I[274211]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐元帅的连环甲头盔",s={sta=37,int=11,spi=10,sp=11,heal=33,armor=338}}
+I[274212]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐统帅的连环甲护腿",s={sta=34,int=14,sp=10,heal=31,crit=1,spellCrit=1,armor=364}}
+I[274213]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=3,clsM=64,name="精锐统帅的环甲肩铠",s={sta=26,int=13,spi=9,sp=7,heal=22,armor=312}}
+I[274217]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐连环甲便鞋",s={sta=19,int=10,sp=7,heal=22,armor=244}}
+I[274218]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐连环甲头盔",s={sta=26,int=8,spi=8,sp=7,heal=22,armor=288}}
+I[274219]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐连环甲胸甲",s={sta=25,int=11,sp=7,heal=22,crit=0.5,spellCrit=0.5,armor=354}}
+I[274220]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐连环甲护手",s={sta=19,int=7,spi=6,sp=5,heal=15,armor=221}}
+I[274221]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐连环甲腿甲",s={sta=25,int=11,sp=7,heal=22,crit=0.5,spellCrit=0.5,armor=310}}
+I[274222]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=3,clsM=64,name="精锐连环甲肩甲",s={sta=19,int=9,spi=6,sp=5,heal=15,armor=266}}
+I[274226]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐缀鳞马靴",s={str=10,sta=19,int=7,sp=7,heal=7,armor=431}}
+I[274227]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐缀鳞护手",s={str=11,sta=19,int=5,sp=7,heal=7,armor=392}}
+I[274230]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐缀鳞胸甲",s={str=11,sta=25,int=11,crit=0.5,spellCrit=0.5,armor=627}}
+I[274231]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐缀鳞护头",s={str=11,sta=25,int=7,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=509}}
+I[274232]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐缀鳞护腿",s={str=13,sta=25,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=548}}
+I[274233]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐缀鳞护肩",s={str=11,sta=19,int=5,sp=7,heal=7,armor=470}}
+I[274236]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐勇士的缀鳞手套",s={str=13,sta=26,int=7,sp=7,heal=7,crit=0.5,spellCrit=0.5,armor=461}}
+I[274237]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐百夫长的缀鳞战靴",s={str=12,sta=26,int=8,sp=14,heal=14,armor=507}}
+I[274238]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐督军的缀鳞护胸",s={str=15,sta=34,int=12,crit=1,spellCrit=1,armor=738}}
+I[274239]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐督军的缀鳞头盔",s={str=12,sta=34,int=8,sp=14,heal=14,crit=1,spellCrit=1,armor=599}}
+I[274240]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐将军的缀鳞腿铠",s={str=15,sta=34,sp=14,heal=14,crit=1,spellCrit=1,armor=646}}
+I[274241]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐将军的缀鳞肩甲",s={str=12,sta=26,int=8,sp=14,heal=14,armor=553}}
+I[274244]={inv=5,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐板鳞甲胸甲",s={sta=26,int=7,sp=7,heal=22,mpr=4,armor=627}}
+I[274245]={inv=7,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐板鳞甲护腿",s={sta=25,int=14,sp=7,heal=22,armor=548}}
+I[274246]={inv=1,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐板鳞甲护头",s={sta=25,int=9,sp=8,heal=24,mpr=4,armor=509}}
+I[274247]={inv=3,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐板鳞甲护肩",s={sta=19,int=4,sp=6,heal=18,mpr=4,armor=470}}
+I[274250]={inv=10,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐勇士的板鳞甲手套",s={sta=28,int=12,sp=8,heal=26,armor=461}}
+I[274251]={inv=8,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐百夫长的板鳞甲战靴",s={sta=26,int=11,sp=8,heal=26,mpr=4,armor=507}}
+I[274252]={inv=5,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐督军的板鳞甲护胸",s={sta=33,int=13,sp=11,heal=33,crit=0.5,spellCrit=0.5,mpr=5,armor=738}}
+I[274253]={inv=1,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐督军的板鳞甲头盔",s={sta=34,int=15,sp=10,heal=29,mpr=5,armor=599}}
+I[274254]={inv=7,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐将军的板鳞甲腿铠",s={sta=34,int=18,sp=11,heal=33,crit=0.5,spellCrit=0.5,armor=646}}
+I[274255]={inv=3,ilvl=65,req=60,q=4,cls=4,sub=4,clsM=2,name="精锐将军的板鳞甲肩甲",s={sta=26,int=12,sp=8,heal=24,mpr=4,armor=553}}
+I[274256]={inv=10,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐板鳞甲护手",s={sta=20,int=9,sp=6,heal=18,armor=392}}
+I[274258]={inv=8,ilvl=60,req=55,q=3,cls=4,sub=4,clsM=2,name="精锐板鳞甲马靴",s={sta=19,int=10,sp=7,heal=22,armor=431}}
 I[274290]={inv=14,ilvl=34,req=29,q=3,cls=4,sub=6,dung=true,name="痛行者圆盾",s={sta=6,sp=5,heal=13,armor=738}}
 I[274291]={inv=1,ilvl=36,req=31,q=3,cls=4,sub=3,dung=true,name="Polished Skullcap",s={str=7,sta=8,armor=193}}
 I[274292]={inv=25,ilvl=36,req=31,q=3,cls=2,sub=16,dung=true,name="Houndmaster Boomerang",s={sta=4,ap=4,dmin=27,dmax=51,spd=1800}}
@@ -7233,6 +7849,8 @@ I[274418]={inv=14,ilvl=58,req=53,q=3,cls=4,sub=6,name="地洞路障",s={sta=15,a
 I[274419]={inv=17,ilvl=58,req=53,q=3,cls=2,sub=6,name="捅熊棍",s={agi=24,sta=9,ap=27,dmin=127,dmax=191,spd=3200}}
 I[274420]={inv=17,ilvl=58,req=53,q=3,cls=2,sub=10,name="智爪图腾",s={sta=19,int=23,sp=66,heal=66,dmin=94,dmax=142,spd=3200}}
 I[274428]={inv=5,ilvl=44,req=39,q=3,cls=4,sub=4,dung=true,name="Dark Golem Breastplate",s={str=5,sta=10,parry=1,armor=471}}
+I[274444]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,uniq=true,name="强效部落徽记",s={}}
+I[274445]={inv=12,ilvl=1,req=0,q=3,cls=4,sub=0,uniq=true,name="强效联盟徽记",s={}}
 I[274740]={inv=16,ilvl=25,req=20,q=2,cls=4,sub=1,name="缝被披风",s={agi=3,sta=4,armor=19}}
 I[274741]={inv=7,ilvl=25,req=20,q=2,cls=4,sub=1,name="起皱的褶裙",s={sta=7,sp=5,heal=5,armor=34}}
 I[274742]={inv=9,ilvl=25,req=20,q=2,cls=4,sub=2,name="棘齿城裹腕",s={agi=3,int=4,armor=37}}
@@ -7276,7 +7894,10 @@ I[274959]={inv=1,ilvl=39,req=0,q=2,cls=4,sub=3,name="装备 #274959",s={sta=13,a
 I[274961]={inv=11,ilvl=39,req=0,q=2,cls=4,sub=0,name="蛮族杀手指环",s={int=6}}
 I[274962]={inv=7,ilvl=42,req=0,q=2,cls=4,sub=2,name="装备 #274962",s={str=8,sta=11,spi=6,armor=148}}
 I[274963]={inv=17,ilvl=42,req=0,q=2,cls=2,sub=6,name="覆盖着腐肉的鱼叉",s={dmin=62,dmax=94,spd=2500}}
+I[274968]={inv=2,ilvl=60,req=55,q=3,cls=4,sub=0,name="精锐中士徽记",s={sta=16,spi=7}}
 I[274969]={inv=2,ilvl=60,req=55,q=3,cls=4,sub=0,name="精锐军士长的徽记",s={sta=16,spi=7}}
+I[275005]={inv=5,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Chest",s={}}
+I[275006]={inv=1,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Helmet",s={}}
 I[275011]={inv=17,ilvl=46,req=0,q=2,cls=2,sub=5,name="装备 #275011",s={str=13,sta=13,dmin=99,dmax=150,spd=3500}}
 I[275021]={inv=10,ilvl=44,req=0,q=3,cls=4,sub=1,name="装备 #275021",s={spi=12,sp=15,heal=15,armor=40}}
 I[275023]={inv=7,ilvl=44,req=0,q=3,cls=4,sub=1,name="装备 #275023",s={spi=13,sp=9,heal=26,armor=56}}
@@ -7391,6 +8012,8 @@ I[276722]={inv=9,ilvl=24,req=0,q=2,cls=4,sub=3,name="豺狼人镣铐",s={str=2,i
 I[276723]={inv=10,ilvl=18,req=0,q=2,cls=4,sub=3,name="智者护手",s={spi=4,armor=101}}
 I[276724]={inv=6,ilvl=24,req=0,q=2,cls=4,sub=3,name="战利品腰带",s={int=5,spi=3,armor=101}}
 I[276727]={inv=8,ilvl=30,req=0,q=2,cls=4,sub=3,name="闪亮踏靴",s={str=5,int=5,armor=136}}
+I[276741]={inv=3,ilvl=53,req=48,q=3,cls=4,sub=2,name="Defias Enforcer's Shoulderpads",s={}}
+I[276746]={inv=7,ilvl=55,req=50,q=3,cls=4,sub=2,name="Defias Enforcer's Legguards",s={}}
 I[276754]={inv=14,ilvl=55,req=0,q=3,cls=4,sub=6,name="裂皮守望盾",s={sta=12,sp=6,heal=18,mpr=3,armor=1898}}
 I[276886]={inv=21,ilvl=24,req=1,q=2,cls=2,sub=7,name="乔拉鲁克的战利品长剑",s={sta=2,ap=4,dmin=20,dmax=39,spd=2400}}
 I[276887]={inv=17,ilvl=24,req=1,q=2,cls=2,sub=5,name="大坏蛋粉碎者",s={str=4,sta=6,dmin=39,dmax=60,spd=3100}}
@@ -7492,6 +8115,7 @@ I[277076]={inv=10,ilvl=10,req=5,q=2,cls=4,sub=1,name="奥拉凯斯裹手",s={sta
 I[277077]={inv=6,ilvl=9,req=4,q=2,cls=4,sub=1,name="奥拉凯斯腰索",s={int=1,armor=10}}
 I[277078]={inv=7,ilvl=11,req=6,q=2,cls=4,sub=1,name="奥拉凯斯护腿",s={spi=2,armor=18}}
 I[277079]={inv=8,ilvl=10,req=5,q=2,cls=4,sub=1,name="奥拉凯斯便鞋",s={int=1,armor=13}}
+I[277117]={inv=3,ilvl=57,req=52,q=3,cls=4,sub=3,name="Savage Gladiator Shoulders",s={}}
 I[277202]={inv=2,ilvl=58,req=0,q=3,cls=4,sub=0,name="神器搜寻者坠饰",s={str=9,agi=8,sta=14}}
 I[277203]={inv=2,ilvl=23,req=0,q=2,cls=4,sub=0,name="学者坠饰",s={sta=3,spi=2}}
 I[277204]={inv=2,ilvl=23,req=0,q=2,cls=4,sub=0,name="博学者护符",s={agi=2,sta=3}}
@@ -7506,6 +8130,7 @@ I[277213]={inv=5,ilvl=25,req=20,q=3,cls=4,sub=1,name="多赞姆的外套",s={int
 I[277214]={inv=9,ilvl=35,req=0,q=2,cls=4,sub=1,name="结痂护腕",s={sta=5,spi=5,armor=20}}
 I[277215]={inv=10,ilvl=58,req=0,q=2,cls=4,sub=1,name="朴素裹手",s={sta=17,sp=4,heal=13,armor=47}}
 I[277216]={inv=6,ilvl=45,req=40,q=2,cls=4,sub=1,name="交叉针织腰索",s={sta=11,mpr=3,armor=33}}
+I[277217]={inv=7,ilvl=45,req=40,q=2,cls=4,sub=1,name="补丁短裤",s={sta=15,int=8,armor=52}}
 I[277218]={inv=8,ilvl=28,req=0,q=2,cls=4,sub=1,name="焚化者之靴",s={sta=3,int=6,armor=29}}
 I[277219]={inv=1,ilvl=30,req=0,q=2,cls=4,sub=2,name="所罗门的舒适帽子",s={agi=9,spi=5,armor=76}}
 I[277220]={inv=3,ilvl=45,req=0,q=2,cls=4,sub=2,name="破旧的肩甲",s={sta=10,int=8,armor=91}}
@@ -7513,6 +8138,7 @@ I[277221]={inv=5,ilvl=45,req=0,q=2,cls=4,sub=2,name="恐怖图腾博学者外套
 I[277222]={inv=9,ilvl=58,req=0,q=2,cls=4,sub=2,name="战绘护腕",s={sta=9,defense=6,armor=66}}
 I[277223]={inv=10,ilvl=45,req=0,q=2,cls=4,sub=2,name="旅人手套",s={str=9,sp=11,heal=11,armor=76}}
 I[277224]={inv=6,ilvl=35,req=0,q=2,cls=4,sub=2,name="库尔森精神医师束带",s={sta=8,sp=5,heal=5,armor=57}}
+I[277225]={inv=7,ilvl=45,req=40,q=2,cls=4,sub=2,name="羽饰护腿",s={sta=13,ap=25,armor=106}}
 I[277226]={inv=8,ilvl=28,req=0,q=2,cls=4,sub=2,name="脱节之靴",s={ap=12,sp=5,heal=5,armor=62}}
 I[277228]={inv=3,ilvl=45,req=40,q=2,cls=4,sub=3,name="蛇鳞护肩",s={agi=11,sta=6,armor=186}}
 I[277230]={inv=9,ilvl=45,req=40,q=2,cls=4,sub=3,name="灰鳞护腕",s={str=7,agi=7,armor=109}}
@@ -7629,6 +8255,12 @@ I[280308]={inv=6,ilvl=35,req=30,q=2,cls=4,sub=3,name="锒铛腰绳",s={armor=120
 I[280310]={inv=1,ilvl=45,req=40,q=2,cls=4,sub=1,name="松垮的护目镜",s={armor=48}}
 I[280311]={inv=1,ilvl=45,req=40,q=2,cls=4,sub=2,name="弯折的护目镜",s={armor=99}}
 I[280313]={inv=1,ilvl=45,req=40,q=2,cls=4,sub=4,name="凹瘪的护目镜",s={armor=355}}
+I[280450]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=128,name="法焰法衣 · 胸甲",s={}}
+I[280451]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=128,name="法焰法衣 · 护腿",s={}}
+I[280452]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=128,name="法焰法衣 · 战靴",s={}}
+I[280453]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=128,name="法焰法衣 · 手套",s={}}
+I[280454]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=128,name="法焰法衣 · 护肩",s={}}
+I[280455]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=128,name="法焰法衣 · 头盔",s={}}
 I[280505]={inv=5,ilvl=39,req=0,q=2,cls=4,sub=2,name="Old Leather Jacket",s={str=15,agi=2,sta=2,armor=109}}
 I[280604]={inv=17,ilvl=40,req=1,q=3,cls=2,sub=5,name="风暴之怒",s={sta=15,int=12,dmin=91,dmax=137,spd=3200}}
 I[280605]={inv=21,ilvl=40,req=1,q=3,cls=2,sub=13,name="招潮者之爪",s={sta=5,sp=28,heal=86,dmin=30,dmax=57,spd=2400}}
@@ -7636,6 +8268,108 @@ I[280607]={inv=21,ilvl=40,req=1,q=3,cls=2,sub=13,name="闪电之握",s={int=6,sp
 I[280696]={inv=14,ilvl=40,req=1,q=3,cls=4,sub=6,name="元素师的护腕",s={sta=9,int=6,mpr=2,armor=1078}}
 I[280766]={inv=12,ilvl=33,req=1,q=2,cls=4,sub=0,name="一包药水",s={}}
 I[280805]={inv=13,ilvl=33,req=1,q=2,cls=2,sub=15,name="Serrated Raptor Claw",s={agi=3,ap=6,dmin=19,dmax=36,spd=1600}}
+I[280872]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=8,name="幽缝护甲 · 手套",s={}}
+I[280875]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=8,name="幽缝护甲 · 护腿",s={}}
+I[280876]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=8,name="幽缝护甲 · 护肩",s={}}
+I[280877]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=8,name="幽缝护甲 · 头盔",s={}}
+I[280878]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=8,name="幽缝护甲 · 战靴",s={}}
+I[280879]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=8,name="幽缝护甲 · 胸甲",s={}}
+I[280882]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=256,name="恶魔之心 · 护肩",s={}}
+I[280883]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=256,name="恶魔之心 · 胸甲",s={}}
+I[280886]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=256,name="恶魔之心 · 手套",s={}}
+I[280887]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=256,name="恶魔之心 · 头盔",s={}}
+I[280888]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=256,name="恶魔之心 · 护腿",s={}}
+I[280889]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=256,name="恶魔之心 · 战靴",s={}}
+I[280893]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=4,name="荒野追猎者护甲 · 护腿",s={}}
+I[280894]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=4,name="荒野追猎者护甲 · 战靴",s={}}
+I[280895]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=4,name="荒野追猎者护甲 · 手套",s={}}
+I[280896]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=4,name="荒野追猎者护甲 · 胸甲",s={}}
+I[280897]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=4,name="荒野追猎者护甲 · 护肩",s={}}
+I[280898]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=4,name="荒野追猎者护甲 · 头盔",s={}}
+I[280899]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战甲 · 护腿",s={}}
+I[280900]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战甲 · 战靴",s={}}
+I[280901]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战甲 · 手套",s={}}
+I[280902]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战甲 · 胸甲",s={}}
+I[280903]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战甲 · 护肩",s={}}
+I[280904]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战甲 · 头盔",s={}}
+I[280905]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战铠 · 护腿",s={}}
+I[280906]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战铠 · 战靴",s={}}
+I[280907]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战铠 · 手套",s={}}
+I[280908]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战铠 · 胸甲",s={}}
+I[280909]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战铠 · 护肩",s={}}
+I[280910]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=1,name="荣耀战铠 · 头盔",s={}}
+I[280912]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念法衣 · 胸甲",s={}}
+I[280913]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念法衣 · 护腿",s={}}
+I[280914]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念法衣 · 战靴",s={}}
+I[280915]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念法衣 · 手套",s={}}
+I[280917]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念法衣 · 护肩",s={}}
+I[280918]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念法衣 · 头盔",s={}}
+I[280919]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念神服 · 胸甲",s={}}
+I[280920]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念神服 · 护腿",s={}}
+I[280921]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念神服 · 战靴",s={}}
+I[280922]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念神服 · 手套",s={}}
+I[280923]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念神服 · 护肩",s={}}
+I[280924]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=1,clsM=16,name="信念神服 · 头盔",s={}}
+I[280925]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战甲 · 护腿",s={}}
+I[280926]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战甲 · 战靴",s={}}
+I[280927]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战甲 · 手套",s={}}
+I[280928]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战甲 · 胸甲",s={}}
+I[280929]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战甲 · 护肩",s={}}
+I[280930]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战甲 · 头盔",s={}}
+I[280931]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护甲 · 护腿",s={}}
+I[280932]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护甲 · 战靴",s={}}
+I[280933]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护甲 · 手套",s={}}
+I[280934]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护甲 · 胸甲",s={}}
+I[280935]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护甲 · 护肩",s={}}
+I[280936]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义护甲 · 头盔",s={}}
+I[280937]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战铠 · 头盔",s={}}
+I[280938]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战铠 · 护腿",s={}}
+I[280939]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战铠 · 战靴",s={}}
+I[280940]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战铠 · 手套",s={}}
+I[280941]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战铠 · 胸甲",s={}}
+I[280942]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=4,clsM=2,name="正义战铠 · 护肩",s={}}
+I[280944]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者 · 护肩",s={}}
+I[280945]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者 · 战靴",s={}}
+I[280947]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者 · 手套",s={}}
+I[280949]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者 · 护腿",s={}}
+I[280950]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者 · 胸甲",s={}}
+I[280951]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者 · 头盔",s={}}
+I[280952]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之怒 · 护腿",s={}}
+I[280953]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之怒 · 战靴",s={}}
+I[280954]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之怒 · 手套",s={}}
+I[280955]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之怒 · 胸甲",s={}}
+I[280956]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之怒 · 护肩",s={}}
+I[280957]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之怒 · 头盔",s={}}
+I[280958]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之暴 · 护腿",s={}}
+I[280959]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之暴 · 战靴",s={}}
+I[280960]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之暴 · 手套",s={}}
+I[280961]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之暴 · 胸甲",s={}}
+I[280962]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之暴 · 护肩",s={}}
+I[280963]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=3,clsM=64,name="唤灵者之暴 · 头盔",s={}}
+I[280965]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者神服 · 护腿",s={}}
+I[280967]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者神服 · 战靴",s={}}
+I[280971]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者神服 · 手套",s={}}
+I[280974]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者神服 · 胸甲",s={}}
+I[280976]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者神服 · 护肩",s={}}
+I[280977]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者神服 · 头盔",s={}}
+I[280986]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之怒 · 头盔",s={}}
+I[280987]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之怒 · 护肩",s={}}
+I[280988]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之怒 · 胸甲",s={}}
+I[280989]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之怒 · 手套",s={}}
+I[280990]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之怒 · 战靴",s={}}
+I[280991]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之怒 · 护腿",s={}}
+I[280992]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之猛 · 头盔",s={}}
+I[280993]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之猛 · 护肩",s={}}
+I[280994]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之猛 · 胸甲",s={}}
+I[280995]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之猛 · 手套",s={}}
+I[280996]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之猛 · 战靴",s={}}
+I[280997]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之猛 · 护腿",s={}}
+I[280998]={inv=1,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之蚀 · 头盔",s={}}
+I[280999]={inv=3,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之蚀 · 护肩",s={}}
+I[281000]={inv=5,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之蚀 · 胸甲",s={}}
+I[281001]={inv=10,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之蚀 · 手套",s={}}
+I[281002]={inv=8,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之蚀 · 战靴",s={}}
+I[281003]={inv=7,ilvl=66,req=60,q=4,cls=4,sub=2,clsM=1024,name="丛林守护者之蚀 · 护腿",s={}}
 I[281250]={inv=16,ilvl=11,req=0,q=2,cls=4,sub=1,name="森林神谕者披风",s={sta=1,armor=10}}
 I[281251]={inv=9,ilvl=24,req=0,q=2,cls=4,sub=2,name="信使腕甲",s={agi=3,sta=3,armor=37}}
 I[281252]={inv=11,ilvl=26,req=0,q=2,cls=4,sub=0,name="鹰身人爪戒",s={spi=5}}
@@ -7701,6 +8435,10 @@ I[281657]={inv=2,ilvl=41,req=36,q=3,cls=4,sub=0,name="被腐蚀的河林坠饰",
 I[281665]={inv=13,ilvl=46,req=41,q=3,cls=2,sub=4,name="暮光铸锤",s={dmin=54,dmax=101,spd=2500}}
 I[281673]={inv=11,ilvl=28,req=0,q=2,cls=4,sub=0,name="牺牲指环",s={str=3,int=5}}
 I[281675]={inv=1,ilvl=30,req=0,q=2,cls=4,sub=1,name="湖畔镇消防员头带",s={sta=6,int=8,armor=35}}
+I[281685]={inv=1,ilvl=1,req=1,q=2,cls=4,sub=1,name="修复的布甲头盔",s={armor=2}}
+I[281686]={inv=3,ilvl=1,req=1,q=2,cls=4,sub=1,name="修复的布甲护肩",s={armor=2}}
+I[281693]={inv=1,ilvl=1,req=1,q=2,cls=4,sub=2,name="修复的皮甲兜帽",s={armor=14}}
+I[281701]={inv=1,ilvl=1,req=1,q=2,cls=4,sub=3,name="修复的锁甲罩帽",s={armor=31}}
 I[281891]={inv=5,ilvl=46,req=41,q=2,cls=4,sub=3,name="Fishscale Hauberk",s={agi=11,sta=13,spi=5,armor=254}}
 I[281925]={inv=26,ilvl=20,req=15,q=2,cls=2,sub=19,boe=true,name="雏龙焰魔杖",s={spFire=3,dmin=20,dmax=38,spd=1900}}
 I[281926]={inv=9,ilvl=23,req=18,q=2,cls=4,sub=1,name="束缚护腕",s={int=3,spFrost=4,armor=16}}
@@ -7739,6 +8477,9 @@ I[283462]={inv=13,ilvl=12,req=7,q=2,cls=2,sub=15,boe=true,name="贝恩之咬",s=
 I[283471]={inv=9,ilvl=14,req=9,q=2,cls=4,sub=1,boe=true,name="菲林森特护腕",s={sta=2,armor=12}}
 I[283473]={inv=9,ilvl=13,req=8,q=2,cls=4,sub=2,boe=true,name="蝠翼护腕",s={agi=1,armor=28}}
 I[283480]={inv=5,ilvl=15,req=10,q=2,cls=4,sub=3,boe=true,name="裂壳锁子甲",s={agi=3,spi=3,armor=144}}
+I[284100]={inv=16,ilvl=62,req=57,q=3,cls=4,sub=1,name="Horseman's Unyielding Shroud",s={}}
+I[284101]={inv=13,ilvl=62,req=57,q=3,cls=2,sub=7,name="Blade of Senseless Slaughter",s={}}
+I[284102]={inv=11,ilvl=62,req=57,q=3,cls=4,sub=0,name="Signet of the Soulless Rider",s={}}
 I[284165]={inv=5,ilvl=11,req=6,q=2,cls=4,sub=2,boe=true,name="暮色巡游者之皮",s={agi=2,armor=58}}
 I[284166]={inv=17,ilvl=13,req=8,q=2,cls=2,sub=10,boe=true,name="瘤背战斗法杖",s={str=3,dmin=23,dmax=36,spd=3300}}
 I[284167]={inv=20,ilvl=15,req=10,q=2,cls=4,sub=1,boe=true,name="黑苔长袍",s={sta=3,int=3,armor=28}}
@@ -7863,6 +8604,12 @@ I[286988]={inv=7,ilvl=34,req=29,q=3,cls=4,sub=1,dung=true,name="Violet Sorcerer'
 I[286989]={inv=10,ilvl=33,req=28,q=3,cls=4,sub=1,dung=true,name="Violet Sorcerer's Wraps",s={int=9,hit=1,spellHit=1,armor=31}}
 I[286994]={inv=16,ilvl=33,req=28,q=3,cls=4,sub=1,dung=true,name="装备 #286994",s={int=8,hit=0.5,spellHit=0.5,armor=25}}
 I[286995]={inv=2,ilvl=33,req=28,q=3,cls=4,sub=0,dung=true,name="装备 #286995",s={sta=8,sp=6,heal=6}}
+I[287012]={inv=10,ilvl=45,req=40,q=3,cls=4,sub=4,name="Krol'dok Warplate Gauntlets",s={}}
+I[287013]={inv=7,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Legplates",s={}}
+I[287014]={inv=3,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Pauldrons",s={}}
+I[287019]={inv=1,ilvl=53,req=48,q=3,cls=4,sub=2,name="Defias Enforcer's Mask",s={}}
+I[287020]={inv=5,ilvl=54,req=49,q=3,cls=4,sub=2,name="Defias Enforcer's Chest",s={}}
+I[287021]={inv=8,ilvl=53,req=48,q=3,cls=4,sub=2,name="Defias Enforcer's Prowlers",s={}}
 I[287059]={inv=25,ilvl=10,req=1,q=2,cls=2,sub=16,name="装备 #287059",s={str=1,dmin=6,dmax=13,spd=2000}}
 I[287060]={inv=25,ilvl=11,req=1,q=2,cls=2,sub=16,name="装备 #287060",s={dmin=6,dmax=13,spd=1800}}
 I[287061]={inv=25,ilvl=12,req=1,q=2,cls=2,sub=16,name="装备 #287061",s={sta=1,dmin=7,dmax=14,spd=1900}}
@@ -7899,4 +8646,4 @@ ns.BOEByInv = {
 	[26] = {276694,4362,11287,286750,286753,11288,281925,4369,4372,4379,6315,4383,282710,11289,5245,13063,13137,217287,13038,10508,13064,249144,10510,249234,15995,249232,16004,13248,249237,249385,16007,18282,279246,279273},
 }
 
-ns.ItemsMeta = { total = 7869, questItems = 1922, boeItems = 1522, dungeonItems = 2351, raidItems = 632, specialItems = 846 }
+ns.ItemsMeta = { total = 8616, questItems = 1922, boeItems = 1522, dungeonItems = 2351, raidItems = 632, specialItems = 1203 }

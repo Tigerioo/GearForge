@@ -221,6 +221,8 @@ EN_ENCH_MAP = [
     ("Arcanum of Focus", "专注秘药(+8法伤)"),
     ("Arcanum of Rapidity", "急速秘药(+1%急速)"),
     ("Arcanum of Protection", "防护秘药(+1%躲闪)"),
+    ("Arcanum of Constitution", "体质秘药(+100生命值)"),
+    ("Law of Nature", "附魔盾牌 - 自然法则(无限服)"),
     ("Biznicks", "比兹尼克精确瞄准镜(+3%命中)"),
     ("Sniper Scope", "狙击瞄准镜(+7伤害)"),
     ("Riding Skill", "附魔手套 - 骑乘加速"),

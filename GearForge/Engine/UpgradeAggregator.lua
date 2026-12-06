@@ -160,6 +160,9 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 	if ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist then
 		lastReport.bis = ns.SlotCatalog.GetBisChecklist(lastReport, nil, overrideOpts)
 	end
+	if ns.SlotCatalog and ns.SlotCatalog.GetPvpBisChecklist then
+		lastReport.pvpBis = ns.SlotCatalog.GetPvpBisChecklist(lastReport, nil, overrideOpts)
+	end
 
 	-- Persist current character's BOE gear watchlist into account-level sharedWatchlist
 	if not overrideOpts and ns.AHUpgradeScanner and ns.AHUpgradeScanner.SaveCharWatchlist then

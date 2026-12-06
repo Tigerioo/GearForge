@@ -644,13 +644,55 @@ if bisCards[2] then
 end
 -- Jump to next missing slot button works cleanly
 _G.GearForgeBisHeaderCard._nextMissBtn:Click("LeftButton")
--- Switching back to 装备升级 cleanly restores live equipped gear mode on left Paperdoll
+-- 6.6 PVE Sets (/gf sets) + Paperdoll "set" Mode + 3D Full-Set Dress-Up
+slash("sets")
+check(_G.GearForgeMainWindow:IsShown() and ns.GetDB().ui.activeTab == "pve_sets" and ns.MainWindow.GetDomain() == "pve",
+	"/gf sets opens PVE套装 tab inside PVE domain")
+check(_G.GearForgeMainWindow._setsBar:IsShown() and _G.GearForgeMainWindow._rTitle:GetText():find("PVE 套装图鉴", 1, true) ~= nil,
+	"PVE套装 shows category filter bar & PVE 套装图鉴 header")
+check(_G.GearForgeSlotBtn1._setPiece ~= nil and _G.GearForgeSlotBtn2._setPiece == nil,
+	"Paperdoll switches cleanly to set mode (lights up Head set piece, dims non-set Neck)")
+ns.MainWindow.SetSetsCategory("pve", "hyjal")
+check(_G.GearForgePaperdollPanel._tryBanner:IsShown(),
+	"Selecting 海加尔T1 category auto-dresses 3D character in selected Hyjal T1 set")
+
+-- 6.7 PVP Domain (/gf pvp), PVP BiS (19/29/39/49/60 Twink BG + Lv.60), PVP Sets & R1-R14/4-BG Rank Roadmap!
+slash("pvp")
+check(ns.MainWindow.GetDomain() == "pvp" and ns.GetDB().ui.activeTab == "pvp_bis",
+	"/gf pvp switches header to PVP domain & lands on PVP BiS")
+slash("pvpbis 19")
+check(ns.GetDB().ui.activeTab == "pvp_bis" and _G.GearForgeMainWindow._rTitle:GetText():find("19级小号战场", 1, true) ~= nil,
+	"/gf pvpbis 19 opens 19级小号战场 Twink BG BiS builder")
+check(_G.GearForgeSlotBtn1._bisPick ~= nil and _G.GearForgeSlotBtn1._bisSlot.selectedRank == 1,
+	"PVP BiS Paperdoll defaults every slot to #1 optimal Twink BiS item")
+for _, brk in ipairs({ 29, 39, 49, 60 }) do
+	ns.MainWindow.SetPvpBisLevel(brk)
+	check(_G.GearForgeMainWindow._rTitle:GetText():find(tostring(brk) .. "级", 1, true) ~= nil,
+		"Switching PVP BiS bracket updates header cleanly to " .. tostring(brk) .. "级")
+end
+slash("pvpsets")
+check(ns.GetDB().ui.activeTab == "pvp_sets" and _G.GearForgeMainWindow._rTitle:GetText():find("PVP 套装图鉴", 1, true) ~= nil,
+	"/gf pvpsets opens PVP套装 tab with faction-matched PvP sets")
+check(_G.GearForgeSlotBtn1._setPiece ~= nil, "PVP套装 activates Paperdoll set dress-up mode")
+ns.MainWindow.SetSetsCategory("pvp", "blue")
+ns.MainWindow.SetSetsCategory("pvp", "bg")
+slash("rank")
+check(ns.GetDB().ui.activeTab == "pvp_rank" and _G.GearForgeMainWindow._rankBar:IsShown(),
+	"/gf rank opens 军衔战场 tab with R1-14 & 4 Battlegrounds switcher")
+for _, rm in ipairs({ "spear", "ab", "wsg", "av", "ranks" }) do
+	ns.MainWindow.SetRankMode(rm)
+end
+check(_G.GearForgeMainWindow._rTitle:GetText():find("R1-R14", 1, true) ~= nil,
+	"军衔战场 cycles cleanly across all 4 Battlegrounds and back to R1-R14 roadmap")
+slash("pve")
+check(ns.MainWindow.GetDomain() == "pve", "/gf pve switches cleanly back to PVE domain")
 ns.MainWindow.OpenTab("gear")
-check(_G.GearForgeSlotBtn1._bisPick == nil, "Returning to 装备升级 cleanly restores Paperdoll to live equipped gear")
+check(_G.GearForgeSlotBtn1._bisPick == nil and _G.GearForgeSlotBtn1._setPiece == nil,
+	"Returning to 装备升级 cleanly restores Paperdoll to live equipped gear")
 ns.MainWindow.Hide()
 
 -- 7. Exercise all remaining slash commands cleanly
-for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "hint", "hint", "debug", "debug", "reset" }) do
+for _, cmd in ipairs({ "pve", "pvp", "sets", "pvpbis 19", "pvpsets", "rank", "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "hint", "hint", "debug", "debug", "reset" }) do
 	slash(cmd)
 end
 check(ns.Navigator == nil, "Navigation stays completely absent after /gf reset")

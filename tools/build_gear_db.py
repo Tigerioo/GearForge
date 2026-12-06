@@ -966,7 +966,7 @@ def main():
     special_sources = {}
     special_by_inv = defaultdict(list)
 
-    # Load cached Forever BiS item IDs (from tools/sync_forever_bis.py) so 100% of BiS items exist in Items.lua
+    # Load cached Forever BiS & Sets/PVP item IDs so 100% of BiS/Set/Rank/BG items exist in Items.lua
     bis_item_ids = set()
     bis_cache_path = os.path.join(ROOT, "tools", "forever_bis_cache.json")
     if os.path.exists(bis_cache_path):
@@ -976,6 +976,17 @@ def main():
                 bis_item_ids = {int(x) for x in bis_cache.get("all_bis_item_ids", [])}
         except Exception:
             bis_item_ids = set()
+
+    sets_pvp_synth = {}
+    sets_pvp_cache_path = os.path.join(ROOT, "tools", "forever_sets_pvp_cache.json")
+    if os.path.exists(sets_pvp_cache_path):
+        try:
+            with open(sets_pvp_cache_path, "r", encoding="utf-8") as sf:
+                sp_cache = json.load(sf)
+                bis_item_ids.update(int(x) for x in sp_cache.get("all_extra_item_ids", []))
+                sets_pvp_synth = sp_cache.get("synthetic_item_meta", {}) or {}
+        except Exception:
+            sets_pvp_synth = {}
 
     for iid, item in sorted(all_items.items()):
         citem = codex_items.get(str(iid))
@@ -1060,6 +1071,26 @@ def main():
         if spec_rec:
             special_sources[iid] = spec_rec
             special_by_inv[rec["inv"]].append((rec["ilvl"], iid))
+
+    # 3f. Inject newest Forever 1.60.1 set items (e.g. Hyjal T1 #280xxx) not yet in Polestar_ItemDB
+    for iid_s, meta in sets_pvp_synth.items():
+        iid = int(iid_s)
+        if iid not in selected_items:
+            selected_items[iid] = {
+                "inv": int(meta.get("inv") or 5),
+                "ilvl": int(meta.get("ilvl") or 66),
+                "req": int(meta.get("req") or 60),
+                "q": int(meta.get("q") or 4),
+                "cls": int(meta.get("cls") or 4),
+                "sub": int(meta.get("sub") or 0),
+                "clsM": int(meta.get("clsM") or 0),
+                "uniq": False,
+                "boe": False,
+                "dung": False,
+                "raid": False,
+                "name": sanitize(meta.get("name") or f"装备 #{iid}"),
+                "stats": {},
+            }
 
     for inv in boe_by_inv:
         boe_by_inv[inv].sort()

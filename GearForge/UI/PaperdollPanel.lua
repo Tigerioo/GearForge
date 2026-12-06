@@ -170,9 +170,17 @@ local function createSlotButton(parent, slotDef, size)
 
 	btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	btn:SetScript("OnClick", function(self, mouseBtn)
-		if mouseBtn == "RightButton" and self._bisPick and ns.MainWindow and ns.MainWindow.HandleItemRightClick then
-			ns.MainWindow.HandleItemRightClick(self._bisPick.itemID, self._bisPick.itemName, 1)
-			return
+		if mouseBtn == "RightButton" and ns.MainWindow and ns.MainWindow.HandleItemRightClick then
+			if self._bisPick then
+				ns.MainWindow.HandleItemRightClick(self._bisPick.itemID, self._bisPick.itemName, 1)
+				return
+			elseif self._setPiece then
+				ns.MainWindow.HandleItemRightClick(self._setPiece.itemID, self._setPiece.itemName, 1)
+				return
+			end
+		end
+		if self._setPiece and PaperdollPanel.TryOn then
+			PaperdollPanel.TryOn(self._setPiece.itemID, self._setPiece.itemName)
 		end
 		selectedSlotID = self._slotID
 		if type(onSelectCallback) == "function" then
@@ -183,6 +191,34 @@ local function createSlotButton(parent, slotDef, size)
 	btn:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if self._setPiece then
+			local pc = self._setPiece
+			local st = self._setObj
+			if GameTooltip.SetItemByID then
+				pcall(GameTooltip.SetItemByID, GameTooltip, pc.itemID)
+			elseif GameTooltip.SetHyperlink then
+				pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(pc.itemID))
+			else
+				GameTooltip:SetText(pc.itemName or "套装部件", T.Unpack(T.Colors.amberBright))
+			end
+			GameTooltip:AddLine(" ")
+			if st then
+				GameTooltip:AddLine(string.format("装备工坊 · %s（已穿 %d/%d · 已收集 %d/%d）",
+					st.name or "套装", st.equippedCount or 0, st.totalPieces or 0, st.ownedCount or 0, st.totalPieces or 0),
+					0.95, 0.67, 0.38, true)
+				for _, b in ipairs(st.bonuses or {}) do
+					local r, g, bl = 0.56, 0.52, 0.48
+					if b.active then r, g, bl = 0.35, 0.79, 0.56 end
+					GameTooltip:AddLine(string.format("(%d) 套装：%s", b.count or 2, b.text or ""), r, g, bl, true)
+				end
+			end
+			if pc.sourceLine and pc.sourceLine ~= "" then
+				GameTooltip:AddLine("来源：" .. pc.sourceLine, 0.72, 0.67, 0.63, true)
+			end
+			GameTooltip:AddLine("左键：单独试穿 | 右键：搜拍卖行 / 复制名称", 0.26, 0.83, 0.77, true)
+			GameTooltip:Show()
+			return
+		end
 		if self._bisSlot and self._bisPick then
 			local pk = self._bisPick
 			if GameTooltip.SetItemByID then
@@ -348,20 +384,98 @@ function PaperdollPanel.Create(parent, onSelectSlot)
 	return panel
 end
 
-function PaperdollPanel.Refresh(report, activeSlotID, mode, bisData)
+function PaperdollPanel.Refresh(report, activeSlotID, mode, auxData)
 	if not panel then return end
 	selectedSlotID = activeSlotID
 	local T = ns.Theme
 	local summaries = (report and report.slotSummaries) or {}
-	local isBisMode = (mode == "bis")
+	local isBisMode = (mode == "bis" or mode == "pvp_bis")
+	local isSetMode = (mode == "pve_sets" or mode == "pvp_sets" or mode == "set")
+	local curKind = isBisMode and "bis" or (isSetMode and "set" or "gear")
 
-	-- Leaving BiS mode cleanly restores the player's actual live 3D gear
-	if lastMode == "bis" and not isBisMode then
+	-- Leaving BiS / Set dress-up mode cleanly restores the player's actual live 3D gear
+	if (lastMode == "bis" or lastMode == "set") and curKind == "gear" then
 		PaperdollPanel.ResetModel()
+	elseif lastMode ~= curKind then
+		lastBisSignature = nil
 	end
-	lastMode = isBisMode and "bis" or "gear"
+	lastMode = curKind
+
+	if isSetMode then
+		local setObj = auxData
+		local piecesBySlot = (setObj and setObj.piecesBySlotID) or {}
+		if panel._legend then
+			panel._legend:SetText("|cff58C98F绿=已穿|r  |cff42D4C4青=在包|r  |cffE08E45橙=未获|r  |cff9C9289暗=非套装槽|r")
+		end
+
+		local ids = (setObj and setObj.pieceItemIDs) or {}
+		local sig = "set:" .. tostring(setObj and setObj.id or 0) .. ":" .. tostring(#ids)
+		if sig ~= lastBisSignature then
+			lastBisSignature = sig
+			if #ids > 0 then
+				local setLbl = string.format("%s（%d/%d件）",
+					(setObj and setObj.name) or "套装",
+					(setObj and setObj.ownedCount) or 0,
+					(setObj and setObj.totalPieces) or #ids)
+				PaperdollPanel.TryOnSet(ids, setLbl)
+			else
+				PaperdollPanel.ResetModel()
+			end
+		end
+
+		for sid, btn in pairs(slotButtons) do
+			local pc = piecesBySlot[sid]
+			btn._summary = summaries[sid]
+			btn._bisSlot = nil
+			btn._bisPick = nil
+			btn._setPiece = pc
+			btn._setObj = setObj
+			btn._enchDot:Hide()
+			btn._sel:Hide()
+
+			if pc and pc.itemID then
+				local tex = ns.Compat and ns.Compat.GetItemIcon(pc.itemID)
+				if tex then
+					btn._icon:SetTexture(tex)
+					btn._icon:SetVertexColor(1, 1, 1, 1)
+				else
+					btn._icon:SetTexture(btn._placeholder)
+					btn._icon:SetVertexColor(0.75, 0.70, 0.65, 0.85)
+				end
+				local borderCol = (pc.quality and QUALITY_COLORS[pc.quality]) or T.Colors.amberBright
+				if btn._gfBorders then
+					for i = 1, 4 do btn._gfBorders[i]:SetVertexColor(T.Unpack(borderCol)) end
+				end
+				if pc.status == "equipped" then
+					btn._badgeBg:SetVertexColor(0.06, 0.22, 0.14, 0.92)
+					btn._badgeTxt:SetTextColor(T.Unpack(T.Colors.green))
+					btn._badgeTxt:SetText("已穿")
+				elseif pc.status == "bag" then
+					btn._badgeBg:SetVertexColor(0.05, 0.19, 0.20, 0.92)
+					btn._badgeTxt:SetTextColor(T.Unpack(T.Colors.jade))
+					btn._badgeTxt:SetText("在包")
+				else
+					btn._badgeBg:SetVertexColor(0.24, 0.14, 0.06, 0.92)
+					btn._badgeTxt:SetTextColor(T.Unpack(T.Colors.amberBright))
+					btn._badgeTxt:SetText("未获")
+				end
+				btn._badgeBg:Show()
+				btn._badgeTxt:Show()
+			else
+				btn._icon:SetTexture(btn._placeholder)
+				btn._icon:SetVertexColor(0.32, 0.29, 0.27, 0.30)
+				if btn._gfBorders then
+					for i = 1, 4 do btn._gfBorders[i]:SetVertexColor(T.Unpack(T.Colors.divider)) end
+				end
+				btn._badgeBg:Hide()
+				btn._badgeTxt:Hide()
+			end
+		end
+		return
+	end
 
 	if isBisMode then
+		local bisData = auxData
 		local slotsByID = (bisData and bisData.slotsByID) or {}
 		if panel._legend then
 			panel._legend:SetText("|cff58C98F绿=已穿戴|r  |cff42D4C4青=背包已有|r  |cffE08E45橙=待获取|r  |cffB8ABA0点孔位选配|r")
@@ -369,13 +483,22 @@ function PaperdollPanel.Refresh(report, activeSlotID, mode, bisData)
 
 		-- Auto-dress 3D character in the full chosen BiS loadout whenever loadout changes!
 		local ids = (bisData and bisData.selectedItemIDs) or {}
-		local sigParts = { tostring(bisData and bisData.specKey or ""), tostring(bisData and bisData.level or 60) }
+		local sigParts = {
+			tostring(bisData and bisData.mode or "pve"),
+			tostring(bisData and bisData.specKey or ""),
+			tostring(bisData and bisData.level or 60),
+		}
 		for i = 1, #ids do sigParts[#sigParts + 1] = tostring(ids[i]) end
 		local sig = table.concat(sigParts, ",")
 		if sig ~= lastBisSignature and #ids > 0 then
 			lastBisSignature = sig
-			local setLbl = string.format("%d级 %s BiS 搭配（%d/%d）",
-				(bisData and bisData.level) or 60, (bisData and bisData.specName) or "",
+			local prefix = (bisData and bisData.mode == "pvp")
+				and ((bisData.bracketLabel or (tostring(bisData.level or 60) .. "级PVP")) .. " · ")
+				or (tostring((bisData and bisData.level) or 60) .. "级 ")
+			local setLbl = string.format("%s%s %s（%d/%d）",
+				prefix,
+				(bisData and bisData.specName) or "",
+				(bisData and bisData.mode == "pvp") and "PVP BiS" or "BiS 搭配",
 				(bisData and bisData.ownedCount) or 0, (bisData and bisData.totalSlots) or 16)
 			PaperdollPanel.TryOnSet(ids, setLbl)
 		end
@@ -386,6 +509,8 @@ function PaperdollPanel.Refresh(report, activeSlotID, mode, bisData)
 			btn._summary = summaries[sid]
 			btn._bisSlot = bsl
 			btn._bisPick = pk
+			btn._setPiece = nil
+			btn._setObj = nil
 			btn._enchDot:Hide()
 
 			if pk and pk.itemID then
@@ -455,6 +580,8 @@ function PaperdollPanel.Refresh(report, activeSlotID, mode, bisData)
 		btn._summary = sum
 		btn._bisSlot = nil
 		btn._bisPick = nil
+		btn._setPiece = nil
+		btn._setObj = nil
 		btn._enchDot:Hide()
 		local eq = sum and sum.equipped
 

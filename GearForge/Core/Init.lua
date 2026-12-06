@@ -6,7 +6,7 @@ local ADDON_NAME, ns = ...
 
 local GearForge = {}
 ns.AddonName = ADDON_NAME
-ns.Version = "2.0.0"
+ns.Version = "2.1.0"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
@@ -28,7 +28,8 @@ local DEFAULT_ACCOUNT = {
 		hintPoint = { "TOP", "UIParent", "TOP", 0, -12 },
 		minimapAngle = 172, -- distinct default angle from CraftForge (215) so icons never overlap
 		minimapHidden = false,
-		activeTab = "gear", -- "gear" | "bis" | "routes" | "cart"
+		domain = "pve",     -- "pve" | "pvp"
+		activeTab = "gear", -- PVE: "gear"|"bis"|"pve_sets"|"routes" | PVP: "pvp_bis"|"pvp_sets"|"pvp_rank" | Shared: "cart"
 		showHintBanner = true,
 		soundCues = true,
 	},
@@ -40,8 +41,9 @@ local DEFAULT_ACCOUNT = {
 }
 
 local DEFAULT_CHAR = {
-	specOverride = nil, -- nil = auto-detect from talents / default leveling spec
-	bisSelections = {}, -- ["specKey:level"] = { [slotID] = itemID }
+	specOverride = nil,    -- nil = auto-detect from talents / default leveling spec
+	bisSelections = {},    -- ["specKey:level"] = { [slotID] = itemID }
+	pvpBisSelections = {}, -- ["specKey:level"] = { [slotID] = itemID }
 	dismissedHints = {},
 	bankCache = {},
 }
@@ -332,6 +334,33 @@ local function handleSlash(msg)
 		elseif ns.MainWindow and ns.MainWindow.OpenTab then
 			ns.MainWindow.OpenTab("bis")
 		end
+	elseif cmd == "pve" then
+		if ns.MainWindow and ns.MainWindow.SetDomain then
+			ns.MainWindow.SetDomain("pve", true)
+		end
+	elseif cmd == "pvp" then
+		if ns.MainWindow and ns.MainWindow.SetDomain then
+			ns.MainWindow.SetDomain("pvp", true)
+		end
+	elseif cmd == "sets" or cmd == "pvesets" or cmd == "t1" then
+		if ns.MainWindow and ns.MainWindow.OpenTab then
+			ns.MainWindow.OpenTab("pve_sets")
+		end
+	elseif cmd == "pvpbis" or cmd == "twink" then
+		local lv = tonumber(rest)
+		if ns.MainWindow and ns.MainWindow.OpenPvpBis then
+			ns.MainWindow.OpenPvpBis(lv)
+		elseif ns.MainWindow and ns.MainWindow.OpenTab then
+			ns.MainWindow.OpenTab("pvp_bis")
+		end
+	elseif cmd == "pvpsets" then
+		if ns.MainWindow and ns.MainWindow.OpenTab then
+			ns.MainWindow.OpenTab("pvp_sets")
+		end
+	elseif cmd == "rank" or cmd == "ranks" or cmd == "bg" then
+		if ns.MainWindow and ns.MainWindow.OpenTab then
+			ns.MainWindow.OpenTab("pvp_rank")
+		end
 	elseif cmd == "cart" or cmd == "list" or cmd == "buy" then
 		if ns.MainWindow and ns.MainWindow.OpenTab then
 			ns.MainWindow.OpenTab("cart")
@@ -431,7 +460,7 @@ local function handleSlash(msg)
 		ns.debugMode = not ns.debugMode
 		ns.Print("调试日志：" .. (ns.debugMode and "开启" or "关闭"))
 	else
-		ns.Print("命令：/gf（开关装备工坊）、/gf bis [20|30|40|50|60]（BiS搭配3D试衣间）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf routes（获取路线：任务/买/副本）、/gf quest（任务装备）、/gf ah（AH装绑）、/gf dungeon（5人本推荐）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf scale [85~140]（全局缩放）、/gf budget（预算守卫）、/gf spec（切换专精）、/gf hint（待机提示）、/gf reset（重置）")
+		ns.Print("命令：/gf（开关装备工坊）、/gf pve（PVE板块）、/gf pvp（PVP板块）、/gf bis [20|30|40|50|60]（PVE BiS搭配）、/gf sets（PVE套装图鉴）、/gf pvpbis [19|29|39|49|60]（PVP与小号战场BiS）、/gf pvpsets（PVP套装图鉴）、/gf rank（R1-R14军衔与四大战场）、/gf find <装备名/副本/ID>（全库搜索）、/gf routes（获取路线）、/gf quest（任务装备）、/gf ah（AH装绑）、/gf dungeon（5人本推荐）、/gf cart（购物清单）、/gf scan [alt]（全扫AH）、/gf scale [85~140]（缩放）、/gf budget（预算）、/gf spec（专精）、/gf hint（待机提示）、/gf reset（重置）")
 	end
 end
 
