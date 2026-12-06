@@ -267,18 +267,25 @@ local function parseEnchantStats(eff, enName)
 		or numOf("治疗能量%s*%+(%d+)", "%+(%d+)%s*治疗能量", "%+(%d+)%s*治疗")
 	if heal then s.heal = heal end
 
-	local spFire = numOf("火焰法术.-%+(%d+)", "%+(%d+)%s*火焰法术")
+	local spFire = numOf("火焰法术.-%+(%d+)", "%+(%d+)%s*火焰法术", "火焰伤害%s*%+(%d+)")
 	if spFire then s.spFire = spFire end
-	local spFrost = numOf("冰霜法术.-%+(%d+)", "%+(%d+)%s*冰霜法术")
+	local spFrost = numOf("冰霜法术.-%+(%d+)", "%+(%d+)%s*冰霜法术", "冰霜伤害%s*%+(%d+)")
 	if spFrost then s.spFrost = spFrost end
-	local spShadow = numOf("暗影法术.-%+(%d+)", "%+(%d+)%s*暗影法术")
+	local spShadow = numOf("暗影法术.-%+(%d+)", "%+(%d+)%s*暗影法术", "暗影伤害%s*%+(%d+)")
 	if spShadow then s.spShadow = spShadow end
+	local spNature = numOf("自然法术.-%+(%d+)", "%+(%d+)%s*自然法术", "自然伤害%s*%+(%d+)", "%+(%d+)%s*自然伤害")
+	if spNature then s.spNature = spNature end
 
 	local mpr = numOf("每%s*5%s*秒恢复%s*(%d+)%s*法力", "%+(%d+)%s*每5秒")
 	if mpr then s.mpr = mpr end
 
-	local dmg = numOf("伤害%s*%+(%d+)", "%+(%d+)%s*武器伤害", "%+(%d+)%s*伤害")
-	if dmg and not sp then s.dmg = dmg end
+	local dmg = numOf("%+(%d+)%s*武器伤害", "武器伤害%s*%+(%d+)", "伤害%s*%+(%d+)", "%+(%d+)%s*伤害")
+	local isSpellDmgText = norm:find("法术", 1, true) or norm:find("自然伤害", 1, true) or norm:find("火焰伤害", 1, true)
+		or norm:find("冰霜伤害", 1, true) or norm:find("暗影伤害", 1, true) or norm:find("神圣伤害", 1, true)
+		or norm:find("奥术伤害", 1, true) or norm:find("伤害吸收", 1, true)
+	if dmg and not sp and not spFire and not spFrost and not spShadow and not spNature and not isSpellDmgText then
+		s.dmg = dmg
+	end
 
 	local crit = numOf("暴击几率%s*%+(%d+)", "暴击.-%+(%d+)", "%+(%d+)%%%s*暴击", "%+(%d+)%s*暴击")
 	if crit then s.crit = crit; s.spellCrit = crit end
@@ -286,7 +293,7 @@ local function parseEnchantStats(eff, enName)
 	local hit = numOf("命中几率%s*%+(%d+)", "命中.-%+(%d+)", "%+(%d+)%%%s*命中", "%+(%d+)%s*命中")
 	if hit then s.hit = hit end
 
-	local dodge = numOf("闪避.-%+(%d+)", "%+(%d+)%%%s*闪避", "%+(%d+)%s*闪避")
+	local dodge = numOf("闪避.-%+(%d+)", "躲闪.-%+(%d+)", "%+(%d+)%%%s*闪避", "%+(%d+)%%%s*躲闪")
 	if dodge then s.dodge = dodge end
 
 	local block = numOf("格挡.-%+(%d+)", "%+(%d+)%%%s*格挡", "%+(%d+)%s*格挡")
@@ -317,6 +324,27 @@ local function parseEnchantStats(eff, enName)
 		s.mountSpeed = 2
 	elseif enName:find("Icy Chill", 1, true) then
 		s.dmg = (s.dmg or 0) + 3
+		s.proc = 1
+	elseif norm:find("洞悉", 1, true) and norm:find("精神提高", 1, true) then
+		-- Forever 1.60.1 Weapon Enchant: Insight (+100% Spirit proc 10s)
+		s.spi = (s.spi or 0) + 22
+		s.mpr = (s.mpr or 0) + 6
+		s.proc = 1
+	elseif norm:find("恢复", 1, true) and norm:find("招架", 1, true) then
+		-- Forever 1.60.1 Weapon Enchant: Recovery (5% Max HP heal on parry/dodge)
+		s.sta = (s.sta or 0) + 12
+		s.defense = (s.defense or 0) + 5
+		s.proc = 1
+	elseif norm:find("启示", 1, true) and norm:find("100%", 1, true) then
+		-- Forever 1.60.1 Weapon Enchant: Epiphany (guaranteed next spell crit proc)
+		s.spellCrit = (s.spellCrit or 0) + 2
+		s.sp = (s.sp or 0) + 18
+		s.proc = 1
+	elseif norm:find("伤害吸收", 1, true) then
+		-- Classic & Forever Chest Absorption proc (25% -> 50 absorb)
+		local ab = tonumber(norm:match("获得%s*(%d+)%s*伤害吸收")) or 25
+		s.sta = (s.sta or 0) + math.max(2, math.floor(ab / 6))
+		s.armor = (s.armor or 0) + ab * 2
 		s.proc = 1
 	elseif norm:find("屠兽", 1, true) or norm:find("屠魔", 1, true) then
 		local sl = norm:match("%+(%d+)")
@@ -737,6 +765,13 @@ local WEAPON_AND_SCROLL_CONSUMABLES = {
 	{ kind = "scroll", role = "tank",    itemID = 1478,  reqLv = 15, desc = "+120 护甲 (30分钟卷轴)", stats = { armor = 120 } },
 	{ kind = "scroll", role = "tank",    itemID = 4421,  reqLv = 30, desc = "+180 护甲 (30分钟卷轴)", stats = { armor = 180 } },
 	{ kind = "scroll", role = "tank",    itemID = 10305, reqLv = 45, desc = "+240 护甲 (30分钟卷轴)", stats = { armor = 240 } },
+	-- Classic 60 Raid-Exclusive Unique-1 BoP Elixirs (Zanza & Blasted Lands — stack independently with ALL elixirs/flasks/food!)
+	{ kind = "elixir", role = "all",     itemID = 20079, reqLv = 55, desc = "+50 耐力/+50 精神 (2小时·赞扎拾绑)", stats = { sta = 50, spi = 50 }, bop = true },
+	{ kind = "elixir", role = "melee",   itemID = 8410,  reqLv = 50, desc = "+25 力量 (1小时·诅咒之地拾绑)",       stats = { str = 25 },          bop = true },
+	{ kind = "elixir", role = "all",     itemID = 8411,  reqLv = 50, desc = "+25 耐力 (1小时·诅咒之地拾绑)",       stats = { sta = 25 },          bop = true },
+	{ kind = "elixir", role = "agility", itemID = 8412,  reqLv = 50, desc = "+25 敏捷 (1小时·诅咒之地拾绑)",       stats = { agi = 25 },          bop = true },
+	{ kind = "elixir", role = "caster",  itemID = 8423,  reqLv = 50, desc = "+25 智力 (1小时·诅咒之地拾绑)",       stats = { int = 25 },          bop = true },
+	{ kind = "elixir", role = "healer",  itemID = 8424,  reqLv = 50, desc = "+25 精神 (1小时·诅咒之地拾绑)",       stats = { spi = 25 },          bop = true },
 }
 
 do
@@ -884,6 +919,7 @@ do
 				yield = cr and cr.yield or 1,
 				reqSkill = cr and cr.reqSkill or 0,
 				mats = cr and cr.mats or {},
+				bop = cb.bop and true or false,
 			}
 		end
 	end
@@ -925,7 +961,7 @@ do
 			craftPart = string.format(",prof=%s,yield=%d,reqSkill=%d,mats=%s",
 				luaStr(cb.prof), cb.yield, cb.reqSkill, mStr)
 		end
-		local fev = cb.forever and ",forever=true" or ""
+		local fev = (cb.forever and ",forever=true" or "") .. (cb.bop and ",bop=true" or "")
 		out:write(string.format(
 			"\t{kind=%s,role=%s,itemID=%d,spellID=%d,name=%s,reqLv=%d,desc=%s,stats=%s%s%s},\n",
 			luaStr(cb.kind), luaStr(cb.role), cb.itemID, cb.spellID,

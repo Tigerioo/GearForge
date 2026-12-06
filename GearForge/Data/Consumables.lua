@@ -173,7 +173,13 @@ C.Combat = {
 	{kind="elixir",role="melee",itemID=13452,spellID=17571,name="猫鼬药剂",reqLv=46,desc="+25 敏捷/+2%暴击 (1小时)",stats={agi=25,crit=2},prof="alchemy",yield=1,reqSkill=280,mats={{13465,2},{13466,2},{8925,1}}},
 	{kind="elixir",role="caster",itemID=13454,spellID=17573,name="强效奥法药剂",reqLv=47,desc="+35 法术强度 (1小时)",stats={sp=35},prof="alchemy",yield=1,reqSkill=285,mats={{13463,3},{13465,1},{8925,1}}},
 	{kind="elixir",role="melee",itemID=9206,spellID=11472,name="强效力量药剂",reqLv=48,desc="+25 力量 (1小时)",stats={str=25},prof="alchemy",yield=1,reqSkill=245,mats={{8838,1},{8846,1},{8925,1}}},
+	{kind="elixir",role="melee",itemID=8410,spellID=0,name="土狼兴奋剂",reqLv=50,desc="+25 力量 (1小时·诅咒之地拾绑)",stats={str=25},bop=true},
+	{kind="elixir",role="all",itemID=8411,spellID=0,name="肺片鸡尾酒",reqLv=50,desc="+25 耐力 (1小时·诅咒之地拾绑)",stats={sta=25},bop=true},
+	{kind="elixir",role="agility",itemID=8412,spellID=0,name="厚甲蝎药粉",reqLv=50,desc="+25 敏捷 (1小时·诅咒之地拾绑)",stats={agi=25},bop=true},
+	{kind="elixir",role="caster",itemID=8423,spellID=0,name="脑皮层混合饮料",reqLv=50,desc="+25 智力 (1小时·诅咒之地拾绑)",stats={int=25},bop=true},
+	{kind="elixir",role="healer",itemID=8424,spellID=0,name="砂囊口香糖",reqLv=50,desc="+25 精神 (1小时·诅咒之地拾绑)",stats={spi=25},bop=true},
 	{kind="elixir",role="all",itemID=20004,spellID=24368,name="特效巨魔之血药剂",reqLv=53,desc="+20 5回血 (1小时)",stats={hpr=20},prof="alchemy",yield=1,reqSkill=290,mats={{8846,1},{13466,2},{8925,1}}},
+	{kind="elixir",role="all",itemID=20079,spellID=0,name="赞扎之魂",reqLv=55,desc="+50 耐力/+50 精神 (2小时·赞扎拾绑)",stats={spi=50,sta=50},bop=true},
 	{kind="elixir",role="agility",itemID=250328,spellID=1250777,name="狡诈药剂",reqLv=55,desc="+20 敏捷/+1%命中 (1小时)",stats={agi=20,hit=1},prof="alchemy",yield=1,reqSkill=275,mats={{13463,3},{8846,2},{8925,1}},forever=true},
 	{kind="elixir",role="tank",itemID=250329,spellID=1250778,name="密集阵药剂",reqLv=55,desc="+15 防御/格挡 (1小时)",stats={defense=15,sta=10},prof="alchemy",yield=1,reqSkill=250,mats={{13464,2},{8838,4},{8925,1}},forever=true},
 	{kind="elixir",role="healer",itemID=250333,spellID=1250782,name="强效牧师药剂",reqLv=55,desc="+50 治疗效果 (1小时)",stats={heal=50},prof="alchemy",yield=1,reqSkill=195,mats={{8836,3},{8831,1},{8925,1}},forever=true},
@@ -378,4 +384,4 @@ C.MatNames = {
 	[249796] = "海加尔浆果",
 }
 
-C.Meta = { foods = 118, combat = 110, nipExcluded = 1 }
+C.Meta = { foods = 118, combat = 116, nipExcluded = 1 }

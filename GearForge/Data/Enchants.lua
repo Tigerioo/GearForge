@@ -24,15 +24,15 @@ E[25081]={spellID=25081,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="�
 E[25082]={spellID=25082,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 强效自然抗性",shortName="强效自然抗性",effect="+15 自然抗性",stats={},mats={{20725,2},{14344,8},{12803,4}},enchID=2620,formula=20733}
 E[25083]={spellID=25083,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 潜行",shortName="潜行",effect="使你的潜行效果相当于高 1 级。",stats={},mats={{20725,3},{14344,8},{13468,2}},enchID=2621,formula=20734}
 E[25084]={spellID=25084,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 敏锐",shortName="敏锐",effect="使佩戴者造成的威胁值降低 2%。",stats={threat=2},mats={{20725,4},{14344,6},{11754,2}},enchID=2622,formula=20735}
-E[25086]={spellID=25086,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 躲闪",shortName="躲闪",effect="躲闪 +1%",stats={},mats={{20725,3},{14344,8},{12809,8}},enchID=2622,formula=20736}
+E[25086]={spellID=25086,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 躲闪",shortName="躲闪",effect="躲闪 +1%",stats={dodge=1},mats={{20725,3},{14344,8},{12809,8}},enchID=2622,formula=20736}
 E[1219587]={spellID=1219587,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 敏捷",shortName="敏捷",effect="+5 敏捷",stats={agi=5},mats={{16203,3},{16204,9},{7078,1}},formula=274399,forever=true}
 E[7420]={spellID=7420,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=15,name="附魔胸甲 - 次级耐力",shortName="次级耐力",effect="耐力 +2",stats={sta=2},mats={{10940,1}},enchID=15}
 E[7443]={spellID=7443,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=20,name="附魔胸甲 - 初级智力",shortName="初级智力",effect="智力 +2",stats={int=2},mats={{10938,1}},enchID=24,formula=6342}
-E[7426]={spellID=7426,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=40,name="附魔胸甲 - 初级吸收",shortName="初级吸收",effect="每次命中时有 2% 的几率获得 10 点伤害吸收。每 5 秒最多触发一次。",stats={},mats={{10938,1}},enchID=44}
+E[7426]={spellID=7426,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=40,name="附魔胸甲 - 初级吸收",shortName="初级吸收",effect="每次命中时有 2% 的几率获得 10 点伤害吸收。每 5 秒最多触发一次。",stats={armor=20,proc=1,sta=2},mats={{10938,1}},enchID=44}
 E[7748]={spellID=7748,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=60,name="附魔胸甲 - 次级耐力",shortName="次级耐力",effect="耐力 +3",stats={sta=3},mats={{10940,1},{10938,1}},enchID=242}
 E[7776]={spellID=7776,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=80,name="附魔胸甲 - 次级智力",shortName="次级智力",effect="智力 +3",stats={int=3},mats={{10938,2}},enchID=247,formula=6346}
 E[7857]={spellID=7857,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=120,name="附魔胸甲 - 耐力",shortName="耐力",effect="耐力 +4",stats={sta=4},mats={{10940,2},{10998,1}},enchID=254}
-E[13538]={spellID=13538,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=140,name="附魔胸甲 - 次级吸收",shortName="次级吸收",effect="每次命中时有 5% 的几率获得 25 点伤害吸收。每 5 秒最多触发一次。",stats={},mats={{10940,1},{10998,1},{11084,1}},enchID=843}
+E[13538]={spellID=13538,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=140,name="附魔胸甲 - 次级吸收",shortName="次级吸收",effect="每次命中时有 5% 的几率获得 25 点伤害吸收。每 5 秒最多触发一次。",stats={armor=50,proc=1,sta=4},mats={{10940,1},{10998,1},{11084,1}},enchID=843}
 E[13607]={spellID=13607,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=145,name="附魔胸甲 - 智力",shortName="智力",effect="智力 +4",stats={int=4},mats={{11082,1}},enchID=847}
 E[13626]={spellID=13626,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=150,name="附魔胸甲 - 初级属性",shortName="初级属性",effect="全属性 +2",stats={agi=2,int=2,spi=2,sta=2,str=2},mats={{10998,1},{11083,1},{11084,1}},enchID=852}
 E[13640]={spellID=13640,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=160,name="附魔胸甲 - 强效耐力",shortName="强效耐力",effect="耐力 +6",stats={sta=6},mats={{11083,2}},enchID=857}
@@ -40,7 +40,7 @@ E[13663]={spellID=13663,slot="CHEST",slotZh="胸甲",tier=2,reqSkill=185,name="�
 E[13858]={spellID=13858,slot="CHEST",slotZh="胸甲",tier=2,reqSkill=220,name="附魔胸甲 - 超强耐力",shortName="超强耐力",effect="耐力 +8",stats={sta=8},mats={{11137,3}},enchID=943}
 E[13917]={spellID=13917,slot="CHEST",slotZh="胸甲",tier=2,reqSkill=230,name="附魔胸甲 - 超强智力",shortName="超强智力",effect="智力 +8",stats={int=8},mats={{11175,1}},enchID=1884}
 E[20026]={spellID=20026,slot="CHEST",slotZh="胸甲",tier=2,reqSkill=275,name="附魔胸甲 - 强效耐力",shortName="强效耐力",effect="+10 耐力",stats={sta=10},mats={{16204,6},{14343,1}},enchID=1892,formula=16221}
-E[1249071]={spellID=1249071,slot="CHEST",slotZh="胸甲",tier=3,reqSkill=220,name="附魔胸甲 - 吸收",shortName="吸收",effect="每次命中时有 25% 的几率获得 50 点伤害吸收。每 5 秒最多触发一次。",stats={},mats={{11176,10},{11175,4},{11178,2}},formula=249510,forever=true}
+E[1249071]={spellID=1249071,slot="CHEST",slotZh="胸甲",tier=3,reqSkill=220,name="附魔胸甲 - 吸收",shortName="吸收",effect="每次命中时有 25% 的几率获得 50 点伤害吸收。每 5 秒最多触发一次。",stats={armor=100,proc=1,sta=8},mats={{11176,10},{11175,4},{11178,2}},formula=249510,forever=true}
 E[13941]={spellID=13941,slot="CHEST",slotZh="胸甲",tier=3,reqSkill=245,name="附魔胸甲 - 属性",shortName="属性",effect="全属性 +3",stats={agi=3,int=3,spi=3,sta=3,str=3},mats={{11178,1},{11176,1},{11175,1}},enchID=1891}
 E[20028]={spellID=20028,slot="CHEST",slotZh="胸甲",tier=3,reqSkill=290,name="附魔胸甲 - 强效智力",shortName="强效智力",effect="智力 +10",stats={int=10},mats={{16203,3},{14343,1}},enchID=1893,formula=16242}
 E[20025]={spellID=20025,slot="CHEST",slotZh="胸甲",tier=3,reqSkill=300,name="附魔胸甲 - 强效属性",shortName="强效属性",effect="全属性 +4",stats={agi=4,int=4,spi=4,sta=4,str=4},mats={{14344,4},{16204,15},{16203,10}},enchID=1891,formula=16253}
@@ -70,13 +70,13 @@ E[13948]={spellID=13948,slot="HANDS",slotZh="手套",tier=3,reqSkill=250,name="�
 E[20013]={spellID=20013,slot="HANDS",slotZh="手套",tier=3,reqSkill=295,name="附魔手套 - 强效力量",shortName="强效力量",effect="力量 +10",stats={str=10},mats={{16203,4},{16204,4}},enchID=1888,formula=16244}
 E[1294054]={spellID=1294054,slot="HANDS",slotZh="手套",tier=3,reqSkill=295,name="附魔手套 - 莲花之爪",shortName="莲花之爪",effect="在海加尔山采集任何草药时，有小几率获得死亡莲花。",stats={},mats={{248822,1},{14343,2},{16204,12},{16202,4}},formula=274424,forever=true}
 E[25072]={spellID=25072,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 威胁",shortName="威胁",effect="威胁 +2%",stats={threat=2},mats={{20725,4},{14344,6},{18512,8}},enchID=2613,formula=20726}
-E[25073]={spellID=25073,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 暗影能量",shortName="暗影能量",effect="暗影伤害 +20",stats={dmg=20},mats={{20725,3},{14344,10},{12808,6}},enchID=2614,formula=20727}
-E[25074]={spellID=25074,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 冰霜能量",shortName="冰霜能量",effect="冰霜伤害 +20",stats={dmg=20},mats={{20725,3},{14344,10},{7080,4}},enchID=2615,formula=20728}
-E[25078]={spellID=25078,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 火焰能量",shortName="火焰能量",effect="火焰伤害 +20",stats={dmg=20},mats={{20725,2},{14344,10},{7078,4}},enchID=2616,formula=20729}
+E[25073]={spellID=25073,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 暗影能量",shortName="暗影能量",effect="暗影伤害 +20",stats={spShadow=20},mats={{20725,3},{14344,10},{12808,6}},enchID=2614,formula=20727}
+E[25074]={spellID=25074,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 冰霜能量",shortName="冰霜能量",effect="冰霜伤害 +20",stats={spFrost=20},mats={{20725,3},{14344,10},{7080,4}},enchID=2615,formula=20728}
+E[25078]={spellID=25078,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 火焰能量",shortName="火焰能量",effect="火焰伤害 +20",stats={spFire=20},mats={{20725,2},{14344,10},{7078,4}},enchID=2616,formula=20729}
 E[25079]={spellID=25079,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 治疗能量",shortName="治疗能量",effect="治疗法术 +35/伤害法术 +12",stats={heal=35,sp=12},mats={{20725,3},{14344,8},{12811,1}},enchID=2617,formula=20730}
 E[25080]={spellID=25080,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 超强敏捷",shortName="超强敏捷",effect="敏捷 +15",stats={agi=15},mats={{20725,3},{14344,8},{7082,4}},enchID=2618,formula=20731}
 E[1248640]={spellID=1248640,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 超强力量",shortName="超强力量",effect="力量 +15",stats={str=15},mats={{20725,4},{16203,8},{7076,4}},formula=274398,forever=true}
-E[1248645]={spellID=1248645,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 自然能量",shortName="自然能量",effect="自然伤害 +20",stats={dmg=20},mats={{20725,2},{14344,5},{248822,4}},formula=249535,forever=true}
+E[1248645]={spellID=1248645,slot="HANDS",slotZh="手套",tier=3,reqSkill=300,name="附魔手套 - 自然能量",shortName="自然能量",effect="自然伤害 +20",stats={spNature=20},mats={{20725,2},{14344,5},{248822,4}},formula=249535,forever=true}
 E[1249019]={spellID=1249019,slot="NECK",slotZh="项链",tier=2,reqSkill=210,name="附魔项链 - 力量",shortName="力量",effect="力量 +5",stats={str=5},mats={{11175,4},{11178,4},{11176,10},{249410,4},{249425,4}},forever=true}
 E[1249057]={spellID=1249057,slot="NECK",slotZh="项链",tier=2,reqSkill=210,name="附魔项链 - 法术强度",shortName="法术强度",effect="+6 法术强度",stats={sp=6},mats={{11175,5},{11178,3},{11176,8},{249409,4},{249430,4}},forever=true}
 E[1249059]={spellID=1249059,slot="NECK",slotZh="项链",tier=2,reqSkill=210,name="附魔项链 - 敏捷",shortName="敏捷",effect="敏捷 +5",stats={agi=5},mats={{11175,2},{11178,8},{11176,6},{249410,4},{249430,4}},forever=true}
@@ -116,9 +116,9 @@ E[1248636]={spellID=1248636,slot="TWOHAND",slotZh="双手武器",tier=3,reqSkill
 E[7786]={spellID=7786,slot="WEAPON",slotZh="武器",tier=1,reqSkill=90,name="附魔武器 - 初级屠兽",shortName="初级屠兽",effect="屠兽 +2",stats={dmg=1},mats={{10940,2},{10939,1}},enchID=250,formula=6348}
 E[7788]={spellID=7788,slot="WEAPON",slotZh="武器",tier=1,reqSkill=90,name="附魔武器 - 初级打击",shortName="初级打击",effect="武器伤害 +1",stats={dmg=1},mats={{10940,1},{10938,1},{10978,1}},enchID=254}
 E[13503]={spellID=13503,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 次级打击",shortName="次级打击",effect="武器伤害 +2",stats={dmg=2},mats={{11083,1},{11084,1}},enchID=803}
-E[1248757]={spellID=1248757,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 洞悉",shortName="洞悉",effect="施放法术时有几率获得「洞悉」，使精神提高 100%，持续 10 秒。",stats={},mats={{10940,10},{11084,4},{11082,4},{249391,4},{249399,4}},formula=249479,forever=true}
-E[1248760]={spellID=1248760,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 恢复",shortName="恢复",effect="当你被招架或躲闪时触发「恢复」，为你恢复 5% 的最大生命值。每 10 秒最多触发一次。",stats={},mats={{11083,6},{11084,4},{11082,6},{249391,4},{2775,4}},forever=true}
-E[1248805]={spellID=1248805,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 启示",shortName="启示",effect="非持续性法术未造成暴击时有几率触发「启示」，使下一次施放的法术暴击几率提高 100%。暴击几率越高，「启示」的触发几率越低。",stats={},mats={{11083,8},{11084,6},{11082,2},{249409,4},{249410,4}},forever=true}
+E[1248757]={spellID=1248757,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 洞悉",shortName="洞悉",effect="施放法术时有几率获得「洞悉」，使精神提高 100%，持续 10 秒。",stats={mpr=6,proc=1,spi=22},mats={{10940,10},{11084,4},{11082,4},{249391,4},{249399,4}},formula=249479,forever=true}
+E[1248760]={spellID=1248760,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 恢复",shortName="恢复",effect="当你被招架或躲闪时触发「恢复」，为你恢复 5% 的最大生命值。每 10 秒最多触发一次。",stats={defense=5,proc=1,sta=12},mats={{11083,6},{11084,4},{11082,6},{249391,4},{2775,4}},forever=true}
+E[1248805]={spellID=1248805,slot="WEAPON",slotZh="武器",tier=1,reqSkill=140,name="附魔武器 - 启示",shortName="启示",effect="非持续性法术未造成暴击时有几率触发「启示」，使下一次施放的法术暴击几率提高 100%。暴击几率越高，「启示」的触发几率越低。",stats={proc=1,sp=18,spellCrit=2},mats={{11083,8},{11084,6},{11082,2},{249409,4},{249410,4}},forever=true}
 E[13653]={spellID=13653,slot="WEAPON",slotZh="武器",tier=2,reqSkill=175,name="附魔武器 - 次级屠兽",shortName="次级屠兽",effect="屠兽 +6",stats={dmg=3},mats={{5637,1},{11138,1}},enchID=904,formula=11164}
 E[13655]={spellID=13655,slot="WEAPON",slotZh="武器",tier=2,reqSkill=175,name="附魔武器 - 次级元素杀手",shortName="次级元素杀手",effect="元素杀手 +6",stats={},mats={{7067,1},{11138,1}},enchID=905,formula=11165}
 E[21931]={spellID=21931,slot="WEAPON",slotZh="武器",tier=2,reqSkill=190,name="附魔武器 - 寒冬之力",shortName="寒冬之力",effect="冰霜法术伤害 +15",stats={sp=15,spFrost=15},mats={{11135,1},{11137,1},{11139,1},{3819,1}},enchID=2443,formula=17725}

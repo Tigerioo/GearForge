@@ -2714,8 +2714,10 @@ local function renderFoodTab(report, child)
 	local iconSz, cellW, gap = 26, 28, 3
 	if nSlots == 13 then
 		iconSz, cellW, gap = 24, 26, 3
-	elseif nSlots >= 14 then
+	elseif nSlots == 14 then
 		iconSz, cellW, gap = 22, 24, 3
+	elseif nSlots >= 15 then
+		iconSz, cellW, gap = 21, 23, 2
 	end
 	local x0 = 10
 	for i = 1, 16 do

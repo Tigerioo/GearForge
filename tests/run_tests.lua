@@ -1033,8 +1033,14 @@ local sumTrimW = ns.ConsumableAdvisor.SummarizeLoadout(loW, { flask = true, elix
 check(sumTrimW.enabledCount == sumAllW.enabledCount - 2, "Disabling 2 buff slots reduces enabledCount by 2")
 check(sumTrimW.totalCost < sumAllW.totalCost, "Disabling priced elixir_ap reduces estimated total gold cost")
 check((sumTrimW.totalStats.ap or 0) < (sumAllW.totalStats.ap or 0), "Disabling flask/elixir_ap reduces total simulated AP")
-check(#(sumAllW.missingEntries) == loW.maxCount - 4 - 1,
-	"missingEntries excludes 4 active slots and 1 in-bag alcohol slot cleanly")
+check(#(sumAllW.missingEntries) == loW.maxCount - 4 - 1 - 1,
+	"missingEntries excludes 4 active slots, 1 in-bag alcohol slot, and 1 BoP Zanza/Blasted slot cleanly")
+check(slotMapW.zanza_blasted ~= nil and slotMapW.zanza_blasted.bop == true,
+	"Lv.60 Buff Bar includes independent Classic 60 Zanza/Blasted Lands BoP channel")
+local scanElixIDs = ns.ConsumableAdvisor.GetScanItemIDs("elixir", { consumables = repW60 })
+local scannedZanza = false
+for _, iid in ipairs(scanElixIDs) do if iid == 20079 or iid == 8410 then scannedZanza = true end end
+check(not scannedZanza, "BoP Zanza / Blasted Lands elixirs are NEVER wasted in AH batch scan queue")
 
 -- B. Lv.60 Shadow Priest: stacks BOTH Arcane Elixir (elixir_sp) AND Shadow Power (elixir_school), NEVER gets Str/Armor/Heal!
 local snapSP60 = ns.GearInspector.BuildSnapshot({

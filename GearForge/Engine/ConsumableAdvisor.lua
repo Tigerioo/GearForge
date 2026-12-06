@@ -37,6 +37,11 @@ local BUFF_SLOT_DEFS = {
 		keywords = { "合剂", "Flask", "泰坦", "超级能量", "精炼智慧", "多重抗性", "自然精准", "自然侵攻", "自然精确", "自然迅捷" },
 	},
 	{
+		key = "zanza_blasted", short = "赞扎", name = "赞扎 / 诅咒之地（2小时独立位）", cat = "elixir",
+		rule = "60级经典团本专属独立位！赞扎之魂（+50耐+50精）与诅咒之地药剂（+25力/敏/智/耐）同槽互斥，但与合剂、全部常规药剂和食物完全叠加（拾取绑定，非AH购买）。",
+		keywords = { "赞扎", "肺片", "土狼兴奋", "厚甲蝎", "脑皮层", "砂囊", "Zanza", "R.O.I.D.S", "Lung Juice", "Scorpok", "Cerebral", "Gizzard" },
+	},
+	{
 		key = "elixir_str", short = "力量", name = "力量药剂 / 魂能之力位", cat = "elixir",
 		rule = "与敏捷/猫鼬、火酒/攻强、食物、合剂完全叠加；巨人/强效力量/凶猛/灰熊/蛮力/魂能之力/力量卷轴互相覆盖。",
 		keywords = { "力量", "巨人", "增长药剂", "蛮力", "凶猛", "灰熊", "魂能之力", "Giants", "Strength", "Juju Power" },
@@ -133,10 +138,12 @@ end
 
 local ALCOHOL_IDS = { [20709] = true, [21114] = true, [21151] = true, [18269] = true, [18284] = true }
 local AP_STACK_IDS = { [12820] = true, [12460] = true }
+local ZANZA_BLASTED_IDS = { [20079] = true, [20080] = true, [20081] = true, [8410] = true, [8411] = true, [8412] = true, [8423] = true, [8424] = true }
 
 local function classifyBuffSlot(ent)
 	local iid = ent.itemID
 	local st = ent.stats or {}
+	if ZANZA_BLASTED_IDS[iid] then return "zanza_blasted" end
 	if ent.group == "food" then
 		if ent.stack then
 			if ALCOHOL_IDS[iid] then return "alcohol" end
@@ -578,7 +585,9 @@ local function buildCombatEntry(cb, ctx)
 	local effPrice = ahUnit
 	local costNote = ""
 
-	if canCraft and craftUnit and ahUnit then
+	if cb.bop then
+		costNote = "拾取绑定 · 祖格赞扎/诅咒之地兑换"
+	elseif canCraft and craftUnit and ahUnit then
 		if craftUnit < ahUnit then
 			preferCraft = true
 			saveCopper = ahUnit - craftUnit
@@ -642,6 +651,7 @@ local function buildCombatEntry(cb, ctx)
 		costNote = costNote,
 		actionLabel = preferCraft and "自制更省 · 打开专业" or "去拍卖行购买",
 		forever = cb.forever and true or false,
+		bop = cb.bop and true or false,
 		defaultBuyQty = (cb.kind == "flask") and 1 or 5,
 	}
 end
@@ -913,6 +923,8 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 					bagItemName = bagItem and bagItem.name or nil,
 					effectivePrice = best.effectivePrice,
 					grade = best.grade,
+					isFree = best.bop and true or false,
+					bop = best.bop and true or false,
 					defaultBuyQty = best.defaultBuyQty or 5,
 					alternatives = alts,
 					altCount = #list,
@@ -1065,7 +1077,7 @@ function ConsumableAdvisor.GetScanItemIDs(categoryKey, report)
 	local ids = {}
 	local seen = {}
 	for _, it in ipairs(ordered) do
-		if it.itemID and not seen[it.itemID] then
+		if it.itemID and not it.bop and not seen[it.itemID] then
 			seen[it.itemID] = true
 			ids[#ids + 1] = it.itemID
 		end
