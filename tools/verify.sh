@@ -82,6 +82,7 @@ promised_labels = [
     "做任务", "用钱买", "下副本", "按地区汇总", "一键全加清单",
     "开启导航", "停止导航", "带我去接任务", "查看任务链",
     "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含团本/军衔",
+    "全职业", "仅本职业", "仅看有提升", "清空", "返回孔位",
     "最值得去的 5 人本", "带我去副本入口", "加入购物清单", "下一步",
     "待机轻提示", "战备工坊 · 拍卖行助手", "装绑排行", "食药排行",
     "一键搜索下一待购", "一键购买", "扫描清单物价", "清空已购",
@@ -127,6 +128,9 @@ assert(ns.Items[17705] and ns.Items[17705].name == "痛击之刃", "Missing 1770
 assert(ns.Items[6686] and ns.Items[6686].q == 3 and ns.Items[6686].s.armor == 308, "Forever.lua override missing on 6686!")
 assert(ns.Items[274291] ~= nil, "Forever custom 1.60.1 SM Graveyard helm 274291 missing!")
 assert(ns.Items[260212] and ns.Items[260212].name == "坏帽子", "Forever custom 1.60.1 quest helm 260212 坏帽子 missing!")
+assert(ns.Items[19019] and ns.Items[19019].q == 5, "Legendary Thunderfury 19019 missing from global search DB!")
+assert(ns.Items[14154] and ns.Items[14154].name == "信念外衣" and ns.SpecialSources[14154] and ns.SpecialSources[14154].kind == "craft", "Crafted BoP Truefaith Vestments 14154 missing!")
+assert(ns.ItemsMeta.total >= 7500, "Expected >=7500 total searchable items")
 assert(ns.QuestUpgrades[89015] and ns.QuestUpgrades[91611], "Missing Azshara Deadliest Catch quests 89015/91611")
 assert(ns.QuestUpgrades[8593] and ns.QuestUpgrades[8593].raid == true, "AQ40 quest 8593 must be flagged raid=true")
 assert(ns.Zones and ns.Zones.GetName(320) == "安其拉神殿", "MapID 320 must resolve to 安其拉神殿")

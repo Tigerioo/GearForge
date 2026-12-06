@@ -929,5 +929,69 @@ check(repTsinro.questRoutes and repTsinro.questRoutes.raidCount ~= nil,
 	"SummarizeQuests tracks raidCount separately from soloCount and dungeonCount")
 end)()
 
+---------------------------------------------------------------------------
+section("18. Global All-Item Gear Search (All 7,600+ Items Across Every Source)")
+---------------------------------------------------------------------------
+;(function()
+local weakHead = { slotID = 1, itemID = 10025, name = "暗纹面罩", inv = 1, ilvl = 44, q = 2, cls = 4, sub = 1, s = { sp = 14, sta = 6 } }
+local repPriest60 = ns.UpgradeAggregator.RunAudit({
+	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human",
+	specKey = "holy", money = 5000000,
+	slots = { [1] = weakHead },
+	isCompletedFn = function() return false end,
+})
+
+-- A. Exact item name search: 坏帽子 (260212) -> #1 match with full Azshara chain & positive gain!
+local rHat = ns.SlotCatalog.SearchAllItems("坏帽子", repPriest60)
+check(rHat.totalMatched >= 1 and rHat.candidates[1] and rHat.candidates[1].itemID == 260212,
+	"Global search '坏帽子' returns 260212 as #1 match")
+check(rHat.candidates[1].kind == "quest" and rHat.candidates[1].zoneName == "艾萨拉" and rHat.candidates[1].canEquip == true and rHat.candidates[1].gainPct > 0,
+	"Search result carries full quest route (艾萨拉) and live upgrade gain %")
+
+-- B. Exact ItemID search: #19019 Thunderfury (Legendary q=5) & 14154 Truefaith Vestments (Crafted BoP)
+local rTF = ns.SlotCatalog.SearchAllItems("#19019", repPriest60)
+check(rTF.totalMatched >= 1 and rTF.candidates[1] and rTF.candidates[1].itemID == 19019 and rTF.candidates[1].quality == 5,
+	"Global search '#19019' finds Legendary 雷霆之怒，逐风者的祝福之剑 (q=5)")
+
+local rFaith = ns.SlotCatalog.SearchAllItems("信念外衣", repPriest60)
+check(rFaith.totalMatched >= 1 and rFaith.candidates[1] and rFaith.candidates[1].itemID == 14154 and rFaith.candidates[1].kind == "craft",
+	"Global search '信念外衣' finds Priest crafted BoP chest 14154 (kind=craft)")
+
+-- C. Cross-class search (全职业 vs 仅本职业): Priest searching Plate '狮心头盔' (12640)
+local rLionAll = ns.SlotCatalog.SearchAllItems("狮心头盔", repPriest60, { onlyUsable = false })
+check(rLionAll.totalMatched >= 1 and rLionAll.candidates[1].itemID == 12640 and rLionAll.candidates[1].canEquip == false,
+	"全职业 mode lets Priest find Plate 12640 狮心头盔 marked canEquip=false")
+local rLionUsable = ns.SlotCatalog.SearchAllItems("狮心头盔", repPriest60, { onlyUsable = true })
+check(rLionUsable.totalMatched == 0, "仅本职业 mode cleanly filters out Plate 12640 for Priest")
+
+-- D. Multi-keyword AND search across zone + item name / dungeon + weapon type!
+local rMulti1 = ns.SlotCatalog.SearchAllItems("艾萨拉 帽子", repPriest60)
+local foundHatInMulti = false
+for _, c in ipairs(rMulti1.candidates) do if c.itemID == 260212 then foundHatInMulti = true end end
+check(foundHatInMulti, "Multi-keyword search '艾萨拉 帽子' finds 260212 坏帽子")
+
+local rMulti2 = ns.SlotCatalog.SearchAllItems("安其拉 腿", repPriest60, { sourceFilter = "raid" })
+check(rMulti2.totalMatched >= 1, "Multi-keyword search '安其拉 腿' with sourceFilter=raid finds AQ40 legs")
+
+-- E. Already-equipped item & already-completed quest STILL show up cleanly in global search!
+local rEq = ns.SlotCatalog.SearchAllItems("10025", repPriest60)
+check(rEq.totalMatched >= 1 and rEq.candidates[1].itemID == 10025 and rEq.candidates[1].alreadyEquipped == true,
+	"Currently equipped item 10025 still appears in global search with alreadyEquipped=true")
+
+local rDoneQ = ns.SlotCatalog.SearchAllItems("坏帽子", repPriest60, {
+	isCompletedFn = function(qid) return qid == 89015 end,
+})
+check(rDoneQ.totalMatched >= 1 and rDoneQ.candidates[1].itemID == 260212 and rDoneQ.candidates[1].completed == true,
+	"Completed quest reward 260212 still appears in global search tagged completed=true")
+
+-- F. onlyUpgrades filter strictly keeps positive upgrades
+local rUpOnly = ns.SlotCatalog.SearchAllItems("头", repPriest60, { onlyUpgrades = true })
+local allPos = (#rUpOnly.candidates > 0)
+for _, c in ipairs(rUpOnly.candidates) do
+	if not (c.canEquip and (c.isEmptySlot or (c.gainPct or 0) > 0)) then allPos = false end
+end
+check(allPos, "onlyUpgrades=true returns only positive equippable upgrades (" .. #rUpOnly.candidates .. " items)")
+end)()
+
 print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))
 if failed > 0 then os.exit(1) end

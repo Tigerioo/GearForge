@@ -80,6 +80,7 @@ Theme.Hex = {
 }
 
 function Theme.QualityHex(q)
+	if q == 5 then return "|cffFF8000" end
 	if q == 4 then return Theme.Hex.epic end
 	if q == 3 then return Theme.Hex.rare end
 	if q == 2 then return Theme.Hex.uncommon end
@@ -261,6 +262,15 @@ function Theme.CreateGlyph(parent, kind, size, color)
 			line(-r, -r, r, -r, 1.6)
 			line(-r, -r, -r, r, 1.6)
 			line(r, -r, r, r, 1.6)
+		elseif k == "search" then
+			-- Zero-tofu vector magnifying glass (diamond lens + diagonal handle)
+			local lr = r * 0.62
+			local cx, cy = -r * 0.22, r * 0.22
+			line(cx - lr, cy, cx, cy + lr, 1.5)
+			line(cx, cy + lr, cx + lr, cy, 1.5)
+			line(cx + lr, cy, cx, cy - lr, 1.5)
+			line(cx, cy - lr, cx - lr, cy, 1.5)
+			line(cx + lr * 0.65, cy - lr * 0.65, r * 0.95, -r * 0.95, 1.8)
 		else
 			line(-r * 0.4, 0, r * 0.4, 0, size * 0.4)
 		end

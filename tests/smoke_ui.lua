@@ -90,8 +90,18 @@ local function makeWidget(kind, name, parent)
 	function w:SetShadowOffset() end
 	function w:SetShadowColor() end
 	function w:SetWordWrap() end
-	function w:SetText(t) self._text = tostring(t or "") end
+	function w:SetText(t)
+		self._text = tostring(t or "")
+		if self._kind == "EditBox" and self._scripts.OnTextChanged then
+			self._scripts.OnTextChanged(self, false)
+		end
+	end
 	function w:GetText() return self._text end
+	function w:SetAutoFocus() end
+	function w:SetMaxLetters() end
+	function w:SetFocus() self._focused = true; if self._scripts.OnEditFocusGained then self._scripts.OnEditFocusGained(self) end end
+	function w:ClearFocus() self._focused = false; if self._scripts.OnEditFocusLost then self._scripts.OnEditFocusLost(self) end end
+	function w:HasFocus() return self._focused == true end
 	function w:GetStringWidth() return #self._text * 6 end
 	function w:SetScrollChild(ch) self._scrollChild = ch end
 	function w:SetVerticalScroll(v) self._scroll = v end
@@ -315,6 +325,25 @@ ns.MainWindow.SetSourceFilter("all")
 _G.UnitLevel = origUnitLevel
 ns.UpgradeAggregator.RunAudit()
 ns.MainWindow.SelectSlot(16)
+
+-- 3.6 Exercise Global All-Item Search Box & /gf find command!
+check(_G.GearForgeSearchBar ~= nil and _G.GearForgeSearchBox ~= nil, "Global GearForgeSearchBar & EditBox created inside MainWindow")
+slash("find 坏帽子")
+check(ns.MainWindow.GetSearchQuery() == "坏帽子" and _G.GearForgeMainWindow:IsShown(), "/gf find 坏帽子 opens MainWindow in global search mode")
+check(_G.GearForgeMainWindow._rTitle:GetText():find("坏帽子", 1, true) ~= nil, "Search header displays active query '坏帽子'")
+check(_G.GearForgeMainWindow._clearSearchBtn:IsShown(), "Clear search button shows when search query is active")
+ns.MainWindow.SetSearchOnlyUsable(true)
+check(_G.GearForgeMainWindow._searchScopeBtn._label:GetText() == "仅本职业", "Scope toggle flips cleanly to 仅本职业")
+ns.MainWindow.SetSearchOnlyUsable(false)
+check(_G.GearForgeMainWindow._searchScopeBtn._label:GetText() == "全职业", "Scope toggle flips cleanly back to 全职业")
+ns.MainWindow.SetSearchOnlyUpgrades(true)
+ns.MainWindow.SetSearchOnlyUpgrades(false)
+ns.MainWindow.SetSourceFilter("quest")
+ns.MainWindow.SetSourceFilter("raid")
+ns.MainWindow.SetSourceFilter("all")
+_G.GearForgeMainWindow._clearSearchBtn:Click("LeftButton")
+check(ns.MainWindow.GetSearchQuery() == "" and not _G.GearForgeMainWindow._clearSearchBtn:IsShown(), "Clicking 清空 exits global search cleanly")
+
 check(ns.PaperdollPanel.TryOn(6975, "旋风之斧") == true, "3D DressUpModel TryOn executes cleanly")
 ns.PaperdollPanel.ResetModel()
 

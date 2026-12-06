@@ -449,10 +449,11 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 					local ev = evaluateForSlot(slotID, iid, it, snap)
 					if passesSlotFilter(it, ev) then
 						local isPvp = (sp.kind == "pvp")
+						local isCraft = (sp.kind == "craft")
 						registerCandidate({
 							kind = sp.kind,
-							raid = true,
-							sourceTag = isPvp and "PvP军衔" or "声望军需",
+							raid = not isCraft,
+							sourceTag = isPvp and "PvP军衔" or (isCraft and "专业制造" or "声望军需"),
 							itemID = iid,
 							itemName = C.GetItemName(iid, it.name),
 							quality = it.q or 3,
@@ -468,14 +469,16 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							isEmptySlot = ev.isEmptySlot,
 							replacesBothHands = ev.replacesBothHands,
 							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
-							specialLabel = sp.label or (isPvp and "PvP军衔" or "声望奖励"),
+							specialLabel = sp.label or (isPvp and "PvP军衔" or (isCraft and "专业拾绑制造" or "声望奖励")),
 							routeSummary = isPvp
 								and string.format("本阵营荣誉军衔装备 · %s", sp.label or "PvP军衔")
-								or string.format("阵营声望军需官兑换 · %s", sp.label or "声望奖励"),
+								or (isCraft and "专业专属制造装备（拾取绑定，需对应专业自制）"
+									or string.format("阵营声望军需官兑换 · %s", sp.label or "声望奖励")),
 							routeNote = isPvp
 								and "通过战场与荣誉击杀提升军衔后于主城军需官处兑换（拾取绑定，非拍卖行装绑）"
-								or string.format("提升【%s】声望至%s后于对应军需官处购买", sp.faction or "对应阵营", sp.standing or "要求等级"),
-							actionLabel = isPvp and "打开荣誉军衔说明" or "查看声望来源",
+								or (isCraft and "学习对应制造专业并收集图纸与材料后自行打造（拾取绑定，不可拍卖行购买）"
+									or string.format("提升【%s】声望至%s后于对应军需官处购买", sp.faction or "对应阵营", sp.standing or "要求等级")),
+							actionLabel = isPvp and "打开荣誉军衔说明" or (isCraft and "查看专业制造说明" or "查看声望来源"),
 						})
 					end
 				end
@@ -598,4 +601,462 @@ function SlotCatalog.BuildSlotSummaries(report, opts)
 	end
 
 	return summaries, bestSlotID
+end
+
+---------------------------------------------------------------------------
+-- Global All-Item Gear Search (searches ALL 7,200+ items across every source)
+---------------------------------------------------------------------------
+
+local INV_TO_PRIMARY_SLOT = {
+	[1] = 1, [2] = 2, [3] = 3, [5] = 5, [20] = 5,
+	[6] = 6, [7] = 7, [8] = 8, [9] = 9, [10] = 10,
+	[11] = 11, [12] = 13, [16] = 15,
+	[17] = 16, [13] = 16, [21] = 16,
+	[14] = 17, [22] = 17, [23] = 17,
+	[15] = 18, [25] = 18, [26] = 18, [28] = 18,
+}
+
+local ARMOR_SUB_NAMES = {
+	[1] = "布甲", [2] = "皮甲", [3] = "锁甲", [4] = "板甲", [6] = "盾牌",
+}
+
+local WEAPON_SUB_NAMES = {
+	[0] = "单手斧", [1] = "双手斧", [2] = "弓", [3] = "枪械",
+	[4] = "单手锤", [5] = "双手锤", [6] = "长柄", [7] = "单手剑",
+	[8] = "双手剑", [10] = "法杖", [13] = "拳套", [15] = "匕首",
+	[16] = "投掷", [18] = "弩", [19] = "魔杖",
+}
+
+local questByItemCache = nil
+
+local function getQuestByItem()
+	if questByItemCache then return questByItemCache end
+	questByItemCache = {}
+	for qid, q in pairs(ns.QuestUpgrades or {}) do
+		for _, iid in ipairs(q.rewards or {}) do
+			local bucket = questByItemCache[iid]
+			if not bucket then
+				bucket = {}
+				questByItemCache[iid] = bucket
+			end
+			bucket[#bucket + 1] = qid
+		end
+	end
+	return questByItemCache
+end
+
+local function pickQuestForItem(qids, faction, isCompletedFn)
+	if not qids or #qids == 0 then return nil, false, false end
+	local quests = ns.QuestUpgrades or {}
+	local bestOwnOpen, bestOwnDone, bestAny = nil, nil, nil
+	for _, qid in ipairs(qids) do
+		local q = quests[qid]
+		if q then
+			if not bestAny then bestAny = qid end
+			if matchesSide(q.side, faction) then
+				if not isCompletedFn(qid) then
+					if not bestOwnOpen then bestOwnOpen = qid end
+				else
+					if not bestOwnDone then bestOwnDone = qid end
+				end
+			end
+		end
+	end
+	if bestOwnOpen then return bestOwnOpen, false, false end
+	if bestOwnDone then return bestOwnDone, true, false end
+	return bestAny, (bestAny and isCompletedFn(bestAny) or false), true
+end
+
+local function pickCompareSlotID(inv, snapshot)
+	local base = INV_TO_PRIMARY_SLOT[inv]
+	if not base then return nil end
+	local slots = (snapshot and snapshot.slots) or {}
+	local spec = snapshot and snapshot.spec
+	if base == 11 then
+		local s11 = slots[11] and ns.StatScorer.ScoreItem(slots[11], spec) or 0
+		local s12 = slots[12] and ns.StatScorer.ScoreItem(slots[12], spec) or 0
+		return (s12 < s11) and 12 or 11
+	elseif base == 13 then
+		local s13 = slots[13] and ns.StatScorer.ScoreItem(slots[13], spec) or 0
+		local s14 = slots[14] and ns.StatScorer.ScoreItem(slots[14], spec) or 0
+		return (s14 < s13) and 14 or 13
+	end
+	return base
+end
+
+function SlotCatalog.SearchAllItems(rawQuery, report, opts)
+	opts = opts or {}
+	report = report or (ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport())
+	local snap = (report and report.snapshot) or {}
+	local C = ns.Compat
+	local items = ns.Items or {}
+	local quests = ns.QuestUpgrades or {}
+	local milestones = ns.Milestones or {}
+	local dungDrops = ns.DungeonDrops or {}
+	local dungEnts = ns.DungeonEntrances or {}
+	local raidDrops = ns.RaidDrops or {}
+	local raidEnts = ns.RaidEntrances or {}
+	local specialSources = ns.SpecialSources or {}
+	local qByItem = getQuestByItem()
+
+	local trimmed = (rawQuery or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local totalDB = (ns.ItemsMeta and ns.ItemsMeta.total) or 0
+	if trimmed == "" then
+		return { query = "", totalMatched = 0, totalDB = totalDB, candidates = {} }
+	end
+
+	local sourceFilter = opts.sourceFilter or "all" -- "all" | "quest" | "ah" | "dungeon" | "raid"
+	local onlyUsable = (opts.onlyUsable == true)
+	local onlyUpgrades = (opts.onlyUpgrades == true)
+	local limit = opts.limit or 80
+
+	local level = snap.level or 1
+	local faction = snap.faction or "Alliance"
+	local classFile = snap.classFile or "WARRIOR"
+	local classBit = snap.classBit or 1
+	local isCompletedFn = opts.isCompletedFn or (C and C.IsQuestCompleted) or function() return false end
+	local priceFn = opts.getPriceFn or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local outOfStockFn = opts.isOutOfStockFn or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
+	local playerMapID = opts.playerMapID or (C and C.GetPlayerMapPosition and C.GetPlayerMapPosition()) or nil
+
+	local money = snap.money or 0
+	local budgetRatio = (ns.GetBudgetRatio and ns.GetBudgetRatio()) or 0.40
+	local maxBudget = floor(money * budgetRatio)
+	local coveredSlots = (report and report.coveredSlots) or {}
+	local slotNames = (ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID) or {}
+
+	-- Parse exact ID query or space-separated multi-keyword tokens
+	local exactID = tonumber(trimmed:match("^#?(%d+)$"))
+	local tokens = {}
+	if not exactID then
+		for tok in trimmed:lower():gmatch("%S+") do
+			tokens[#tokens + 1] = tok
+		end
+	end
+	if not exactID and #tokens == 0 then
+		return { query = trimmed, totalMatched = 0, totalDB = totalDB, candidates = {} }
+	end
+
+	local matches = {}
+
+	for iid, it in pairs(items) do
+		local qids = qByItem[iid]
+		local dr = dungDrops[iid]
+		local rr = raidDrops[iid]
+		local sp = specialSources[iid]
+
+		-- Determine primary acquisition kind
+		local kind, isRaidQ = "other", false
+		local qid, qDone, qOtherFaction = nil, false, false
+		if qids then
+			qid, qDone, qOtherFaction = pickQuestForItem(qids, faction, isCompletedFn)
+			if qid then
+				kind = "quest"
+				isRaidQ = (quests[qid] and quests[qid].raid == true) or false
+			end
+		elseif dr then
+			kind = "dungeon"
+		elseif rr then
+			kind = "raid"
+		elseif sp then
+			kind = sp.kind or "rep"
+		elseif it.boe then
+			kind = "ah"
+		end
+
+		-- Apply source filter pill
+		local passSource = (sourceFilter == "all")
+			or (sourceFilter == "quest" and kind == "quest")
+			or (sourceFilter == "dungeon" and kind == "dungeon")
+			or (sourceFilter == "ah" and (kind == "ah" or it.boe == true))
+			or (sourceFilter == "raid" and (kind == "raid" or kind == "rep" or kind == "pvp" or isRaidQ))
+
+		if passSource then
+			local itemName = (C and C.GetItemName(iid, it.name)) or it.name or ""
+			local lowName = itemName:lower()
+			local matchScore = 0
+
+			if exactID then
+				if iid == exactID then
+					matchScore = 3000
+				elseif tostring(iid):find(tostring(exactID), 1, true) then
+					matchScore = 900
+				end
+			else
+				-- Fast check against name first, only build extended haystack if needed!
+				local allInName = true
+				for i = 1, #tokens do
+					if not lowName:find(tokens[i], 1, true) then
+						allInName = false
+						break
+					end
+				end
+
+				if allInName then
+					if lowName == trimmed:lower() then
+						matchScore = 2000
+					elseif lowName:sub(1, #tokens[1]) == tokens[1] then
+						matchScore = 1200
+					else
+						matchScore = 800
+					end
+				else
+					-- Extended haystack: slot name, armor/weapon type, quest/dungeon/raid/boss/zone/faction, stats
+					local slotID0 = INV_TO_PRIMARY_SLOT[it.inv]
+					local sName = (slotID0 and slotNames[slotID0]) or ""
+					local subName = (it.cls == 4 and ARMOR_SUB_NAMES[it.sub]) or (it.cls == 2 and WEAPON_SUB_NAMES[it.sub]) or ""
+					local qRec = qid and quests[qid]
+					local srcHay = ""
+					if qRec then
+						local qMap = (qRec.mapID and qRec.mapID > 0 and C and C.GetMapName(qRec.mapID)) or ""
+						srcHay = (qRec.name or "") .. " " .. qMap .. " 任务 " .. (isRaidQ and "团本任务" or "单人任务")
+					elseif dr then
+						local ent = dungEnts[dr.key]
+						local ez = (ent and ent.mapID and C and C.GetMapName(ent.mapID)) or ""
+						srcHay = (dr.dungeon or "") .. " " .. (dr.boss or "") .. " " .. ez .. " 5人本 副本"
+					elseif rr then
+						local ent = raidEnts[rr.key]
+						local ez = (ent and ent.mapID and C and C.GetMapName(ent.mapID)) or ""
+						srcHay = (rr.raid or "") .. " " .. (rr.boss or "") .. " " .. ez .. " 团本"
+					elseif sp then
+						srcHay = (sp.label or "") .. " " .. (sp.faction or "") .. " " .. (sp.kind == "pvp" and "pvp 军衔 荣誉" or "声望 军需官")
+					elseif it.boe then
+						srcHay = "ah 装绑 拍卖行"
+					else
+						srcHay = "世界 制造 其他"
+					end
+					if it.boe then srcHay = srcHay .. " ah 装绑" end
+					local statsTxt = (ns.AHUpgradeScanner and ns.AHUpgradeScanner.FormatStatsBrief(it.s)) or ""
+					local hay = (lowName .. " " .. sName .. " " .. subName .. " " .. srcHay .. " " .. statsTxt):lower()
+
+					local okAll = true
+					for i = 1, #tokens do
+						if not hay:find(tokens[i], 1, true) then
+							okAll = false
+							break
+						end
+					end
+					if okAll then
+						matchScore = 300
+						if lowName:find(tokens[1], 1, true) then matchScore = matchScore + 250 end
+					end
+				end
+			end
+
+			if matchScore > 0 then
+				-- Evaluate equippability & score against player's current gear
+				local cmpSlotID = pickCompareSlotID(it.inv, snap)
+				local reqLv = (it.req and it.req > 0) and it.req or 1
+				local evalLv = max(level, reqLv)
+				local canEquip = (snap.spec ~= nil)
+					and ns.StatScorer.CanEquipItem(it, classFile, classBit, evalLv, snap.spec) or false
+				local otherFaction = false
+				if kind == "quest" and qOtherFaction then otherFaction = true end
+				if sp and not matchesSide(sp.side, faction) then otherFaction = true end
+
+				local alreadyEquipped = (snap.equippedIDs and snap.equippedIDs[iid]) and true or false
+				local ev = nil
+				if canEquip and cmpSlotID and not alreadyEquipped then
+					ev = evaluateForSlot(cmpSlotID, iid, it, snap)
+				end
+
+				local passUsable = (not onlyUsable) or (canEquip and not otherFaction)
+				local passUp = (not onlyUpgrades) or (ev ~= nil and (ev.isEmptySlot or (ev.gainPct or 0) > 0))
+
+				if passUsable and passUp then
+					matches[#matches + 1] = {
+						iid = iid,
+						it = it,
+						itemName = itemName,
+						kind = (sourceFilter == "ah" and it.boe) and "ah" or kind,
+						isRaidQ = isRaidQ,
+						qid = qid,
+						qDone = qDone,
+						dr = dr,
+						rr = rr,
+						sp = sp,
+						cmpSlotID = cmpSlotID,
+						canEquip = canEquip,
+						otherFaction = otherFaction,
+						alreadyEquipped = alreadyEquipped,
+						ev = ev,
+						matchScore = matchScore,
+					}
+				end
+			end
+		end
+	end
+
+	-- Rank: exact/name match > usable by current class > same faction > higher ilvl/gain
+	table.sort(matches, function(a, b)
+		if a.matchScore ~= b.matchScore then return a.matchScore > b.matchScore end
+		local au = (a.canEquip and not a.otherFaction) and 1 or 0
+		local bu = (b.canEquip and not b.otherFaction) and 1 or 0
+		if au ~= bu then return au > bu end
+		local ag = (a.ev and a.ev.gainPct) or -999
+		local bg = (b.ev and b.ev.gainPct) or -999
+		if a.canEquip and b.canEquip and ((ag > 0) ~= (bg > 0)) then return ag > bg end
+		if (a.it.ilvl or 0) ~= (b.it.ilvl or 0) then return (a.it.ilvl or 0) > (b.it.ilvl or 0) end
+		if (a.it.q or 0) ~= (b.it.q or 0) then return (a.it.q or 0) > (b.it.q or 0) end
+		return a.iid < b.iid
+	end)
+
+	-- Materialize top N entries with full route/nav/price metadata (fast: at most `limit` items!)
+	local candidates = {}
+	local nOut = min(limit, #matches)
+	for i = 1, nOut do
+		local m = matches[i]
+		local iid, it, ev = m.iid, m.it, m.ev
+		local slotID = m.cmpSlotID or INV_TO_PRIMARY_SLOT[it.inv] or 16
+		local sName = slotNames[slotID] or "装备"
+		local subLabel = (it.cls == 4 and ARMOR_SUB_NAMES[it.sub]) or (it.cls == 2 and WEAPON_SUB_NAMES[it.sub]) or ""
+		local statsBrief = (ns.AHUpgradeScanner and ns.AHUpgradeScanner.FormatStatsBrief(it.s)) or ""
+		local bisTag = (ns.BisTags and ns.BisTags.GetTag and snap.spec)
+			and ns.BisTags.GetTag(iid, classFile, snap.spec.key, level) or nil
+		local ms = milestones[iid]
+		local reqLv = (it.req and it.req > 0) and it.req or 1
+
+		local entry = {
+			kind = m.kind,
+			raid = (m.kind == "raid" or m.kind == "rep" or m.kind == "pvp" or m.isRaidQ),
+			itemID = iid,
+			itemName = m.itemName,
+			quality = it.q or 2,
+			ilvl = it.ilvl or 0,
+			reqLv = reqLv,
+			upcoming = reqLv > level,
+			slotID = slotID,
+			slotName = sName,
+			subLabel = subLabel,
+			canEquip = m.canEquip,
+			otherFaction = m.otherFaction,
+			alreadyEquipped = m.alreadyEquipped,
+			completed = m.qDone,
+			curItem = ev and ev.curItem or (snap.slots and snap.slots[slotID]),
+			curScore = ev and ev.curScore or 0,
+			newScore = ev and ev.newScore or 0,
+			delta = ev and ev.delta or 0,
+			gainPct = ev and ev.gainPct or 0,
+			isEmptySlot = ev and ev.isEmptySlot or false,
+			replacesBothHands = ev and ev.replacesBothHands or false,
+			statsBrief = statsBrief,
+			bisTag = bisTag,
+			milestone = ms,
+		}
+
+		if m.kind == "quest" and m.qid and quests[m.qid] then
+			local q = quests[m.qid]
+			local qFaction = m.otherFaction and (faction == "Alliance" and "Horde" or "Alliance") or faction
+			local nav = ns.QuestUpgradeEngine.ResolveChainStart(m.qid, qFaction, playerMapID, isCompletedFn)
+			local zName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
+			local isSolo = (not m.isRaidQ) and ((ms and ms.solo ~= nil) and ms.solo or (not q.dungeon))
+			entry.questID = m.qid
+			entry.questName = q.name
+			entry.reqLv = q.req or reqLv
+			entry.upcoming = entry.reqLv > level
+			entry.solo = isSolo
+			entry.zoneName = zName
+			entry.nav = nav
+			entry.sourceTag = m.isRaidQ and "团本任务" or (isSolo and "单人任务" or "副本任务")
+			if m.qDone then entry.sourceTag = entry.sourceTag .. "(已完成)" end
+			if m.otherFaction then entry.sourceTag = "敌对任务" end
+			entry.routeSummary = m.isRaidQ
+				and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "团本内")
+				or string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点")
+			entry.routeNote = ms and ms.note or string.format("需要 %d 级 · %s · 编号 #%d", entry.reqLv, entry.sourceTag, iid)
+			entry.actionLabel = m.isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")")
+			entry.navTarget = (not m.otherFaction and nav.mapID and nav.mapID > 0) and {
+				mapID = nav.mapID, x = nav.x, y = nav.y,
+				title = (nav.stepQuestID ~= m.qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
+				subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", m.itemName),
+				kind = "quest", questID = nav.stepQuestID, itemID = iid,
+			} or nil
+		elseif m.kind == "dungeon" and m.dr then
+			local dr = m.dr
+			local ent = dungEnts[dr.key]
+			local entZone = ent and ent.mapID and C.GetMapName(ent.mapID) or dr.dungeon
+			entry.sourceTag = "5人本掉落"
+			entry.dungeonName = dr.dungeon
+			entry.bossName = dr.boss
+			entry.zoneName = entZone
+			entry.routeSummary = string.format("%s（%d-%d级）· %s", dr.dungeon, dr.minLv, dr.maxLv, dr.boss)
+			entry.routeNote = string.format("5人地下城掉落 · 入口位于 %s · 编号 #%d", entZone, iid)
+			entry.actionLabel = "带我去副本入口 (" .. entZone .. ")"
+			entry.navTarget = (ent and ent.mapID and ent.mapID > 0) and {
+				mapID = ent.mapID, x = ent.x, y = ent.y,
+				title = "副本入口：" .. dr.dungeon,
+				subtitle = string.format("%s · %s 掉落【%s】", entZone, dr.boss, m.itemName),
+				kind = "dungeon", itemID = iid,
+			} or nil
+		elseif m.kind == "raid" and m.rr then
+			local rr = m.rr
+			local ent = raidEnts[rr.key]
+			local entZone = ent and ent.mapID and C.GetMapName(ent.mapID) or rr.raid
+			entry.sourceTag = string.format("%d人团本", rr.size or 40)
+			entry.raidName = rr.raid
+			entry.bossName = rr.boss
+			entry.zoneName = entZone
+			entry.routeSummary = string.format("%d人团本 · %s (%s)", rr.size or 40, rr.raid or "", rr.boss or "首领")
+			entry.routeNote = string.format("团队副本掉落 · 入口位于 %s · 编号 #%d", entZone, iid)
+			entry.actionLabel = "带我去团本入口 (" .. entZone .. ")"
+			entry.navTarget = (ent and ent.mapID and ent.mapID > 0) and {
+				mapID = ent.mapID, x = ent.x, y = ent.y,
+				title = "团本入口：" .. (rr.raid or ""),
+				subtitle = string.format("%s · %s 掉落【%s】", entZone, rr.boss or "首领", m.itemName),
+				kind = "dungeon", itemID = iid,
+			} or nil
+		elseif (m.kind == "rep" or m.kind == "pvp" or m.kind == "craft") and m.sp then
+			local sp = m.sp
+			local isPvp = (sp.kind == "pvp")
+			local isCraft = (sp.kind == "craft")
+			entry.sourceTag = isPvp and "PvP军衔" or (isCraft and "专业制造" or "声望军需")
+			entry.specialLabel = sp.label or (isPvp and "PvP军衔" or (isCraft and "专业拾绑制造" or "声望奖励"))
+			entry.routeSummary = isPvp
+				and string.format("%s荣誉军衔装备 · %s", m.otherFaction and "敌对阵营" or "本阵营", entry.specialLabel)
+				or (isCraft and "专业专属制造装备（拾取绑定，需对应专业自制）"
+					or string.format("阵营声望军需官兑换 · %s", entry.specialLabel))
+			entry.routeNote = isPvp
+				and string.format("战场/荣誉军衔兑换（拾取绑定）· 编号 #%d", iid)
+				or (isCraft and string.format("专业打造专属拾绑装备 · 需 %d 级 · 编号 #%d", reqLv, iid)
+					or string.format("提升【%s】声望至%s后于军需官处购买 · 编号 #%d", sp.faction or "对应阵营", sp.standing or "要求等级", iid))
+			entry.actionLabel = isPvp and "查看军衔来源" or (isCraft and "查看专业制造说明" or "查看声望来源")
+		elseif m.kind == "ah" then
+			local priceCopper, priceSrc = priceFn(iid)
+			local isOut = (not (priceCopper and priceCopper > 0)) and ((priceSrc == "unlisted") or (outOfStockFn(iid) == true))
+			local overBudget = (priceCopper and money > 0 and priceCopper > maxBudget) and true or false
+			local grade = "?"
+			if priceCopper and priceCopper > 0 and ev and (ev.gainPct or 0) > 0 then
+				local vs = ev.gainPct / log10(priceCopper / 10000 + 2)
+				grade = (vs >= 36 and "S") or (vs >= 20 and "A") or "B"
+			end
+			local priceStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper)
+				or (isOut and "当前无货" or "待扫价")
+			entry.sourceTag = "AH 装绑"
+			entry.price = priceCopper
+			entry.priceSource = priceSrc
+			entry.outOfStock = isOut
+			entry.grade = grade
+			entry.overBudget = overBudget
+			entry.questConflict = coveredSlots[slotID]
+			entry.routeSummary = isOut
+				and "拍卖行装绑 · 当前拍卖行无货（已扫价）"
+				or string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or "")
+			entry.routeNote = string.format("可交易装备（装绑/专业制造）· 需 %d 级 · 编号 #%d", reqLv, iid)
+			entry.actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and "在拍卖行中搜索" or "带我去最近拍卖师"
+		else
+			entry.sourceTag = "其他来源"
+			entry.routeSummary = string.format("装备类型：%s %s · 装等 %d（需 %d 级）", sName, subLabel, it.ilvl or 0, reqLv)
+			entry.routeNote = string.format("世界掉落 / 专业拾绑 / 特殊商人或隐藏来源 · 物品编号 #%d", iid)
+			entry.actionLabel = "打印物品详情"
+		end
+
+		candidates[i] = entry
+	end
+
+	return {
+		query = trimmed,
+		totalMatched = #matches,
+		totalDB = totalDB,
+		candidates = candidates,
+	}
 end

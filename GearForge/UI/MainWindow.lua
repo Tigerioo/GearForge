@@ -34,6 +34,10 @@ local viewOverview = false     -- false = Per-Slot Candidate Browser, true = Cro
 local sourceFilter = "all"     -- "all" | "quest" | "ah" | "dungeon" | "raid"
 local includeUpcoming = true   -- Show Lv+1..Lv+5 upcoming preview gear
 local includeEndgame = true    -- Show Lv.60 Raids, Reputation & Own-Faction PvP Rank gear
+local searchQuery = ""         -- Non-empty = Global All-Item Search across entire gear DB
+local searchOnlyUsable = false -- false = 全职业 (all 7,600+ items), true = 仅本职业
+local searchOnlyUpgrades = false -- false = 全部匹配, true = 仅看有提升
+local searchDebounceVer = 0
 local expandedItemID = nil     -- Accordion: itemID whose Acquisition Route drawer is currently expanded
 local expandedDungeonKey = nil -- Accordion: dungeon key expanded in 下副本 view
 local expandedZoneKey = nil    -- Accordion: quest zone key expanded in 做任务(按地区) view
@@ -807,17 +811,109 @@ local function createWindow()
 	end
 	win._paperdoll = pd
 
-	-- 3. Right Column: Slot Inspector / Tab Detail Workspace (width 402)
+	-- 3. Right Column: Global Gear Search Bar + Slot Inspector / Tab Detail Workspace (width 402)
 	local rightPane = CreateFrame("Frame", nil, win)
 	rightPane:SetPoint("TOPLEFT", statusCard, "TOPRIGHT", 10, 0)
 	rightPane:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -10, 32)
 	win._rightPane = rightPane
 
+	-- Global All-Item Search Bar (always accessible at top of rightPane; searches all 7,600+ gear items!)
+	local searchBar = CreateFrame("Frame", "GearForgeSearchBar", rightPane)
+	searchBar:SetHeight(26)
+	searchBar:SetPoint("TOPLEFT", rightPane, "TOPLEFT", 0, 0)
+	searchBar:SetPoint("TOPRIGHT", rightPane, "TOPRIGHT", 0, 0)
+	win._searchBar = searchBar
+
+	local searchWrap = CreateFrame("Frame", nil, searchBar)
+	searchWrap:SetPoint("TOPLEFT", searchBar, "TOPLEFT", 0, 0)
+	searchWrap:SetPoint("BOTTOMRIGHT", searchBar, "BOTTOMRIGHT", -84, 0)
+	T.StylePanel(searchWrap, T.Colors.bgInset, T.Colors.border)
+	win._searchWrap = searchWrap
+
+	local searchIcon = T.CreateGlyph(searchWrap, "search", 12, T.Colors.amber)
+	searchIcon:SetPoint("LEFT", searchWrap, "LEFT", 8, 0)
+
+	local searchHint = T.CreateFontString(searchWrap, 10, T.Colors.textDim, "LEFT")
+	searchHint:SetPoint("LEFT", searchWrap, "LEFT", 24, 0)
+	searchHint:SetPoint("RIGHT", searchWrap, "RIGHT", -40, 0)
+	searchHint:SetWordWrap(false)
+	searchHint:SetText("搜全库装备：名称 / 副本 / 任务 / 编号...")
+	win._searchHint = searchHint
+
+	local clearSearchBtn = T.CreateGhostButton(searchWrap, 36, 18, "清空", T.Colors.textSub, false)
+	clearSearchBtn:SetPoint("RIGHT", searchWrap, "RIGHT", -3, 0)
+	clearSearchBtn:Hide()
+	win._clearSearchBtn = clearSearchBtn
+
+	local searchBox = CreateFrame("EditBox", "GearForgeSearchBox", searchWrap)
+	searchBox:SetPoint("TOPLEFT", searchWrap, "TOPLEFT", 24, -2)
+	searchBox:SetPoint("BOTTOMRIGHT", searchWrap, "BOTTOMRIGHT", -42, 2)
+	if searchBox.SetAutoFocus then searchBox:SetAutoFocus(false) end
+	if searchBox.SetMaxLetters then searchBox:SetMaxLetters(48) end
+	if searchBox.SetFont and STANDARD_TEXT_FONT then searchBox:SetFont(STANDARD_TEXT_FONT, 11, "") end
+	if searchBox.SetTextColor then searchBox:SetTextColor(T.Unpack(T.Colors.text)) end
+	if searchBox.SetJustifyH then searchBox:SetJustifyH("LEFT") end
+	searchBox:SetScript("OnEditFocusGained", function()
+		T.SetBorderColor(searchWrap, T.Colors.amberBright)
+	end)
+	searchBox:SetScript("OnEditFocusLost", function()
+		T.SetBorderColor(searchWrap, searchQuery ~= "" and T.Colors.borderAccent or T.Colors.border)
+	end)
+	searchBox:SetScript("OnEscapePressed", function(self)
+		if self.ClearFocus then self:ClearFocus() end
+	end)
+	searchBox:SetScript("OnEnterPressed", function(self)
+		if self.ClearFocus then self:ClearFocus() end
+		MainWindow.Refresh()
+	end)
+	searchBox:SetScript("OnTextChanged", function(self, userInput)
+		local txt = ((self.GetText and self:GetText()) or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		local changed = (txt ~= searchQuery)
+		searchQuery = txt
+		if txt == "" then
+			searchHint:Show()
+			clearSearchBtn:Hide()
+			T.SetBorderColor(searchWrap, (self.HasFocus and self:HasFocus()) and T.Colors.amberBright or T.Colors.border)
+		else
+			searchHint:Hide()
+			clearSearchBtn:Show()
+			T.SetBorderColor(searchWrap, T.Colors.amberBright)
+			ns.GetDB().ui.activeTab = "gear"
+			viewOverview = false
+		end
+		if not changed then return end
+		expandedItemID = nil
+		if userInput then
+			searchDebounceVer = searchDebounceVer + 1
+			local ver = searchDebounceVer
+			ns.After(0.10, function()
+				if ver == searchDebounceVer then
+					MainWindow.Refresh()
+				end
+			end)
+		else
+			MainWindow.Refresh()
+		end
+	end)
+	clearSearchBtn:SetScript("OnClick", function()
+		MainWindow.ClearSearch()
+	end)
+	win._searchBox = searchBox
+
+	local scopeBtn = T.CreateGhostButton(searchBar, 78, 26, "全职业", T.Colors.jade, true)
+	scopeBtn:SetPoint("RIGHT", searchBar, "RIGHT", 0, 0)
+	scopeBtn:SetScript("OnClick", function()
+		searchOnlyUsable = not searchOnlyUsable
+		MainWindow.Refresh()
+	end)
+	win._searchScopeBtn = scopeBtn
+
 	-- Right Pane Top Header
 	local rHead = CreateFrame("Frame", nil, rightPane)
 	rHead:SetHeight(24)
-	rHead:SetPoint("TOPLEFT", rightPane, "TOPLEFT", 0, 0)
-	rHead:SetPoint("TOPRIGHT", rightPane, "TOPRIGHT", 0, 0)
+	rHead:SetPoint("TOPLEFT", searchBar, "BOTTOMLEFT", 0, -6)
+	rHead:SetPoint("TOPRIGHT", searchBar, "BOTTOMRIGHT", 0, -6)
+	win._rHead = rHead
 
 	local rTitle = T.CreateFontString(rHead, 12, T.Colors.amberBright, "LEFT")
 	rTitle:SetPoint("LEFT", rHead, "LEFT", 2, 0)
@@ -974,6 +1070,19 @@ local function setRightHeaderChrome(mode)
 	if foodHeaderCard then foodHeaderCard:Hide() end
 	if mode == true or mode == "slot" then
 		win._baseCard:Show()
+		win._filterBar:ClearAllPoints()
+		win._filterBar:SetPoint("TOPLEFT", win._baseCard, "BOTTOMLEFT", 0, -6)
+		win._filterBar:SetPoint("TOPRIGHT", win._baseCard, "BOTTOMRIGHT", 0, -6)
+		win._filterBar:Show()
+		if win._routeBar then win._routeBar:Hide() end
+		win._scroll:ClearAllPoints()
+		win._scroll:SetPoint("TOPLEFT", win._filterBar, "BOTTOMLEFT", 0, -6)
+		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
+	elseif mode == "search" then
+		win._baseCard:Hide()
+		win._filterBar:ClearAllPoints()
+		win._filterBar:SetPoint("TOPLEFT", win._rHead, "BOTTOMLEFT", 0, -6)
+		win._filterBar:SetPoint("TOPRIGHT", win._rHead, "BOTTOMRIGHT", 0, -6)
 		win._filterBar:Show()
 		if win._routeBar then win._routeBar:Hide() end
 		win._scroll:ClearAllPoints()
@@ -1121,6 +1230,7 @@ local function renderSlotBrowser(report, child)
 			or (c.kind == "dungeon" and T.Colors.jade)
 			or (c.kind == "raid" and T.Colors.epic)
 			or (c.kind == "rep" and T.Colors.rare)
+			or (c.kind == "craft" and T.Colors.jade)
 			or (c.kind == "pvp" and T.Colors.orange)
 			or (c.outOfStock and T.Colors.red)
 			or T.Colors.amber
@@ -1155,7 +1265,7 @@ local function renderSlotBrowser(report, child)
 			srcDetail = string.format("5人本 · %s (%s)", c.dungeonName or "", c.bossName or "")
 		elseif c.kind == "raid" then
 			srcDetail = string.format("%s · %s (%s)", c.sourceTag or "团本", c.raidName or "", c.bossName or "")
-		elseif c.kind == "rep" or c.kind == "pvp" then
+		elseif c.kind == "rep" or c.kind == "pvp" or c.kind == "craft" then
 			srcDetail = string.format("%s · %s", c.sourceTag or "", c.specialLabel or "")
 		else
 			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price)
@@ -1221,6 +1331,215 @@ local function renderSlotBrowser(report, child)
 							qty = 1,
 							kind = "ah",
 							slotName = cat.slotName,
+							note = string.format("装绑 +%d%%", c.gainPct or 0),
+						})
+						MainWindow.Refresh()
+					end
+				end)
+			else
+				dr._extraBtn:SetLabel("重置试穿")
+				dr._extraBtn:SetScript("OnClick", function()
+					if ns.PaperdollPanel then ns.PaperdollPanel.ResetModel() end
+				end)
+			end
+			dr:Show()
+			y = y + 154
+		else
+			card:SetHeight(60)
+			card._drawer:Hide()
+			y = y + 65
+		end
+		card:Show()
+	end
+
+	hideUnusedCands(usedC)
+	return y + 8
+end
+
+local function renderSearchBrowser(report, child)
+	local T = ns.Theme
+	if heroCard then heroCard:Hide() end
+	if cartBar then cartBar:Hide() end
+	hideUnusedRows(0)
+	hideUnusedDungeons(0)
+	hideUnusedCart(0)
+	setRightHeaderChrome("search")
+
+	local res = ns.SlotCatalog.SearchAllItems(searchQuery, report, {
+		sourceFilter = sourceFilter,
+		onlyUsable = searchOnlyUsable,
+		onlyUpgrades = searchOnlyUpgrades,
+	})
+
+	if res.totalMatched > #(res.candidates) then
+		win._rTitle:SetText(string.format("全库搜「%s」（共 %d 件 · 前 %d）", res.query, res.totalMatched, #(res.candidates)))
+	else
+		win._rTitle:SetText(string.format("全库搜「%s」（匹配 %d 件 / 全库 %d）", res.query, res.totalMatched, res.totalDB or 0))
+	end
+	win._modeBtn:SetLabel("返回孔位")
+	win._modeBtn:SetScript("OnClick", function()
+		MainWindow.ClearSearch()
+	end)
+	win._modeBtn:Show()
+
+	for k, fb in pairs(filterButtons) do fb:SetActive(k == sourceFilter) end
+	win._upBtn:SetLabel("仅看有提升")
+	win._upBtn:SetActive(searchOnlyUpgrades)
+	win._upBtn:SetScript("OnClick", function()
+		searchOnlyUpgrades = not searchOnlyUpgrades
+		MainWindow.Refresh()
+	end)
+
+	if #(res.candidates) == 0 then
+		hideUnusedCands(0)
+		local row = acquireRow(1, child)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+		T.AddLeftAccentBar(row, T.Colors.amber)
+		row._glyph:SetKind("dot")
+		row._glyph:SetColor(T.Colors.amber)
+		row._glyph:Show()
+		row._title:ClearAllPoints()
+		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
+		row._title:SetText("未找到匹配「" .. (res.query or "") .. "」的装备")
+		row._sub:SetText("可尝试短词（如「坏帽子」「血藤」「黑石」「260212」），或点亮「全部 / 全职业」放宽筛选。")
+		row._rightTop:SetText("0 匹配")
+		row._rightTop:SetTextColor(T.Unpack(T.Colors.textDim))
+		row._rightSub:SetText("")
+		row._onClick = nil
+		row:Show()
+		return 68
+	end
+
+	local y = 0
+	local usedC = 0
+	for _, c in ipairs(res.candidates) do
+		usedC = usedC + 1
+		local card = acquireCandCard(usedC, child)
+		card:ClearAllPoints()
+		card:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
+
+		local isExp = (expandedItemID == c.itemID)
+		card._expanded = isExp
+
+		local barCol = (c.kind == "quest" and (c.raid and T.Colors.epic or T.Colors.green))
+			or (c.kind == "dungeon" and T.Colors.jade)
+			or (c.kind == "raid" and T.Colors.epic)
+			or (c.kind == "rep" and T.Colors.rare)
+			or (c.kind == "craft" and T.Colors.jade)
+			or (c.kind == "pvp" and T.Colors.orange)
+			or (c.kind == "ah" and (c.outOfStock and T.Colors.red or T.Colors.amber))
+			or T.Colors.border
+		T.AddLeftAccentBar(card, barCol)
+		card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
+
+		card._icBtn._itemID = c.itemID
+		card._icBtn._itemName = c.itemName
+		card._icBtn._tex:SetTexture(ns.Compat.GetItemIcon(c.itemID))
+
+		local bisPrefix = c.bisTag and ("|cffF2AA61[" .. c.bisTag.label .. "]|r ") or ""
+		local upTag = (c.canEquip and c.upcoming) and (" |cffF2B653[需" .. tostring(c.reqLv) .. "级]|r") or ""
+		card._title:SetText(string.format("[%s] %s%s【%s】|r 装等%d%s",
+			c.slotName or "装", bisPrefix, T.QualityHex(c.quality), c.itemName or "装备", c.ilvl or 0, upTag))
+
+		if c.alreadyEquipped then
+			card._gainTxt:SetText("已装备")
+			card._gainTxt:SetTextColor(T.Unpack(T.Colors.jade))
+		elseif c.otherFaction then
+			card._gainTxt:SetText("敌对阵营")
+			card._gainTxt:SetTextColor(T.Unpack(T.Colors.red))
+		elseif not c.canEquip then
+			card._gainTxt:SetText("不可穿")
+			card._gainTxt:SetTextColor(T.Unpack(T.Colors.textDim))
+		else
+			local gain = c.gainPct or 0
+			if gain > 0 then
+				card._gainTxt:SetText(string.format("+%d%%", gain))
+				card._gainTxt:SetTextColor(T.Unpack(c.upcoming and T.Colors.orange or T.Colors.green))
+			elseif gain == 0 then
+				card._gainTxt:SetText("同档 0%")
+				card._gainTxt:SetTextColor(T.Unpack(T.Colors.textSub))
+			else
+				card._gainTxt:SetText(string.format("%d%% 略低", gain))
+				card._gainTxt:SetTextColor(T.Unpack(T.Colors.textDim))
+			end
+		end
+
+		local srcDetail
+		if c.kind == "quest" then
+			srcDetail = string.format("%s · %s", c.milestone and "里程碑神装" or c.sourceTag, c.zoneName or "")
+		elseif c.kind == "dungeon" then
+			srcDetail = string.format("5人本 · %s (%s)", c.dungeonName or "", c.bossName or "")
+		elseif c.kind == "raid" then
+			srcDetail = string.format("%s · %s (%s)", c.sourceTag or "团本", c.raidName or "", c.bossName or "")
+		elseif c.kind == "rep" or c.kind == "pvp" or c.kind == "craft" then
+			srcDetail = string.format("%s · %s", c.sourceTag or "", c.specialLabel or "")
+		elseif c.kind == "ah" then
+			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price)
+				or (c.outOfStock and "|cffE8635D当前无货|r" or "待扫价")
+			srcDetail = string.format("AH装绑 · %s%s", pStr, (c.grade and c.grade ~= "?") and (" · " .. c.grade) or "")
+		else
+			srcDetail = string.format("%s · %s", c.sourceTag or "其他来源", (c.subLabel and c.subLabel ~= "") and c.subLabel or (c.slotName or "装备"))
+		end
+		if c.statsBrief and c.statsBrief ~= "" then
+			srcDetail = srcDetail .. " | " .. c.statsBrief
+		end
+		card._sub:SetText(srcDetail)
+
+		card._tryBtn:SetScript("OnClick", function()
+			if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(c.itemID, c.itemName) end
+		end)
+
+		local function toggleExpand()
+			if expandedItemID == c.itemID then
+				expandedItemID = nil
+			else
+				expandedItemID = c.itemID
+				if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(c.itemID, c.itemName) end
+			end
+			MainWindow.Refresh()
+		end
+		card._routeBtn:SetLabel(isExp and "收起" or "路线")
+		card._routeBtn:SetActive(isExp)
+		card._routeBtn:SetScript("OnClick", toggleExpand)
+		card:SetScript("OnClick", toggleExpand)
+
+		if isExp then
+			card:SetHeight(148)
+			local dr = card._drawer
+			dr._line1:SetText(c.routeSummary or "")
+			if c.kind == "quest" and c.nav and c.nav.totalSteps and c.nav.totalSteps > 1 then
+				dr._line2:SetText(string.format("前置链进度：剩 %d/%d 步 · 当前【%s】",
+					c.nav.remainingSteps or 1, c.nav.totalSteps, c.nav.stepQuestName or c.questName or ""))
+			else
+				dr._line2:SetText(c.routeNote or "")
+			end
+			dr._ctaBtn:SetLabel(c.actionLabel or "查看获取详情")
+			dr._ctaBtn:SetScript("OnClick", function()
+				if c.kind == "ah" then
+					executeAction("ah", c)
+				elseif c.navTarget then
+					executeAction("nav", c)
+				else
+					ns.Print(string.format("【%s】(#%d) %s · %s", c.itemName or "", c.itemID or 0, c.routeSummary or "", c.routeNote or ""))
+				end
+			end)
+			if c.kind == "quest" then
+				dr._extraBtn:SetLabel("查看任务链")
+				dr._extraBtn:SetScript("OnClick", function() printQuestChain(c) end)
+			elseif c.kind == "ah" then
+				local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID)
+				dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
+				dr._extraBtn:SetScript("OnClick", function()
+					if ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID) then
+						MainWindow.OpenTab("cart")
+					elseif ns.ShoppingList then
+						ns.ShoppingList.Add({
+							itemID = c.itemID,
+							name = c.itemName,
+							qty = 1,
+							kind = "ah",
+							slotName = c.slotName,
 							note = string.format("装绑 +%d%%", c.gainPct or 0),
 						})
 						MainWindow.Refresh()
@@ -2389,10 +2708,68 @@ function MainWindow.SelectSlot(slotID)
 	selectedSlotID = slotID
 	expandedItemID = nil
 	viewOverview = false
+	if searchQuery ~= "" then
+		searchQuery = ""
+		if win and win._searchBox then
+			win._searchBox:SetText("")
+			if win._searchBox.ClearFocus then win._searchBox:ClearFocus() end
+		end
+		if win and win._searchHint then win._searchHint:Show() end
+		if win and win._clearSearchBtn then win._clearSearchBtn:Hide() end
+	end
 	local db = ns.GetDB()
 	if db.ui.activeTab ~= "gear" and db.ui.activeTab ~= "enchant" then
 		db.ui.activeTab = "gear"
 	end
+	MainWindow.Refresh()
+end
+
+function MainWindow.SetSearchQuery(query, focusIfEmpty)
+	createWindow()
+	local q = (query or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	searchQuery = q
+	expandedItemID = nil
+	ns.GetDB().ui.activeTab = "gear"
+	viewOverview = false
+	if win and win._searchBox then
+		win._searchBox:SetText(q)
+		if q == "" and focusIfEmpty and win._searchBox.SetFocus then
+			win._searchBox:SetFocus()
+		end
+	end
+	if win and win._searchHint then
+		if q == "" then win._searchHint:Show() else win._searchHint:Hide() end
+	end
+	if win and win._clearSearchBtn then
+		if q == "" then win._clearSearchBtn:Hide() else win._clearSearchBtn:Show() end
+	end
+	MainWindow.Show()
+end
+
+function MainWindow.ClearSearch()
+	searchQuery = ""
+	expandedItemID = nil
+	if win and win._searchBox then
+		win._searchBox:SetText("")
+		if win._searchBox.ClearFocus then win._searchBox:ClearFocus() end
+	end
+	if win and win._searchHint then win._searchHint:Show() end
+	if win and win._clearSearchBtn then win._clearSearchBtn:Hide() end
+	if win and win._searchWrap then ns.Theme.SetBorderColor(win._searchWrap, ns.Theme.Colors.border) end
+	MainWindow.Refresh()
+end
+
+function MainWindow.GetSearchQuery()
+	return searchQuery
+end
+
+function MainWindow.SetSearchOnlyUsable(flag)
+	searchOnlyUsable = (flag == true)
+	MainWindow.Refresh()
+end
+
+function MainWindow.SetSearchOnlyUpgrades(flag)
+	searchOnlyUpgrades = (flag == true)
 	MainWindow.Refresh()
 end
 
@@ -2469,9 +2846,24 @@ function MainWindow.Refresh()
 	if activeTab == "dungeon" then activeTab = "routes"; routeMode = "dungeon" end
 	for k, tb in pairs(tabButtons) do tb:SetActive(k == activeTab) end
 
+	-- Sync global search scope toggle & clear button state
+	if win._searchScopeBtn then
+		win._searchScopeBtn:SetLabel(searchOnlyUsable and "仅本职业" or "全职业")
+		win._searchScopeBtn:SetActive(searchOnlyUsable)
+	end
+	if win._searchHint and win._clearSearchBtn then
+		if searchQuery ~= "" then
+			win._searchHint:Hide()
+			win._clearSearchBtn:Show()
+		else
+			win._searchHint:Show()
+			win._clearSearchBtn:Hide()
+		end
+	end
+
 	-- Refresh Left Paperdoll Panel (highlights enchant mode when on Enchant tab)
 	if ns.PaperdollPanel then
-		ns.PaperdollPanel.Refresh(report, (not viewOverview) and selectedSlotID or nil, activeTab)
+		ns.PaperdollPanel.Refresh(report, (not viewOverview and searchQuery == "") and selectedSlotID or nil, activeTab)
 	end
 
 	-- Render Right Pane
@@ -2492,6 +2884,8 @@ function MainWindow.Refresh()
 		contentH = renderFoodTab(report, win._child)
 	elseif activeTab == "camp" then
 		contentH = renderCampTab(report, win._child)
+	elseif searchQuery ~= "" then
+		contentH = renderSearchBrowser(report, win._child)
 	elseif viewOverview then
 		contentH = renderOverviewTab(report, win._child)
 	else
@@ -2524,6 +2918,7 @@ function MainWindow.Hide()
 	if not win then return end
 	ns.GetDB().ui.shown = false
 	if specMenu then specMenu:Hide() end
+	if win._searchBox and win._searchBox.ClearFocus then win._searchBox:ClearFocus() end
 	win:Hide()
 	if ns.HintBanner and ns.HintBanner.Refresh then ns.HintBanner.Refresh() end
 end
@@ -2535,6 +2930,11 @@ function MainWindow.Toggle()
 end
 
 function MainWindow.OpenTab(tabKey)
+	if win and win._searchBox and win._searchBox.ClearFocus then win._searchBox:ClearFocus() end
+	if tabKey ~= "gear" and searchQuery ~= "" then
+		searchQuery = ""
+		if win and win._searchBox then win._searchBox:SetText("") end
+	end
 	if tabKey == "dungeon" then
 		routeMode = "dungeon"
 		ns.GetDB().ui.activeTab = "routes"

@@ -1013,11 +1013,21 @@ def main():
                 st_zh = STANDING_ZH.get(int(rinfo.get("standing") or 5), "友善")
                 fname = sanitize(rinfo.get("name") or "阵营声望")
                 spec_rec = { "kind": "rep", "side": int(rinfo.get("side") or 3), "faction": fname, "standing": st_zh, "label": f"{fname} · {st_zh}" }
+            elif iid in BOP_CRAFTED_IDS or (citem and citem.get("craft") and item["q"] >= 4 and item["clsM"] > 0 and item["uniq"]):
+                spec_rec = { "kind": "craft", "side": 3, "label": "专业拾绑制造" }
 
         # 3d. Clean AH BOE check (zero PvP/Rep/Raid/Quest/Nosource pollution!)
         is_boe = (not is_quest_rew) and (not dung_rec) and (not raid_rec) and (not spec_rec) and meaningful and is_boe_candidate(iid, item, src_map, gear_src, citem)
 
-        if not is_quest_rew and not is_boe and not dung_rec and not raid_rec and not spec_rec:
+        # 3e. Keep all remaining valid equippable gear (q>=2, active/non-retired: Legendaries, World Bosses, Vendor & BoP drops)
+        #     so Global Gear Search truly covers EVERY real piece of equipment without polluting AH/Dungeon/Raid pools!
+        is_searchable_extra = (
+            not is_quest_rew and not is_boe and not dung_rec and not raid_rec and not spec_rec
+            and item["inv"] in EQUIP_INV_TYPES and item["q"] >= 2 and meaningful
+            and iid not in (13262, 17142, 17782, 17783, 18582, 18583, 18584) # unobtainable GM/cut legendaries
+        )
+
+        if not is_quest_rew and not is_boe and not dung_rec and not raid_rec and not spec_rec and not is_searchable_extra:
             continue
 
         rec = dict(item)
@@ -1136,6 +1146,8 @@ def main():
             sp = special_sources[iid]
             if sp["kind"] == "pvp":
                 f.write(f"S[{iid}]={{kind=\"pvp\",side={sp['side']},rank={sp['rank']},label={lua_str(sp['label'])}}}\n")
+            elif sp["kind"] == "craft":
+                f.write(f"S[{iid}]={{kind=\"craft\",side={sp['side']},label={lua_str(sp['label'])}}}\n")
             else:
                 f.write(f"S[{iid}]={{kind=\"rep\",side={sp['side']},faction={lua_str(sp['faction'])},standing={lua_str(sp['standing'])},label={lua_str(sp['label'])}}}\n")
         f.write("\nns.SpecialByInv = {\n")

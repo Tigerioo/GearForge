@@ -319,6 +319,10 @@ local function handleSlash(msg)
 		if ns.MainWindow and ns.MainWindow.OpenTab then
 			ns.MainWindow.OpenTab("food")
 		end
+	elseif cmd == "find" or cmd == "search" then
+		if ns.MainWindow and ns.MainWindow.SetSearchQuery then
+			ns.MainWindow.SetSearchQuery(rest, rest == "")
+		end
 	elseif cmd == "nav" then
 		if ns.Navigator then
 			if ns.Navigator.IsNavActive() then
@@ -418,7 +422,7 @@ local function handleSlash(msg)
 		ns.debugMode = not ns.debugMode
 		ns.Print("调试日志：" .. (ns.debugMode and "开启" or "关闭"))
 	else
-		ns.Print("命令：/gf（开关战备工坊）、/gf routes（三路获取汇总：任务/买/副本）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（扫描AH装绑/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf reset（重置）")
+		ns.Print("命令：/gf（开关战备工坊）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf routes（三路获取汇总：任务/买/副本）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（扫描AH装绑/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf reset（重置）")
 	end
 end
 
