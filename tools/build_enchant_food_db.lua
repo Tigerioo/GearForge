@@ -518,67 +518,239 @@ local function parseReqLevel(str, reqSkill)
 end
 
 local FOOD_GROUP_ROLES = {
-	Stamina       = { role = "all",    stat = "耐力/精神", priority = 2 },
-	Strength      = { role = "melee",  stat = "力量/攻强", priority = 3 },
-	Agility       = { role = "agility",stat = "敏捷",      priority = 3 },
-	Caster        = { role = "caster", stat = "智力/法伤/回蓝", priority = 3 },
-	Spirit        = { role = "healer", stat = "精神/治疗", priority = 2 },
-	["Other buffs"] = { role = "all",  stat = "综合增益",  priority = 1 },
+	Stamina         = { role = "all",     stat = "耐力/精神",     priority = 2 },
+	Strength        = { role = "melee",   stat = "力量/攻强",     priority = 3 },
+	Agility         = { role = "agility", stat = "敏捷/暴击",     priority = 3 },
+	Caster          = { role = "caster",  stat = "智力/法伤/回蓝", priority = 3 },
+	Spirit          = { role = "healer",  stat = "精神/治疗",     priority = 2 },
+	["Other buffs"] = { role = "all",     stat = "综合战斗增益",  priority = 2 },
 }
 
--- Curated key battle elixirs & weapon enhancements (verified against Forever itemNames & Data_ProfRecipes)
-local CURATED_CONSUMABLES = {
-	-- Physical Elixirs
-	{ kind = "elixir", role = "melee",   itemID = 2454,  reqLv = 5,  desc = "+4 力量 (1小时)",   spellID = 2329 },
-	{ kind = "elixir", role = "melee",   itemID = 3390,  reqLv = 18, desc = "+8 力量 (1小时)",   spellID = 3176 },
-	{ kind = "elixir", role = "melee",   itemID = 6662,  reqLv = 20, desc = "+8 力量 (1小时)",   spellID = 8240 },
-	{ kind = "elixir", role = "melee",   itemID = 9206,  reqLv = 38, desc = "+25 力量 (1小时)",  spellID = 11467 },
-	{ kind = "elixir", role = "melee",   itemID = 13452, reqLv = 46, desc = "+25 敏捷+2%暴击 (1小时)", spellID = 17556 },
-	-- Agility Elixirs
-	{ kind = "elixir", role = "agility", itemID = 2457,  reqLv = 2,  desc = "+4 敏捷 (1小时)",   spellID = 2331 },
-	{ kind = "elixir", role = "agility", itemID = 3391,  reqLv = 18, desc = "+8 敏捷 (1小时)",   spellID = 3177 },
-	{ kind = "elixir", role = "agility", itemID = 8949,  reqLv = 27, desc = "+15 敏捷 (1小时)",  spellID = 11450 },
-	{ kind = "elixir", role = "agility", itemID = 9187,  reqLv = 38, desc = "+25 敏捷 (1小时)",  spellID = 11465 },
-	-- Caster / Healer Elixirs
-	{ kind = "elixir", role = "caster",  itemID = 3383,  reqLv = 10, desc = "+6 智力 (1小时)",   spellID = 3171 },
-	{ kind = "elixir", role = "caster",  itemID = 9179,  reqLv = 37, desc = "+25 智力 (1小时)",  spellID = 11464 },
-	{ kind = "elixir", role = "caster",  itemID = 13447, reqLv = 47, desc = "+18 5回蓝 (1小时)", spellID = 17553 },
-	{ kind = "elixir", role = "caster",  itemID = 13454, reqLv = 47, desc = "+35 法术强度 (1小时)", spellID = 17557 },
-	{ kind = "elixir", role = "healer",  itemID = 3825,  reqLv = 26, desc = "+15 精神 (1小时)",  spellID = 3452 },
-	-- Tank Elixirs
-	{ kind = "elixir", role = "tank",    itemID = 3389,  reqLv = 16, desc = "+150 护甲 (1小时)", spellID = 3175 },
-	{ kind = "elixir", role = "tank",    itemID = 3825,  reqLv = 25, desc = "+120 生命上限 (1小时)", spellID = 3452 },
-	{ kind = "elixir", role = "tank",    itemID = 8951,  reqLv = 32, desc = "+250 护甲 (1小时)", spellID = 11451 },
-	{ kind = "elixir", role = "tank",    itemID = 13445, reqLv = 43, desc = "+450 护甲 (1小时)", spellID = 17552 },
+-- Exclude non-buff fun/toy or instant-restore items from Well Fed buff food catalog
+local FOOD_SKIP_IDS = {
+	[6657]   = true, -- 美味变异鱼 (transform toy)
+	[251525] = true, -- 美味奇想鳍鱼 (transform toy)
+	[263507] = true, -- unnamed internal test entry
+	[7676]   = true, -- 蓟叶茶 (instant energy restore, not buff)
+	[10841]  = true, -- 金棘茶 (instant mana restore, not buff)
+}
+
+-- Known exact stat overrides for iconic Classic & Forever foods
+-- (Live tooltip scanning in-game will further refine ANY item's exact Forever 1.60.1 stats!)
+local FOOD_STAT_OVERRIDES = {
+	[13928]  = { role = "agility", stat = "+10 敏捷",         stats = { agi = 10 } },               -- 烤鱿鱼
+	[13929]  = { role = "all",     stat = "+10 耐力",         stats = { sta = 10 } },               -- 烟熏鲈鱼
+	[13931]  = { role = "caster",  stat = "+8 5回蓝",         stats = { mpr = 8 } },                -- 夜鳞鱼汤
+	[18254]  = { role = "caster",  stat = "+10 智力",         stats = { int = 10 } },               -- 洛恩塔姆薯块
+	[21072]  = { role = "caster",  stat = "+3 5回蓝",         stats = { mpr = 3 } },                -- 烤鼠尾鱼
+	[21217]  = { role = "caster",  stat = "+6 5回蓝",         stats = { mpr = 6 } },                -- 美味鼠尾鱼
+	[20452]  = { role = "melee",   stat = "+20 力量",         stats = { str = 20 } },               -- 沙漠肉丸子
+	[21023]  = { role = "all",     stat = "+25 耐力",         stats = { sta = 25 } },               -- 迪尔格的超美味奇美拉肉片
+	[12217]  = { role = "caster",  stat = "火焰吐息特效",     stats = { sp = 10, sta = 6 } },       -- 龙息红椒
+	[267341] = { role = "all",     stat = "+12 全属性",       stats = { str = 12, agi = 12, sta = 12, int = 12, spi = 12 } }, -- 甜爪果酱
+}
+
+-- Compute monotonic Forever 1.60.1 baseline stats from cooking group, reqLv & reqSkill
+-- (Overridden automatically at runtime by live C_TooltipInfo scanning when item is seen in client!)
+local function estimateFoodStats(grp, reqLv, reqSkill)
+	-- Scale tier smoothly by level & cooking skill so higher-bracket foods rank above low-level ones
+	local tier = 2
+	if reqLv >= 55 or reqSkill >= 300 then tier = 18
+	elseif reqLv >= 45 or reqSkill >= 270 then tier = 15
+	elseif reqLv >= 35 or reqSkill >= 210 then tier = 12
+	elseif reqLv >= 25 or reqSkill >= 150 then tier = 8
+	elseif reqLv >= 15 or reqSkill >= 90 then tier = 6
+	elseif reqLv >= 5 or reqSkill >= 25 then tier = 4
+	else tier = 2 end
+
+	if grp == "Strength" then
+		return { str = tier, sta = math.max(1, math.floor(tier * 0.5)) }, string.format("+%d 力量/%d 耐力", tier, math.max(1, math.floor(tier * 0.5)))
+	elseif grp == "Agility" then
+		return { agi = tier, sta = math.max(1, math.floor(tier * 0.5)) }, string.format("+%d 敏捷/%d 耐力", tier, math.max(1, math.floor(tier * 0.5)))
+	elseif grp == "Caster" then
+		local sp = math.floor(tier * 1.15)
+		local mp = math.max(1, math.floor(tier * 0.45))
+		return { sp = sp, int = math.max(1, math.floor(tier * 0.6)), mpr = mp }, string.format("+%d 法伤/+%d 智力", sp, math.max(1, math.floor(tier * 0.6)))
+	elseif grp == "Spirit" then
+		local hl = math.floor(tier * 1.4)
+		return { spi = tier, heal = hl }, string.format("+%d 精神/+%d 治疗", tier, hl)
+	elseif grp == "Stamina" then
+		return { sta = tier, spi = tier }, string.format("+%d 耐力/+%d 精神", tier, tier)
+	else
+		local s = math.max(2, math.floor(tier * 0.75))
+		return { str = s, agi = s, sta = tier, int = s, spi = s }, string.format("综合增益(Lv.%d)", reqLv)
+	end
+end
+
+-- Non-cooked AH-tradable buff foods, stackable drinks & world consumables
+local EXTRA_BUFF_FOODS = {
+	{ itemID = 13810, reqLv = 45, group = "Strength", role = "melee",   stat = "+10 力量 (太阳果)",         stats = { str = 10 } },
+	{ itemID = 13813, reqLv = 45, group = "Caster",   role = "caster",  stat = "+10 智力 (太阳果汁)",       stats = { int = 10 } },
+	{ itemID = 20709, reqLv = 1,  group = "Stamina",  role = "all",     stat = "+5 耐力 (朗姆酒·可叠加)",   stats = { sta = 5 },  stack = true },
+	{ itemID = 21114, reqLv = 1,  group = "Stamina",  role = "all",     stat = "+10 耐力 (朗姆酒·可叠加)",  stats = { sta = 10 }, stack = true },
+	{ itemID = 21151, reqLv = 1,  group = "Stamina",  role = "all",     stat = "+15 耐力 (黑标酒·可叠加)",  stats = { sta = 15 }, stack = true },
+	{ itemID = 18269, reqLv = 45, group = "Stamina",  role = "all",     stat = "+10 耐力 (戈多克绿酒·可叠)", stats = { sta = 10 }, stack = true },
+	{ itemID = 18284, reqLv = 45, group = "Spirit",   role = "healer",  stat = "+25 精神 (烈酒·可叠加)",    stats = { spi = 25 }, stack = true },
+	{ itemID = 12820, reqLv = 45, group = "Strength", role = "melee",   stat = "+35 攻击强度 (火酒·可叠加)", stats = { ap = 35 },  stack = true },
+	{ itemID = 12451, reqLv = 55, group = "Strength", role = "melee",   stat = "+30 力量 (魂能·可叠加)",    stats = { str = 30 }, stack = true },
+	{ itemID = 12460, reqLv = 55, group = "Strength", role = "melee",   stat = "+40 攻强 (魂能·可叠加)",    stats = { ap = 40 },  stack = true },
+	{ itemID = 12450, reqLv = 55, group = "Strength", role = "melee",   stat = "+3% 攻速 (魂能·可叠加)",    stats = { haste = 3 }, stack = true },
+}
+
+-- Exclude non-combat utility potions from Alchemy Elixirs/Flasks
+local ELIXIR_SKIP_IDS = {
+	[2460]   = true, -- 语言药剂
+	[5996]   = true, -- 水下呼吸饮剂
+	[18294]  = true, -- 强效水下呼吸饮剂
+	[3828]   = true, -- 侦测次级隐形饮剂
+	[9154]   = true, -- 侦测亡灵饮剂
+	[9233]   = true, -- 侦测恶魔饮剂
+	[10592]  = true, -- 猫眼饮剂
+	[9197]   = true, -- 梦境饮剂
+	[13506]  = true, -- 石化合剂 (emergency invuln, not stat buff)
+	[250326] = true, -- unnamed internal entry
+	[250327] = true, -- 掠食感知药水 (tracking utility)
+}
+
+-- Exact Classic & Forever Elixir / Flask stat metadata keyed by itemID
+local ELIXIR_META = {
+	-- Classic Physical Elixirs
+	[2454]   = { role = "melee",   desc = "+4 力量 (1小时)",          stats = { str = 4 } },
+	[6662]   = { role = "melee",   desc = "+8 力量 (1小时)",          stats = { str = 8 } },
+	[3391]   = { role = "melee",   desc = "+8 力量 (1小时)",          stats = { str = 8 } }, -- 食人魔力量药剂 (fixed!)
+	[9206]   = { role = "melee",   desc = "+25 力量 (1小时)",         stats = { str = 25 } },
+	[13453]  = { role = "melee",   desc = "+18 力量/+18 耐力 (1小时)", stats = { str = 18, sta = 18 } },
+	[13452]  = { role = "melee",   desc = "+25 敏捷/+2%暴击 (1小时)", stats = { agi = 25, crit = 2 } },
+	[2457]   = { role = "agility", desc = "+4 敏捷 (1小时)",          stats = { agi = 4 } },
+	[3390]   = { role = "agility", desc = "+8 敏捷 (1小时)",          stats = { agi = 8 } }, -- 次级敏捷药剂 (fixed!)
+	[8949]   = { role = "agility", desc = "+15 敏捷 (1小时)",         stats = { agi = 15 } },
+	[9187]   = { role = "agility", desc = "+25 敏捷 (1小时)",         stats = { agi = 25 } },
+	-- Classic Caster / Healer Elixirs
+	[3383]   = { role = "caster",  desc = "+6 智力 (1小时)",          stats = { int = 6 } },
+	[9179]   = { role = "caster",  desc = "+25 智力 (1小时)",         stats = { int = 25 } },
+	[9155]   = { role = "caster",  desc = "+20 法术强度 (1小时)",     stats = { sp = 20 } },
+	[13454]  = { role = "caster",  desc = "+35 法术强度 (1小时)",     stats = { sp = 35 } },
+	[6373]   = { role = "caster",  desc = "+10 火焰法伤 (1小时)",     stats = { spFire = 10 } },
+	[17708]  = { role = "caster",  desc = "+15 冰霜法伤 (1小时)",     stats = { spFrost = 15 } },
+	[9264]   = { role = "caster",  desc = "+40 暗影法伤 (1小时)",     stats = { spShadow = 40 } },
+	[21546]  = { role = "caster",  desc = "+40 火焰/神圣法伤 (1小时)", stats = { spFire = 40, spHoly = 40 } },
+	[20007]  = { role = "healer",  desc = "+12 5回蓝 (1小时)",        stats = { mpr = 12 } },
+	[13447]  = { role = "healer",  desc = "+18 智力/+18 精神 (1小时)", stats = { int = 18, spi = 18 } },
+	-- Classic Tank / Survivability Elixirs
+	[5997]   = { role = "tank",    desc = "+50 护甲 (1小时)",         stats = { armor = 50 } },
+	[3389]   = { role = "tank",    desc = "+150 护甲 (1小时)",        stats = { armor = 150 } },
+	[8951]   = { role = "tank",    desc = "+250 护甲 (1小时)",        stats = { armor = 250 } },
+	[13445]  = { role = "tank",    desc = "+450 护甲 (1小时)",        stats = { armor = 450 } },
+	[2458]   = { role = "all",     desc = "+27 生命上限 (1小时)",     stats = { hp = 27 } },
+	[3825]   = { role = "all",     desc = "+120 生命上限 (1小时)",    stats = { hp = 120 } }, -- 次级坚韧药剂 (fixed!)
+	[3382]   = { role = "all",     desc = "+2 5回血 (1小时)",         stats = { hpr = 2 } },
+	[3388]   = { role = "all",     desc = "+6 5回血 (1小时)",         stats = { hpr = 6 } },
+	[3826]   = { role = "all",     desc = "+12 5回血 (1小时)",        stats = { hpr = 12 } },
+	[20004]  = { role = "all",     desc = "+20 5回血 (1小时)",        stats = { hpr = 20 } },
+	[9088]   = { role = "tank",    desc = "+10 暗抗/易伤光环 (30分)", stats = { sta = 8 } },
+	-- Forever 1.60.1 Custom Elixirs
+	[247755] = { role = "melee",   desc = "+6 攻击强度 (1小时)",      stats = { ap = 6 } },          -- 初级威力药剂
+	[247754] = { role = "caster",  desc = "+6 法术强度 (1小时)",      stats = { sp = 6 } },          -- 初级奥法药剂
+	[250342] = { role = "caster",  desc = "+14 法术强度 (1小时)",     stats = { sp = 14 } },         -- 次级奥法药剂
+	[250344] = { role = "healer",  desc = "+6 精神 (1小时)",          stats = { spi = 6 } },         -- 初级精神药剂
+	[250345] = { role = "healer",  desc = "+12 精神 (1小时)",         stats = { spi = 12 } },        -- 次级精神药剂
+	[250346] = { role = "healer",  desc = "+18 精神 (1小时)",         stats = { spi = 18 } },        -- 精神药剂
+	[250347] = { role = "healer",  desc = "+25 精神 (1小时)",         stats = { spi = 25 } },        -- 强效精神药剂
+	[250339] = { role = "healer",  desc = "+4 5回蓝 (1小时)",         stats = { mpr = 4 } },         -- 初级魔血药剂
+	[250340] = { role = "healer",  desc = "+8 5回蓝 (1小时)",         stats = { mpr = 8 } },         -- 次级魔血药剂
+	[250341] = { role = "healer",  desc = "+16 5回蓝 (1小时)",        stats = { mpr = 16 } },        -- 强效魔血药剂
+	[250330] = { role = "healer",  desc = "+12 治疗效果 (1小时)",     stats = { heal = 12 } },       -- 初级牧师药剂
+	[250331] = { role = "healer",  desc = "+24 治疗效果 (1小时)",     stats = { heal = 24 } },       -- 次级牧师药剂
+	[250332] = { role = "healer",  desc = "+36 治疗效果 (1小时)",     stats = { heal = 36 } },       -- 牧师药剂
+	[250333] = { role = "healer",  desc = "+50 治疗效果 (1小时)",     stats = { heal = 50 } },       -- 强效牧师药剂
+	[250353] = { role = "caster",  desc = "+12 智力 (1小时)",         stats = { int = 12 } },        -- 次级智力药剂
+	[250354] = { role = "caster",  desc = "+18 智力 (1小时)",         stats = { int = 18 } },        -- 智力药剂
+	[250334] = { role = "all",     desc = "+200 生命上限 (1小时)",    stats = { hp = 200 } },        -- 坚韧药剂
+	[250335] = { role = "all",     desc = "+350 生命上限 (1小时)",    stats = { hp = 350 } },        -- 强效坚韧药剂
+	[250349] = { role = "melee",   desc = "+16 力量 (1小时)",         stats = { str = 16 } },        -- 力量药剂
+	[250329] = { role = "tank",    desc = "+15 防御/格挡 (1小时)",    stats = { defense = 15, sta = 10 } }, -- 密集阵药剂
+	[246948] = { role = "melee",   desc = "+35 攻击强度 (1小时)",     stats = { ap = 35 } },         -- 提纯火酒
+	[250328] = { role = "agility", desc = "+20 敏捷/+1%命中 (1小时)", stats = { agi = 20, hit = 1 } }, -- 狡诈药剂
+	[250350] = { role = "melee",   desc = "+25 力量/+1%暴击 (1小时)", stats = { str = 25, crit = 1 } }, -- 凶猛药剂
+	[250338] = { role = "caster",  desc = "+20 智力/+10 5回蓝 (1小时)", stats = { int = 20, mpr = 10 } }, -- 先知药剂(Forever)
+	[250348] = { role = "all",     desc = "+25 耐力/+25 精神 (1小时)", stats = { sta = 25, spi = 25 } }, -- 巨鲸药剂
+	[250337] = { role = "caster",  desc = "+25 智力/+25 精神 (1小时)", stats = { int = 25, spi = 25 } }, -- 夜枭药剂
+	[250343] = { role = "caster",  desc = "+40 自然法伤 (1小时)",     stats = { spNature = 40 } },   -- 自然能量药剂
+	[250336] = { role = "healer",  desc = "+45 治疗/+10 5回蓝 (1小时)", stats = { heal = 45, mpr = 10 } }, -- 邪恶恢复药剂
+	[250351] = { role = "melee",   desc = "+25 力量/+25 耐力 (1小时)", stats = { str = 25, sta = 25 } }, -- 灰熊药剂
+	-- Classic & Forever Flasks
+	[13510]  = { role = "tank",    desc = "+1200 生命上限 (2小时合剂)", stats = { hp = 1200 }, flask = true }, -- 泰坦合剂
+	[13511]  = { role = "healer",  desc = "+2000 法力上限 (2小时合剂)", stats = { mana = 2000 }, flask = true }, -- 精炼智慧合剂
+	[13512]  = { role = "caster",  desc = "+150 法术强度 (2小时合剂)",  stats = { sp = 150 }, flask = true }, -- 超级能量合剂
+	[13513]  = { role = "tank",    desc = "+25 全抗性 (2小时合剂)",     stats = { sta = 25 }, flask = true }, -- 多重抗性合剂
+	[274273] = { role = "melee",   desc = "物理命中/攻强合剂 (2小时)",  stats = { ap = 80, hit = 2 }, flask = true }, -- 自然精准合剂
+	[274274] = { role = "melee",   desc = "物理暴击/攻强合剂 (2小时)",  stats = { ap = 80, crit = 2 }, flask = true }, -- 自然侵攻合剂
+	[274275] = { role = "caster",  desc = "法术命中/法伤合剂 (2小时)",  stats = { sp = 85, spellHit = 2 }, flask = true }, -- 自然精确合剂
+	[274276] = { role = "caster",  desc = "法术急速/法伤合剂 (2小时)",  stats = { sp = 85, spellCrit = 2 }, flask = true }, -- 自然迅捷合剂
+}
+
+-- Complete Weapon Stones/Oils + Stat Scrolls (I - IV)
+local WEAPON_AND_SCROLL_CONSUMABLES = {
 	-- Sharpening Stones (Melee bladed weapons)
-	{ kind = "weapon", role = "melee",   itemID = 2862,  reqLv = 1,  desc = "武器伤害 +2 (30分钟)", spellID = 2660 },
-	{ kind = "weapon", role = "melee",   itemID = 2863,  reqLv = 10, desc = "武器伤害 +3 (30分钟)", spellID = 2665 },
-	{ kind = "weapon", role = "melee",   itemID = 2871,  reqLv = 20, desc = "武器伤害 +4 (30分钟)", spellID = 2674 },
-	{ kind = "weapon", role = "melee",   itemID = 7964,  reqLv = 35, desc = "武器伤害 +6 (30分钟)", spellID = 9902 },
-	{ kind = "weapon", role = "melee",   itemID = 12404, reqLv = 45, desc = "武器伤害 +8 (30分钟)", spellID = 16641 },
+	{ kind = "weapon", role = "melee",   itemID = 2862,  reqLv = 1,  desc = "武器伤害 +2 (30分钟)", spellID = 2660,  stats = { dmg = 2 } },
+	{ kind = "weapon", role = "melee",   itemID = 2863,  reqLv = 5,  desc = "武器伤害 +3 (30分钟)", spellID = 2665,  stats = { dmg = 3 } },
+	{ kind = "weapon", role = "melee",   itemID = 2871,  reqLv = 15, desc = "武器伤害 +4 (30分钟)", spellID = 2674,  stats = { dmg = 4 } },
+	{ kind = "weapon", role = "melee",   itemID = 7964,  reqLv = 25, desc = "武器伤害 +6 (30分钟)", spellID = 9918,  stats = { dmg = 6 } },
+	{ kind = "weapon", role = "melee",   itemID = 12404, reqLv = 35, desc = "武器伤害 +8 (30分钟)", spellID = 16641, stats = { dmg = 8 } },
+	{ kind = "weapon", role = "melee",   itemID = 18262, reqLv = 50, desc = "武器暴击 +2% (30分钟)", spellID = 22757, stats = { crit = 2 } },
 	-- Weightstones (Blunt weapons)
-	{ kind = "weapon", role = "tank",    itemID = 3239,  reqLv = 1,  desc = "钝器伤害 +2 (30分钟)", spellID = 3115 },
-	{ kind = "weapon", role = "tank",    itemID = 3240,  reqLv = 10, desc = "钝器伤害 +3 (30分钟)", spellID = 3116 },
-	{ kind = "weapon", role = "tank",    itemID = 3241,  reqLv = 20, desc = "钝器伤害 +4 (30分钟)", spellID = 3117 },
-	{ kind = "weapon", role = "tank",    itemID = 7965,  reqLv = 35, desc = "钝器伤害 +6 (30分钟)", spellID = 9905 },
-	{ kind = "weapon", role = "tank",    itemID = 12643, reqLv = 45, desc = "钝器伤害 +8 (30分钟)", spellID = 16640 },
+	{ kind = "weapon", role = "melee",   itemID = 3239,  reqLv = 1,  desc = "钝器伤害 +2 (30分钟)", spellID = 3115,  stats = { dmg = 2 } },
+	{ kind = "weapon", role = "melee",   itemID = 3240,  reqLv = 5,  desc = "钝器伤害 +3 (30分钟)", spellID = 3116,  stats = { dmg = 3 } },
+	{ kind = "weapon", role = "melee",   itemID = 3241,  reqLv = 15, desc = "钝器伤害 +4 (30分钟)", spellID = 3117,  stats = { dmg = 4 } },
+	{ kind = "weapon", role = "melee",   itemID = 7965,  reqLv = 25, desc = "钝器伤害 +6 (30分钟)", spellID = 9921,  stats = { dmg = 6 } },
+	{ kind = "weapon", role = "melee",   itemID = 12643, reqLv = 35, desc = "钝器伤害 +8 (30分钟)", spellID = 16640, stats = { dmg = 8 } },
 	-- Wizard / Mana Oils (Caster & Healer)
-	{ kind = "weapon", role = "caster",  itemID = 20744, reqLv = 5,  desc = "+8 法伤 (30分钟)",   spellID = 25124 },
-	{ kind = "weapon", role = "caster",  itemID = 20746, reqLv = 30, desc = "+16 法伤 (30分钟)",  spellID = 25126 },
-	{ kind = "weapon", role = "caster",  itemID = 20749, reqLv = 45, desc = "+36 法伤+1%法爆 (30分钟)", spellID = 25129 },
-	{ kind = "weapon", role = "healer",  itemID = 20745, reqLv = 20, desc = "+4 5回蓝 (30分钟)",  spellID = 25125 },
-	{ kind = "weapon", role = "healer",  itemID = 20747, reqLv = 40, desc = "+8 5回蓝 (30分钟)",  spellID = 25127 },
-	{ kind = "weapon", role = "healer",  itemID = 20748, reqLv = 45, desc = "+12 5回蓝+25治疗 (30分钟)", spellID = 25130 },
+	{ kind = "weapon", role = "caster",  itemID = 20744, reqLv = 5,  desc = "+8 法伤 (30分钟)",            spellID = 25124, stats = { sp = 8 } },
+	{ kind = "weapon", role = "caster",  itemID = 20746, reqLv = 30, desc = "+16 法伤 (30分钟)",           spellID = 25126, stats = { sp = 16 } },
+	{ kind = "weapon", role = "caster",  itemID = 20750, reqLv = 40, desc = "+24 法伤 (30分钟)",           spellID = 25128, stats = { sp = 24 } },
+	{ kind = "weapon", role = "caster",  itemID = 20749, reqLv = 45, desc = "+36 法伤/+1%法爆 (30分钟)",   spellID = 25129, stats = { sp = 36, spellCrit = 1 } },
+	{ kind = "weapon", role = "healer",  itemID = 20745, reqLv = 20, desc = "+4 5回蓝 (30分钟)",           spellID = 25125, stats = { mpr = 4 } },
+	{ kind = "weapon", role = "healer",  itemID = 20747, reqLv = 40, desc = "+8 5回蓝 (30分钟)",           spellID = 25127, stats = { mpr = 8 } },
+	{ kind = "weapon", role = "healer",  itemID = 20748, reqLv = 45, desc = "+12 5回蓝/+25治疗 (30分钟)", spellID = 25130, stats = { mpr = 12, heal = 25 } },
+	-- Stat Scrolls I - IV (Stack with Well Fed food & cheap on AH!)
+	{ kind = "scroll", role = "melee",   itemID = 954,   reqLv = 1,  desc = "+5 力量 (30分钟卷轴)",  stats = { str = 5 } },
+	{ kind = "scroll", role = "melee",   itemID = 2289,  reqLv = 15, desc = "+9 力量 (30分钟卷轴)",  stats = { str = 9 } },
+	{ kind = "scroll", role = "melee",   itemID = 4426,  reqLv = 30, desc = "+13 力量 (30分钟卷轴)", stats = { str = 13 } },
+	{ kind = "scroll", role = "melee",   itemID = 10310, reqLv = 45, desc = "+17 力量 (30分钟卷轴)", stats = { str = 17 } },
+	{ kind = "scroll", role = "agility", itemID = 3012,  reqLv = 1,  desc = "+5 敏捷 (30分钟卷轴)",  stats = { agi = 5 } },
+	{ kind = "scroll", role = "agility", itemID = 1477,  reqLv = 15, desc = "+9 敏捷 (30分钟卷轴)",  stats = { agi = 9 } },
+	{ kind = "scroll", role = "agility", itemID = 4425,  reqLv = 30, desc = "+13 敏捷 (30分钟卷轴)", stats = { agi = 13 } },
+	{ kind = "scroll", role = "agility", itemID = 10309, reqLv = 45, desc = "+17 敏捷 (30分钟卷轴)", stats = { agi = 17 } },
+	{ kind = "scroll", role = "all",     itemID = 1180,  reqLv = 1,  desc = "+4 耐力 (30分钟卷轴)",  stats = { sta = 4 } },
+	{ kind = "scroll", role = "all",     itemID = 1711,  reqLv = 15, desc = "+8 耐力 (30分钟卷轴)",  stats = { sta = 8 } },
+	{ kind = "scroll", role = "all",     itemID = 4422,  reqLv = 30, desc = "+12 耐力 (30分钟卷轴)", stats = { sta = 12 } },
+	{ kind = "scroll", role = "all",     itemID = 10307, reqLv = 45, desc = "+16 耐力 (30分钟卷轴)", stats = { sta = 16 } },
+	{ kind = "scroll", role = "caster",  itemID = 955,   reqLv = 1,  desc = "+4 智力 (30分钟卷轴)",  stats = { int = 4 } },
+	{ kind = "scroll", role = "caster",  itemID = 2290,  reqLv = 15, desc = "+8 智力 (30分钟卷轴)",  stats = { int = 8 } },
+	{ kind = "scroll", role = "caster",  itemID = 4419,  reqLv = 30, desc = "+12 智力 (30分钟卷轴)", stats = { int = 12 } },
+	{ kind = "scroll", role = "caster",  itemID = 10308, reqLv = 45, desc = "+16 智力 (30分钟卷轴)", stats = { int = 16 } },
+	{ kind = "scroll", role = "healer",  itemID = 1181,  reqLv = 1,  desc = "+3 精神 (30分钟卷轴)",  stats = { spi = 3 } },
+	{ kind = "scroll", role = "healer",  itemID = 1712,  reqLv = 15, desc = "+7 精神 (30分钟卷轴)",  stats = { spi = 7 } },
+	{ kind = "scroll", role = "healer",  itemID = 4424,  reqLv = 30, desc = "+11 精神 (30分钟卷轴)", stats = { spi = 11 } },
+	{ kind = "scroll", role = "healer",  itemID = 10306, reqLv = 45, desc = "+15 精神 (30分钟卷轴)", stats = { spi = 15 } },
+	{ kind = "scroll", role = "tank",    itemID = 3013,  reqLv = 1,  desc = "+60 护甲 (30分钟卷轴)",  stats = { armor = 60 } },
+	{ kind = "scroll", role = "tank",    itemID = 1478,  reqLv = 15, desc = "+120 护甲 (30分钟卷轴)", stats = { armor = 120 } },
+	{ kind = "scroll", role = "tank",    itemID = 4421,  reqLv = 30, desc = "+180 护甲 (30分钟卷轴)", stats = { armor = 180 } },
+	{ kind = "scroll", role = "tank",    itemID = 10305, reqLv = 45, desc = "+240 护甲 (30分钟卷轴)", stats = { armor = 240 } },
 }
 
 do
 	local cookData = DF.ProfRecipes.cooking
+	local alchData = DF.ProfRecipes.alchemy
 	local recipeNip = DF.ProfRecipeNIP or {}
 	local foods = {}
+	local foodSeen = {}
+	local combat = {}
+	local combatSeen = {}
 	local matNames = {}
 	local nipExcluded = 0
 
-	-- Index alchemy/blacksmithing reagents by itemID so curated consumables get exact crafting mats too
+	-- Index blacksmithing/enchanting reagents by itemID
 	local craftLookup = {}
 	for _, pk in ipairs({ "alchemy", "blacksmithing", "enchanting" }) do
 		local pd = DF.ProfRecipes[pk]
@@ -595,6 +767,7 @@ do
 		end
 	end
 
+	-- 1. All Forever 1.60.1 cooking buff foods
 	for _, r in ipairs(cookData.rows or {}) do
 		local spellID = tonumber(r[1]) or 0
 		if r.nip or recipeNip[spellID] then
@@ -603,20 +776,23 @@ do
 			local grp = r[4] or ""
 			local gmeta = FOOD_GROUP_ROLES[grp]
 			local itemID = tonumber(r[2]) or 0
-			if gmeta and itemID > 0 then
-				local name = itemNames[itemID] or ("食物 #" .. tostring(itemID))
+			local name = itemNames[itemID]
+			if gmeta and itemID > 0 and name and not FOOD_SKIP_IDS[itemID] and not foodSeen[itemID] then
+				foodSeen[itemID] = true
 				local reqSkill = tonumber(r[7]) or 1
 				local reqLv = parseReqLevel(r[5], reqSkill)
 				local yield = math.max(1, tonumber(r[3]) or 1)
+				local ov = FOOD_STAT_OVERRIDES[itemID]
+				local st, stLabel = estimateFoodStats(grp, reqLv, reqSkill)
 				foods[#foods + 1] = {
 					spellID = spellID,
 					itemID = itemID,
 					name = name,
 					yield = yield,
 					group = grp,
-					role = gmeta.role,
-					statLabel = gmeta.stat,
-					priority = gmeta.priority,
+					role = (ov and ov.role) or gmeta.role,
+					statLabel = (ov and ov.stat) or stLabel,
+					stats = (ov and ov.stats) or st,
 					reqLv = reqLv,
 					reqSkill = reqSkill,
 					forever = r[11] and true or false,
@@ -626,9 +802,95 @@ do
 		end
 	end
 
+	-- 2. Iconic non-cooked buff foods / stackable drinks / world consumables
+	for _, ex in ipairs(EXTRA_BUFF_FOODS) do
+		local nm = itemNames[ex.itemID]
+		if nm and not foodSeen[ex.itemID] then
+			foodSeen[ex.itemID] = true
+			foods[#foods + 1] = {
+				spellID = 0,
+				itemID = ex.itemID,
+				name = nm,
+				yield = 1,
+				group = ex.group,
+				role = ex.role,
+				statLabel = ex.stat,
+				stats = ex.stats,
+				reqLv = ex.reqLv,
+				reqSkill = 0,
+				stack = ex.stack and true or false,
+				mats = {},
+			}
+		end
+	end
+
 	table.sort(foods, function(a, b)
 		if a.reqLv ~= b.reqLv then return a.reqLv < b.reqLv end
 		if a.reqSkill ~= b.reqSkill then return a.reqSkill < b.reqSkill end
+		return a.itemID < b.itemID
+	end)
+
+	-- 3. Auto-import ALL combat Elixirs & Flasks from Forever 1.60.1 Alchemy!
+	for _, r in ipairs((alchData and alchData.rows) or {}) do
+		local spellID = tonumber(r[1]) or 0
+		local grp = r[4] or ""
+		if (grp == "Elixirs" or grp == "Flasks") then
+			if r.nip or recipeNip[spellID] then
+				nipExcluded = nipExcluded + 1
+			else
+				local itemID = tonumber(r[2]) or 0
+				local nm = itemNames[itemID]
+				local meta = ELIXIR_META[itemID]
+				if itemID > 0 and nm and meta and not ELIXIR_SKIP_IDS[itemID] and not combatSeen[itemID] then
+					combatSeen[itemID] = true
+					local reqSkill = tonumber(r[7]) or 1
+					local reqLv = parseReqLevel(r[5], reqSkill)
+					combat[#combat + 1] = {
+						kind = meta.flask and "flask" or "elixir",
+						role = meta.role,
+						itemID = itemID,
+						spellID = spellID,
+						name = nm,
+						reqLv = reqLv,
+						desc = meta.desc,
+						stats = meta.stats,
+						prof = "alchemy",
+						yield = math.max(1, tonumber(r[3]) or 1),
+						reqSkill = reqSkill,
+						mats = r[12] or {},
+						forever = r[11] and true or false,
+					}
+				end
+			end
+		end
+	end
+
+	-- 4. Weapon Stones/Oils & Stat Scrolls (I - IV)
+	for _, cb in ipairs(WEAPON_AND_SCROLL_CONSUMABLES) do
+		local nm = itemNames[cb.itemID]
+		if nm and not combatSeen[cb.itemID] then
+			combatSeen[cb.itemID] = true
+			local cr = craftLookup[cb.itemID]
+			combat[#combat + 1] = {
+				kind = cb.kind,
+				role = cb.role,
+				itemID = cb.itemID,
+				spellID = cb.spellID or (cr and cr.spellID) or 0,
+				name = nm,
+				reqLv = cb.reqLv,
+				desc = cb.desc,
+				stats = cb.stats,
+				prof = cr and cr.prof or nil,
+				yield = cr and cr.yield or 1,
+				reqSkill = cr and cr.reqSkill or 0,
+				mats = cr and cr.mats or {},
+			}
+		end
+	end
+
+	table.sort(combat, function(a, b)
+		if a.kind ~= b.kind then return a.kind < b.kind end
+		if a.reqLv ~= b.reqLv then return a.reqLv < b.reqLv end
 		return a.itemID < b.itemID
 	end)
 
@@ -642,29 +904,32 @@ do
 	out:write("C.Foods = {\n")
 	for _, fd in ipairs(foods) do
 		local matsStr = serializeMats(fd.mats, matNames)
-		local fev = fd.forever and ",forever=true" or ""
+		local statsStr = serializeStats(fd.stats)
+		local extra = ""
+		if fd.forever then extra = extra .. ",forever=true" end
+		if fd.stack then extra = extra .. ",stack=true" end
 		out:write(string.format(
-			"\t{spellID=%d,itemID=%d,name=%s,yield=%d,group=%s,role=%s,stat=%s,reqLv=%d,reqSkill=%d,mats=%s%s},\n",
+			"\t{spellID=%d,itemID=%d,name=%s,yield=%d,group=%s,role=%s,stat=%s,stats=%s,reqLv=%d,reqSkill=%d,mats=%s%s},\n",
 			fd.spellID, fd.itemID, luaStr(fd.name), fd.yield, luaStr(fd.group),
-			luaStr(fd.role), luaStr(fd.statLabel), fd.reqLv, fd.reqSkill, matsStr, fev
+			luaStr(fd.role), luaStr(fd.statLabel), statsStr, fd.reqLv, fd.reqSkill, matsStr, extra
 		))
 	end
 	out:write("}\n\n")
 
 	out:write("C.Combat = {\n")
-	for _, cb in ipairs(CURATED_CONSUMABLES) do
-		local nm = itemNames[cb.itemID] or ("补给 #" .. tostring(cb.itemID))
-		local cr = craftLookup[cb.itemID]
+	for _, cb in ipairs(combat) do
+		local statsStr = serializeStats(cb.stats)
 		local craftPart = ""
-		if cr then
-			local mStr = serializeMats(cr.mats, matNames)
+		if cb.prof then
+			local mStr = serializeMats(cb.mats, matNames)
 			craftPart = string.format(",prof=%s,yield=%d,reqSkill=%d,mats=%s",
-				luaStr(cr.prof), cr.yield, cr.reqSkill, mStr)
+				luaStr(cb.prof), cb.yield, cb.reqSkill, mStr)
 		end
+		local fev = cb.forever and ",forever=true" or ""
 		out:write(string.format(
-			"\t{kind=%s,role=%s,itemID=%d,spellID=%d,name=%s,reqLv=%d,desc=%s%s},\n",
+			"\t{kind=%s,role=%s,itemID=%d,spellID=%d,name=%s,reqLv=%d,desc=%s,stats=%s%s%s},\n",
 			luaStr(cb.kind), luaStr(cb.role), cb.itemID, cb.spellID,
-			luaStr(nm), cb.reqLv, luaStr(cb.desc), craftPart
+			luaStr(cb.name), cb.reqLv, luaStr(cb.desc), statsStr, craftPart, fev
 		))
 	end
 	out:write("}\n\n")
@@ -680,9 +945,9 @@ do
 
 	out:write(string.format(
 		"C.Meta = { foods = %d, combat = %d, nipExcluded = %d }\n",
-		#foods, #CURATED_CONSUMABLES, nipExcluded
+		#foods, #combat, nipExcluded
 	))
 	out:close()
 	print(string.format("[build_enchant_food_db] Wrote Consumables.lua: %d foods, %d combat supplies (excluded %d NIP)",
-		#foods, #CURATED_CONSUMABLES, nipExcluded))
+		#foods, #combat, nipExcluded))
 end

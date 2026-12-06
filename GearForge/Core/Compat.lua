@@ -542,9 +542,30 @@ function Compat.OpenProfession(profKey)
 	return false
 end
 
+local consumableNameCache = nil
+local function getConsumableStaticName(itemID)
+	if not consumableNameCache and ns.Consumables then
+		consumableNameCache = {}
+		for _, fd in ipairs(ns.Consumables.Foods or {}) do
+			if fd.itemID and fd.name then consumableNameCache[fd.itemID] = fd.name end
+		end
+		for _, cb in ipairs(ns.Consumables.Combat or {}) do
+			if cb.itemID and cb.name then consumableNameCache[cb.itemID] = cb.name end
+		end
+	end
+	if consumableNameCache and consumableNameCache[itemID] then return consumableNameCache[itemID] end
+	if ns.Consumables and ns.Consumables.MatNames and ns.Consumables.MatNames[itemID] then
+		return ns.Consumables.MatNames[itemID]
+	end
+	if ns.EnchantMatNames and ns.EnchantMatNames[itemID] then
+		return ns.EnchantMatNames[itemID]
+	end
+	return nil
+end
+
 function Compat.GetItemName(itemID, fallback)
 	if not finite(itemID) then return fallback or "?" end
-	local staticName = ns.Items and ns.Items[itemID] and ns.Items[itemID].name
+	local staticName = (ns.Items and ns.Items[itemID] and ns.Items[itemID].name) or getConsumableStaticName(itemID)
 	-- Return zhCN static name immediately; if static name is ASCII-only (newly added Forever item), ask live zhCN client first!
 	if staticName and not staticName:match("^[%w%s%p]+$") then
 		return staticName

@@ -322,6 +322,8 @@ local function finishScan(cancelled)
 		ns.Fire("SCAN_COMPLETE", priced, total)
 		ns.Fire("AUDIT_DIRTY", "ah_scan_complete")
 		if type(cb) == "function" then pcall(cb, priced, total) end
+	elseif priced and priced > 0 then
+		ns.Fire("AUDIT_DIRTY", "ah_scan_partial")
 	end
 end
 
@@ -392,6 +394,9 @@ function PriceEngine.OnScanResult(itemID, minCopper)
 	end
 	scan.inFlightItemID = nil
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
+	if minCopper and minCopper > 0 and scan.priced > 0 and (scan.priced % 5 == 0) then
+		ns.Fire("AUDIT_DIRTY", "ah_scan_tick")
+	end
 	ns.After(0.10, dispatchNext)
 end
 

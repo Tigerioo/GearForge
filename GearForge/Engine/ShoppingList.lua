@@ -2,7 +2,7 @@
 -- Account-wide Cross-Character Shopping List (GearForgeDB.shoppingList):
 --   * Main character queues AH BOE gear, missing enchant mats, or food/consumables with 1 click ("+清单")
 --   * Bank Alt / Auction Alt opens AH -> sees unified account shopping list with sequential Search & 1-Click Buy!
---   * Auto-detects items bought into bags while AH is open + supports Auctionator shopping list export.
+--   * Auto-detects items bought into bags while AH is open + supports 1-click native AH QuickBuy.
 
 local _, ns = ...
 
@@ -212,38 +212,6 @@ function ShoppingList.ScanAllPrices()
 		return false
 	end
 	return ns.PriceEngine.StartBatchScan(ids, "购物清单物价")
-end
-
-function ShoppingList.ExportToAuctionator()
-	local api = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
-	if not api then
-		ns.Print("未检测到 Auctionator 插件，请直接使用右侧「一键搜索/购买」按钮。")
-		return false
-	end
-	local items = ShoppingList.GetItems()
-	local terms = {}
-	local names = {}
-	for _, it in ipairs(items) do
-		if not it.done then
-			terms[#terms + 1] = { searchString = it.name, isExact = true, quantity = it.remaining }
-			names[#names + 1] = '"' .. it.name .. '"'
-		end
-	end
-	if #terms == 0 then
-		ns.Print("购物清单中所有物品均已买齐。")
-		return false
-	end
-	if api.MultiSearchAdvanced then
-		pcall(api.MultiSearchAdvanced, "GearForge", terms)
-		ns.Print(string.format("已向 Auctionator 发送 %d 项精确购物搜索！", #terms))
-		return true
-	end
-	if api.CreateShoppingList then
-		pcall(api.CreateShoppingList, "GearForge", "GearForge-战备购物清单", names)
-		ns.Print(string.format("已创建 Auctionator 清单（%d 项）！", #names))
-		return true
-	end
-	return false
 end
 
 ---------------------------------------------------------------------------

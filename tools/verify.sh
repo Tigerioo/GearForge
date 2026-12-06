@@ -83,10 +83,10 @@ promised_labels = [
     "开启导航", "停止导航", "带我去接任务", "查看任务链",
     "全身总览", "试穿", "5人本", "含+5级前瞻",
     "最值得去的 5 人本", "带我去副本入口", "加入购物清单", "下一步",
-    "待机轻提示", "战备工坊 · 拍卖行助手", "装绑排行",
-    "一键搜索下一待购", "一键购买", "扫描清单物价", "导出 Auctionator",
+    "待机轻提示", "战备工坊 · 拍卖行助手", "装绑排行", "食药排行",
+    "一键搜索下一待购", "一键购买", "扫描清单物价", "清空已购",
     "无限服露营 / 睡袋 / 营火体检", "自己附魔", "去买材料",
-    "自烹更省 · 打开烹饪", "去拍卖行购买",
+    "自烹更省 · 打开烹饪", "去拍卖行购买", "排序:性价比",
 ]
 miss_lbl = [b for b in promised_labels if b not in lua_all]
 if miss_lbl:
@@ -141,8 +141,9 @@ assert(ns.EnchantsMeta.nipExcluded >= 6, "Expected >=6 ProfEnchantNIP excluded")
 for _, e in pairs(ns.Enchants) do
     assert(e.name ~= "附魔项链 - 治疗能量", "NIP neck healing enchant leaked!")
 end
-print(string.format("    Data OK: %d items, %d quests, %d enchants (10 slots, %d NIP excluded), %d foods, 10 camp facilities.",
-    ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.EnchantsMeta.count, ns.EnchantsMeta.nipExcluded, ns.Consumables.Meta.foods))
+assert(ns.Consumables and ns.Consumables.Meta.foods >= 110 and ns.Consumables.Meta.combat >= 100, "Expected >=110 foods & >=100 combat consumables")
+print(string.format("    Data OK: %d items, %d quests, %d enchants (10 slots, %d NIP excluded), %d foods, %d combat supplies, 10 camp facilities.",
+    ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.EnchantsMeta.count, ns.EnchantsMeta.nipExcluded, ns.Consumables.Meta.foods, ns.Consumables.Meta.combat))
 '
 
 echo "==> 8. Running automated unit test suite..."

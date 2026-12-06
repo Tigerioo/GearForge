@@ -375,6 +375,36 @@ fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = firstSent })
 check(ns.PriceEngine.GetUnitPrice(firstSent) == 32000, "ITEM_SEARCH_RESULTS_UPDATED caches buyout price")
 ns.PriceEngine.CancelScan()
 check(not _G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar hides on scan cancel")
+check(_G.GearForgeAHCompanion._exportBtn == nil, "Auctionator export button removed cleanly from AHCompanion")
+
+-- Switch to Tab 3 (食药排行): verify full beneficial food scan, category pills & sort switching
+ns.AHCompanion.OpenFood("food")
+check(ns.AHCompanion.GetMode() == "food" and _G.GearForgeAHCompanion._foodDeck:IsShown(),
+	"AHCompanion opens Tab 3 (食药排行) cleanly")
+for _, cat in ipairs({ "elixir", "weapon", "food" }) do
+	ns.AHCompanion.SetFoodCategory(cat)
+	check(ns.AHCompanion.GetFoodCategory() == cat, "AHCompanion food category switches to " .. cat)
+end
+for _, sm in ipairs({ "power", "cheap", "value" }) do
+	ns.AHCompanion.SetFoodSort(sm)
+	check(ns.AHCompanion.GetFoodSort() == sm, "AHCompanion food sort switches to " .. sm)
+end
+local beforeFoodScan = #sim.scanSent
+slash("scan food")
+check(#sim.scanSent > beforeFoodScan and _G.GearForgeAHCompanion._progBar:IsShown(),
+	"/gf scan food triggers full beneficial food batch scan with live progress bar")
+ns.PriceEngine.CancelScan()
+
+-- Also verify MainWindow Food Tab full ranking deck & sort controls
+ns.MainWindow.OpenTab("food")
+check(_G.GearForgeFoodHeaderCard ~= nil and _G.GearForgeFoodHeaderCard:IsShown(),
+	"MainWindow food tab renders full coverage Food Header Card")
+ns.MainWindow.SetFoodCategory("elixir")
+ns.MainWindow.SetFoodSortMode("cheap")
+ns.MainWindow.SetFoodCategory("food")
+ns.MainWindow.SetFoodSortMode("value")
+ns.MainWindow.Hide()
+
 local beforeAlt = #sim.scanSent
 slash("scan alt")
 check(#sim.scanSent > beforeAlt, "/gf scan alt triggers cross-character proxy scan")

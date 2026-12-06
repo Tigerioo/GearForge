@@ -365,11 +365,50 @@ local consRep = ns.ConsumableAdvisor.Audit(snapWar39, {
 		return 500
 	end,
 })
-check(#consRep.items >= 2, "ConsumableAdvisor returns food + elixir + weapon oil/stone")
+check(#consRep.items >= 2, "ConsumableAdvisor returns top food + elixir + weapon oil/stone summary")
 check(consRep.hasFoodBuff == false and consRep.missingBuffCount >= 2, "Detects missing Well Fed & Elixir buffs")
+check(consRep.foodTotal >= 35, "Lv.39 Warrior covers ALL beneficial foods (" .. tostring(consRep.foodTotal) .. " foods, not just 1!)")
+check(consRep.elixirTotal >= 12, "Lv.39 Warrior covers ALL beneficial elixirs (" .. tostring(consRep.elixirTotal) .. " elixirs)")
+check(consRep.weaponTotal >= 15, "Lv.39 Warrior covers ALL weapon stones & stat scrolls (" .. tostring(consRep.weaponTotal) .. " items)")
 local foodItem = consRep.items[1]
 check(foodItem.id == "food" and foodItem.preferCraft == true and foodItem.saveCopper > 0,
 	"Recommends Self-Cook when cooking mats are cheaper than AH finished food")
+
+-- Cost-effectiveness ranking test: cheap Lv.25 Str food (6s) MUST beat overpriced Lv.35 Str food (1g50s)!
+local consRank = ns.ConsumableAdvisor.Audit(snapWar39, {
+	buffs = {},
+	weaponEnch = false,
+	getBagCountFn = function() return 0 end,
+	getPriceFn = function(iid)
+		if iid == 13927 then return 15000 end -- 煮熟的光滑大鱼 (Lv.35 Str) overpriced at 1g50s!
+		if iid == 8364 then return 600 end    -- 秘银冠鳟 (Lv.25 Str) bargain at 6s!
+		if iid == 13928 then return 2500 end  -- 烤鱿鱼 (Lv.35 Agi) mid price 25s
+		return nil
+	end,
+})
+check(consRank.foodPriced == 3, "Tracks exact priced food count (3)")
+check(consRank.foods[1] and consRank.foods[1].itemID == 8364 and consRank.foods[1].grade == "S",
+	"Bargain Lv.25 Str food (6s) ranks #1 S-grade above overpriced Lv.35 food (1g50s)")
+local overpricedRow
+for _, f in ipairs(consRank.foods) do if f.itemID == 13927 then overpricedRow = f end end
+check(overpricedRow and overpricedRow.rank > 1 and (overpricedRow.grade == "C" or overpricedRow.grade == "B"),
+	"Overpriced food drops in rank and gets C/B grade")
+-- Verify zero pure-caster food (e.g., 13931 夜鳞鱼汤 +8 mp5) leaks into Warrior food list!
+local leakedMp5 = false
+for _, f in ipairs(consRank.foods) do if f.itemID == 13931 then leakedMp5 = true end end
+check(not leakedMp5, "Pure Mp5 caster food (13931) is excluded for Warrior")
+-- Verify sort mode switching: "power" puts strongest food first regardless of price!
+local powerCopy = {}
+for i, f in ipairs(consRank.foods) do powerCopy[i] = f end
+ns.ConsumableAdvisor.SortEntries(powerCopy, "power")
+check(powerCopy[1].powerScore >= consRank.foods[1].powerScore, "SortEntries('power') puts highest stat-gain food #1")
+-- Verify Lv.60 Mage DOES receive caster/mp5 foods & Frost/Arcane elixirs!
+local consMage = ns.ConsumableAdvisor.Audit(snapMage60, { buffs = {}, weaponEnch = false, getBagCountFn = function() return 0 end, getPriceFn = function() return nil end })
+local mageHasMp5, mageHasFrostElix = false, false
+for _, f in ipairs(consMage.foods) do if f.itemID == 13931 then mageHasMp5 = true end end
+for _, e in ipairs(consMage.elixirs) do if e.itemID == 17708 or e.itemID == 13454 then mageHasFrostElix = true end end
+check(mageHasMp5 and mageHasFrostElix and consMage.foodTotal >= 40,
+	"Lv.60 Frost Mage covers Nightfin Soup, Frost/Arcane elixirs & >=40 beneficial foods")
 
 -- With active Well Fed buff
 local consFed = ns.ConsumableAdvisor.Audit(snapWar39, {
@@ -570,12 +609,7 @@ local dustRow
 for _, ci in ipairs(cartItems) do if ci.itemID == 11137 then dustRow = ci end end
 check(dustRow and dustRow.qty == 6 and dustRow.forChar == "陌上猛虎", "Duplicate shopping adds merge qty cleanly (4+2=6) & keep Main name")
 
--- Test Auctionator export hook
-local exportedTerms = nil
-_G.Auctionator = { API = { v1 = { MultiSearchAdvanced = function(_, terms) exportedTerms = terms end } } }
-local expOk = ns.ShoppingList.ExportToAuctionator()
-check(expOk == true and exportedTerms and #exportedTerms == 2, "ExportToAuctionator dispatches exact multi-search terms")
-_G.Auctionator = nil
+check(ns.ShoppingList.ExportToAuctionator == nil, "ExportToAuctionator removed cleanly per user preference")
 
 -- Test 1-Click Buy via C_AuctionHouse.PlaceBid (BOE) & Start/ConfirmCommoditiesPurchase (Commodity)
 local bidsPlaced, commStarted, commConfirmed = 0, 0, 0

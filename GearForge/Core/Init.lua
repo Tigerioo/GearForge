@@ -267,6 +267,9 @@ local function handleSlash(msg)
 		if ns.PriceEngine and ns.PriceEngine.IsAHOpen() then
 			if (rest == "alt" or rest == "all" or rest == "shared") and ns.AHUpgradeScanner and ns.AHUpgradeScanner.StartSharedAltScan then
 				ns.AHUpgradeScanner.StartSharedAltScan()
+			elseif (rest == "food" or rest == "elixir" or rest == "weapon" or rest == "consumables") and ns.ConsumableAdvisor and ns.ConsumableAdvisor.StartScan then
+				local cat = (rest == "consumables") and "all" or rest
+				ns.ConsumableAdvisor.StartScan(cat)
 			elseif ns.AHUpgradeScanner and ns.AHUpgradeScanner.StartScan then
 				ns.AHUpgradeScanner.StartScan()
 			end
