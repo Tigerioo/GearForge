@@ -1,7 +1,7 @@
 -- GearForge Engine/AHUpgradeScanner.lua
 -- 3-Stage Smart BOE Upgrade Funnel & Wallet Budget Guard:
---   Stage 1 (Local <5ms): Filter ns.BOEByInv by class/armor/level (L-6..L), gain >= 12%, compress to Top 15-25 candidates
---   Stage 2 (Price): Zero-wait Auctionator / TSM / 12h cache lookup, or throttled C_AuctionHouse scan when AH open
+--   Stage 1 (Local <5ms): Filter ns.BOEByInv by class/armor/level (L-9..L, matching SlotCatalog!), gain >= 12%, Top 45 candidates
+--   Stage 2 (Price): Zero-wait 12h cache / passive browse / external lookup, or throttled C_AuctionHouse scan when AH open
 --   Stage 3 (Budget & Value): Wallet budget guard (20%/40%/80%), Quest-conflict anti-waste guard, S/A/B efficiency rank
 
 local _, ns = ...
@@ -27,10 +27,11 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 	local budgetRatio = (opts and opts.budgetRatio) or (ns.GetBudgetRatio and ns.GetBudgetRatio()) or 0.40
 	local maxBudget = floor(money * budgetRatio)
 	local minGainPct = (opts and opts.minGainPct) or 12
-	local maxFunnel = (opts and opts.maxFunnel) or 22
+	local maxFunnel = (opts and opts.maxFunnel) or 50
 	local priceFn = (opts and opts.getPriceFn) or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local outOfStockFn = (opts and opts.isOutOfStockFn) or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 
-	local minReq = max(1, level - 6)
+	local minReq = max(1, level - 9)
 	local rawCandidates = {}
 
 	for _inv, idList in pairs(boeByInv) do
@@ -78,16 +79,30 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 		return a.itemID < b.itemID
 	end)
 
-	-- Compress to Top 15-25 candidates (at most 3 per slot to cover diverse slots cleanly)
-	local funnel = {}
-	local perSlot = {}
-	lastFunnelIDs = {}
+	-- Round-Robin by slot (Pass 1 = #1 best BOE of EVERY slot, Pass 2 = #2, Pass 3 = #3, Pass 4 = #4)
+	-- so high-gain empty/neck/ring slots NEVER starve Head/Chest/Shoulder/Wrist slots out of the scan queue!
+	local bySlot = {}
+	local slotOrder = {}
 	for _, c in ipairs(rawCandidates) do
-		local cnt = perSlot[c.slotID] or 0
-		if cnt < 3 and #funnel < maxFunnel then
-			perSlot[c.slotID] = cnt + 1
-			funnel[#funnel + 1] = c
-			lastFunnelIDs[#lastFunnelIDs + 1] = c.itemID
+		local bucket = bySlot[c.slotID]
+		if not bucket then
+			bucket = {}
+			bySlot[c.slotID] = bucket
+			slotOrder[#slotOrder + 1] = c.slotID
+		end
+		if #bucket < 4 then
+			bucket[#bucket + 1] = c
+		end
+	end
+	local funnel = {}
+	lastFunnelIDs = {}
+	for pass = 1, 4 do
+		for _, sid in ipairs(slotOrder) do
+			local c = bySlot[sid][pass]
+			if c and #funnel < maxFunnel then
+				funnel[#funnel + 1] = c
+				lastFunnelIDs[#lastFunnelIDs + 1] = c.itemID
+			end
 		end
 	end
 
@@ -131,6 +146,7 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 			c.grade = "?"
 			c.valueScore = 0
 			c.overBudget = false
+			c.outOfStock = (priceSrc == "unlisted") or (outOfStockFn(c.itemID) == true)
 			unpriced[#unpriced + 1] = c
 		end
 	end
@@ -190,6 +206,29 @@ function AHUpgradeScanner.StartScan()
 	return ns.PriceEngine.StartBatchScan(ids, "当前等级精选装绑")
 end
 
+-- Scan all visible AH BOE candidates for a specific equipment slot (e.g. Head / Chest)
+function AHUpgradeScanner.ScanSlotBOEs(slotID, includeUpcoming)
+	if not (ns.PriceEngine and ns.PriceEngine.StartBatchScan and ns.SlotCatalog and ns.SlotCatalog.GetSlotCandidates) then
+		return false
+	end
+	local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
+	local cat = ns.SlotCatalog.GetSlotCandidates(slotID, rep, {
+		sourceFilter = "ah",
+		includeUpcoming = (includeUpcoming ~= false),
+	})
+	local ids = {}
+	for _, c in ipairs((cat and cat.candidates) or {}) do
+		if c.kind == "ah" and c.itemID then
+			ids[#ids + 1] = c.itemID
+		end
+	end
+	if #ids == 0 then
+		ns.Print("该部位当前没有可扫描的拍卖行装绑候选项。")
+		return false
+	end
+	return ns.PriceEngine.StartBatchScan(ids, (cat.slotName or "当前部位") .. "装绑")
+end
+
 ---------------------------------------------------------------------------
 -- Cross-Character Shared Watchlist (Bank Alt Proxy Scanning)
 ---------------------------------------------------------------------------
@@ -211,7 +250,7 @@ function AHUpgradeScanner.SaveCharWatchlist(report)
 	local boeCount, matCount = 0, 0
 
 	local function push(iid, isBoe)
-		if iid and not seen[iid] and #items < 36 then
+		if iid and not seen[iid] and #items < 64 then
 			seen[iid] = true
 			items[#items + 1] = iid
 			if isBoe then boeCount = boeCount + 1 else matCount = matCount + 1 end

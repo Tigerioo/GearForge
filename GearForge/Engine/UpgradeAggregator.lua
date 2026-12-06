@@ -239,3 +239,14 @@ ns.On("AUDIT_DIRTY", function()
 		UpgradeAggregator.RunAudit()
 	end)
 end)
+
+-- Whenever a single item price or out-of-stock status updates outside a batch scan, refresh audit cleanly
+ns.On("PRICE_UPDATED", function()
+	if ns.PriceEngine and ns.PriceEngine.IsScanning and ns.PriceEngine.IsScanning() then return end
+	if dirtyPending then return end
+	dirtyPending = true
+	ns.After(0.18, function()
+		dirtyPending = false
+		UpgradeAggregator.RunAudit()
+	end)
+end)

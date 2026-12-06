@@ -464,33 +464,44 @@ function DungeonAdvisor.SummarizeAH(snapshot, ahReport)
 		end
 	end
 
-	-- 2. For remaining slots without a priced BOE, pick the #1 highest-gain unpriced BOE candidate
-	for _, u in ipairs(ahReport.unpriced or {}) do
-		local sid = u.slotID or 0
-		local ownedCnt = (C and C.GetItemCounts and u.itemID and C.GetItemCounts(u.itemID, true)) or 0
-		if ownedCnt == 0 and not bestBySlot[sid] then
-			local rec = {
-				itemID = u.itemID,
-				itemName = u.itemName,
-				quality = u.quality or 2,
-				ilvl = u.ilvl or 0,
-				reqLv = u.reqLv or 1,
-				slotID = sid,
-				slotName = u.slotName or "装备",
-				gainPct = u.gainPct or 0,
-				delta = u.delta or 0,
-				price = nil,
-				grade = "?",
-				valueScore = 0,
-				statsSummary = u.statsSummary or "",
-				questConflict = u.questConflict,
-				priced = false,
-				bisTag = ns.BisTags and ns.BisTags.GetTag and snapshot and ns.BisTags.GetTag(u.itemID, snapshot.classFile, snapshot.spec and snapshot.spec.key, snapshot.level),
-			}
-			bestBySlot[sid] = rec
-			items[#items + 1] = rec
-			unpricedCount = unpricedCount + 1
-			totalGainPct = totalGainPct + (u.gainPct or 0)
+	-- 2. For remaining slots without a priced BOE, pick the #1 highest-gain unpriced (preferring unscanned over confirmed out-of-stock)
+	local outOfStockCount = 0
+	for pass = 1, 2 do
+		for _, u in ipairs(ahReport.unpriced or {}) do
+			local wantOut = (pass == 2)
+			if (u.outOfStock == true) == wantOut then
+				local sid = u.slotID or 0
+				local ownedCnt = (C and C.GetItemCounts and u.itemID and C.GetItemCounts(u.itemID, true)) or 0
+				if ownedCnt == 0 and not bestBySlot[sid] then
+					local rec = {
+						itemID = u.itemID,
+						itemName = u.itemName,
+						quality = u.quality or 2,
+						ilvl = u.ilvl or 0,
+						reqLv = u.reqLv or 1,
+						slotID = sid,
+						slotName = u.slotName or "装备",
+						gainPct = u.gainPct or 0,
+						delta = u.delta or 0,
+						price = nil,
+						outOfStock = u.outOfStock == true,
+						grade = "?",
+						valueScore = 0,
+						statsSummary = u.statsSummary or "",
+						questConflict = u.questConflict,
+						priced = false,
+						bisTag = ns.BisTags and ns.BisTags.GetTag and snapshot and ns.BisTags.GetTag(u.itemID, snapshot.classFile, snapshot.spec and snapshot.spec.key, snapshot.level),
+					}
+					bestBySlot[sid] = rec
+					items[#items + 1] = rec
+					if rec.outOfStock then
+						outOfStockCount = outOfStockCount + 1
+					else
+						unpricedCount = unpricedCount + 1
+					end
+					totalGainPct = totalGainPct + (u.gainPct or 0)
+				end
+			end
 		end
 	end
 
@@ -500,6 +511,7 @@ function DungeonAdvisor.SummarizeAH(snapshot, ahReport)
 		totalSlots = #items,
 		pricedCount = pricedCount,
 		unpricedCount = unpricedCount,
+		outOfStockCount = outOfStockCount,
 		estimatedCost = estimatedCost,
 		pricedGainPct = floor(pricedGainPct + 0.5),
 		noConflictCount = noConflictCount,

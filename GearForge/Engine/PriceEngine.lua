@@ -97,9 +97,15 @@ function PriceEngine.GetUnitPrice(itemID, opts)
 		return observedVendor, "vendor", 0
 	end
 
-	-- Tier 2: Fresh GearForge AH scan cache (<= 12h)
+	-- Tier 2: Fresh GearForge AH scan cache (<= 12h) or freshly confirmed out-of-stock (<= 2h)
 	local rec = db.prices and db.prices[itemID]
-	if rec and rec.price and rec.price > 0 then
+	if rec and rec.unlisted and rec.seenAt then
+		local age = (now > 0 and rec.seenAt > 0) and max(0, now - rec.seenAt) or 0
+		if age <= 7200 then
+			return nil, "unlisted", age
+		end
+	end
+	if rec and not rec.unlisted and rec.price and rec.price > 0 then
 		local age = (now > 0 and rec.seenAt and rec.seenAt > 0) and max(0, now - rec.seenAt) or 0
 		if age <= FRESH_TTL_SEC then
 			return rec.price, "scan", age
@@ -147,6 +153,9 @@ function PriceEngine.RecordUnlisted(itemID)
 		unlisted = true,
 		seenAt = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0,
 	}
+	if not scan.running then
+		ns.Fire("PRICE_UPDATED", itemID, nil)
+	end
 end
 
 function PriceEngine.IsOutOfStock(itemID)
@@ -154,7 +163,7 @@ function PriceEngine.IsOutOfStock(itemID)
 	local rec = db and db.prices and db.prices[itemID]
 	if not (rec and rec.unlisted and rec.seenAt) then return false end
 	local now = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0
-	return (now - rec.seenAt) <= 1800
+	return (now - rec.seenAt) <= 7200
 end
 
 ---------------------------------------------------------------------------
@@ -577,23 +586,38 @@ ns.RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED", function(_, itemKey)
 end)
 
 ns.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function()
-	if not (scan.running and scan.inFlightItemID) then return end
 	local AH = _G.C_AuctionHouse
 	if not (AH and AH.GetNumBrowseResults and AH.GetBrowseResultInfo) then return end
-	local targetID = scan.inFlightItemID
 	local n = ns.Compat.Readable(AH.GetNumBrowseResults()) or 0
+	local targetID = scan.running and scan.inFlightItemID or nil
 	local foundPrice = nil
+	local minByItem = {}
 	for i = 1, n do
 		local info = AH.GetBrowseResultInfo(i)
-		if type(info) == "table" and info.itemKey and info.itemKey.itemID == targetID then
-			if info.minPrice and info.minPrice > 0 then
-				if not foundPrice or info.minPrice < foundPrice then
-					foundPrice = info.minPrice
-				end
+		local iid = type(info) == "table" and info.itemKey and ns.Compat.Readable(info.itemKey.itemID) or nil
+		local mp = type(info) == "table" and ns.Compat.Readable(info.minPrice) or nil
+		if iid and mp and mp > 0 then
+			if not minByItem[iid] or mp < minByItem[iid] then
+				minByItem[iid] = mp
+			end
+			if targetID and iid == targetID and (not foundPrice or mp < foundPrice) then
+				foundPrice = mp
 			end
 		end
 	end
-	PriceEngine.OnScanResult(targetID, foundPrice)
+	-- Passively cache EVERY visible AH browse price (even when user searches manually!)
+	local anyRecorded = false
+	for iid, mp in pairs(minByItem) do
+		if iid ~= targetID then
+			PriceEngine.RecordPrice(iid, mp)
+			anyRecorded = true
+		end
+	end
+	if targetID then
+		PriceEngine.OnScanResult(targetID, foundPrice)
+	elseif anyRecorded then
+		ns.Fire("AUDIT_DIRTY", "ah_browse_passive")
+	end
 end)
 
 ns.RegisterEvent("ITEM_KEY_ITEM_INFO_RECEIVED", function(_, itemID)

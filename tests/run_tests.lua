@@ -277,13 +277,27 @@ local ahRep = ns.AHUpgradeScanner.Scan(snapWar39, covered, {
 		return 45000, "scan"
 	end,
 })
-check(#ahRep.funnel > 0 and #ahRep.funnel <= 22, "Funnel compresses BOE candidates to 1..22 items (got " .. #ahRep.funnel .. ")")
+check(#ahRep.funnel > 0 and #ahRep.funnel <= 50, "Funnel compresses BOE candidates to 1..50 items (got " .. #ahRep.funnel .. ")")
 check(ahRep.maxBudget == math.floor(254000 * 0.40), "Balanced budget guard is 40% of wallet")
 check(#ahRep.affordable > 0, "Affordable BOE list populated")
 for _, a in ipairs(ahRep.affordable) do
 	check(a.price <= ahRep.maxBudget, "Every affordable BOE obeys wallet budget cap")
 	check(a.grade == "S" or a.grade == "A" or a.grade == "B", "Valid S/A/B efficiency grade assigned")
 end
+-- Regression: Lv.34 Warrior Head BOEs down to L-9 (250498 老兵的链甲头盔 req=25) MUST be covered by AHUpgradeScanner!
+local snapWar34 = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 34, money = 1127500, specKey = "arms",
+	slots = {
+		[1] = { slotID = 1, itemID = 3835, name = "绿铁头盔", q = 2, ilvl = 34, inv = 1, cls = 4, sub = 3, s = { sta = 6, str = 5, armor = 165 } },
+	},
+})
+local ahWar34 = ns.AHUpgradeScanner.Scan(snapWar34, {}, { money = 1127500, budgetRatio = 0.80, getPriceFn = function() return nil end })
+local foundVetHelm = false
+for _, id in ipairs(ahWar34.funnelIDs or {}) do
+	if id == 250498 then foundVetHelm = true end
+end
+check(foundVetHelm, "Lv.34 Warrior BOE scan funnel includes L-9 blue helm 250498 (老兵的链甲头盔, req=25)")
+
 -- Conservative budget (20% = 5.08g) filters a 6g item!
 local ahTight = ns.AHUpgradeScanner.Scan(snapWar39, covered, {
 	money = 254000,
@@ -294,7 +308,7 @@ check(#ahTight.affordable == 0 and ahTight.overBudgetCount == #ahTight.funnel,
 	"Conservative 20% budget filters all 6g items when wallet is 25.4g")
 
 ---------------------------------------------------------------------------
-section("6. PriceEngine: 5-Tier Resolution & Throttled AH Scan")
+section("6. PriceEngine: 5-Tier Resolution, Out-of-Stock & Throttled AH Scan")
 ---------------------------------------------------------------------------
 _G.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return mockState.auctionatorPrices[id] end } } }
 mockState.auctionatorPrices[3840] = 33000
@@ -303,6 +317,18 @@ check(pA == 33000 and srcA == "auctionator", "PriceEngine resolves Auctionator p
 ns.PriceEngine.RecordPrice(3840, 31000)
 local pS, srcS = ns.PriceEngine.GetUnitPrice(3840)
 check(pS == 31000 and srcS == "scan", "Fresh GearForge scan takes priority over Auctionator")
+ns.PriceEngine.RecordUnlisted(250498)
+local pU, srcU = ns.PriceEngine.GetUnitPrice(250498)
+check(pU == nil and srcU == "unlisted" and ns.PriceEngine.IsOutOfStock(250498) == true,
+	"Scanned 0-listing BOE returns nil/'unlisted' & IsOutOfStock == true")
+-- SlotCatalog distinguishes confirmed out-of-stock from 待扫价!
+local headCat = ns.SlotCatalog.GetSlotCandidates(1, { snapshot = snapWar34, coveredSlots = {} }, { sourceFilter = "ah" })
+local vetRow
+for _, c in ipairs(headCat.candidates or {}) do
+	if c.itemID == 250498 then vetRow = c end
+end
+check(vetRow and vetRow.outOfStock == true and vetRow.routeSummary:find("无货", 1, true) ~= nil,
+	"SlotCatalog marks scanned 0-listing BOE 250498 as 当前无货 instead of 待扫价")
 ns.GetDB().vendorPrices[4470] = 38
 local pV, srcV = ns.PriceEngine.GetUnitPrice(4470)
 check(pV == 38 and srcV == "vendor", "Vendor price has top priority")
@@ -517,6 +543,7 @@ check(foundHerod, "Shoulder slot (3) includes Herod's Shoulder (7718) from Scarl
 section("12. Cross-Character Shared Watchlist (Bank Alt Proxy AH Scan)")
 ---------------------------------------------------------------------------
 -- Simulate Lv.39 Main saving its watchlist
+ns.GetDB().sharedWatchlist = {}
 mockState.guid = "Player-0-MAIN39"
 ns.AHUpgradeScanner.SaveCharWatchlist(fullRep)
 local wlMain = ns.GetDB().sharedWatchlist["Player-0-MAIN39"]

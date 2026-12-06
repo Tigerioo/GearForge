@@ -1007,11 +1007,20 @@ local function renderSlotBrowser(report, child)
 	})
 
 	win._rTitle:SetText(string.format("%s · 可替换备选（%d 件）", cat.slotName, #cat.candidates))
-	win._modeBtn:SetLabel("全身总览")
-	win._modeBtn:SetScript("OnClick", function()
-		viewOverview = true
-		MainWindow.Refresh()
-	end)
+	if sourceFilter == "ah" and ns.PriceEngine and ns.PriceEngine.IsAHOpen() then
+		win._modeBtn:SetLabel("扫本槽装绑")
+		win._modeBtn:SetScript("OnClick", function()
+			if ns.AHUpgradeScanner and ns.AHUpgradeScanner.ScanSlotBOEs then
+				ns.AHUpgradeScanner.ScanSlotBOEs(selectedSlotID, includeUpcoming)
+			end
+		end)
+	else
+		win._modeBtn:SetLabel("全身总览")
+		win._modeBtn:SetScript("OnClick", function()
+			viewOverview = true
+			MainWindow.Refresh()
+		end)
+	end
 	win._modeBtn:Show()
 
 	-- Update Filter Pill active states
@@ -1087,6 +1096,7 @@ local function renderSlotBrowser(report, child)
 
 		local barCol = (c.kind == "quest" and T.Colors.green)
 			or (c.kind == "dungeon" and T.Colors.jade)
+			or (c.outOfStock and T.Colors.red)
 			or T.Colors.amber
 		T.AddLeftAccentBar(card, barCol)
 		card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
@@ -1118,7 +1128,8 @@ local function renderSlotBrowser(report, child)
 		elseif c.kind == "dungeon" then
 			srcDetail = string.format("5人本 · %s (%s)", c.dungeonName or "", c.bossName or "")
 		else
-			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price) or "待扫价"
+			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price)
+				or (c.outOfStock and "|cffE8635D当前无货|r" or "待扫价")
 			srcDetail = string.format("AH装绑 · %s%s", pStr, (c.grade and c.grade ~= "?") and (" · " .. c.grade) or "")
 		end
 		if c.statsBrief and c.statsBrief ~= "" then
@@ -1612,12 +1623,16 @@ local function renderAHRouteTab(report, child)
 		if (ar.unpricedCount or 0) > 0 then
 			l3Parts[#l3Parts + 1] = string.format("另有 %d 槽待扫价未计入", ar.unpricedCount)
 		end
+		if (ar.outOfStockCount or 0) > 0 then
+			l3Parts[#l3Parts + 1] = string.format("%d 槽当前无货", ar.outOfStockCount)
+		end
 		if #l3Parts == 0 then
 			l3Parts[1] = "点右上「一键全加清单」即可换拍卖行小号连点买齐！"
 		end
 		scard._line3:SetText(table.concat(l3Parts, " · "))
 	else
-		scard._line1:SetText(string.format("推荐总花费：|cffF2B653待扫拍卖行物价|r（%d 槽候选）", ar.unpricedCount or 0))
+		local pendN = (ar.unpricedCount or 0) + (ar.outOfStockCount or 0)
+		scard._line1:SetText(string.format("推荐总花费：|cffF2B653待扫拍卖行物价|r（%d 槽候选）", pendN))
 		scard._statusTxt:SetText("未出价")
 		scard._statusTxt:SetTextColor(T.Unpack(T.Colors.orange))
 		scard._line2:SetText(string.format("当前钱包 %s · 单件预算上限 %s",
@@ -1636,7 +1651,9 @@ local function renderAHRouteTab(report, child)
 
 		local isExp = (expandedRouteItemID == it.itemID)
 		card._expanded = isExp
-		local barCol = (it.priced and ((it.grade == "S" and T.Colors.amberBright) or T.Colors.amber)) or T.Colors.border
+		local barCol = (it.priced and ((it.grade == "S" and T.Colors.amberBright) or T.Colors.amber))
+			or (it.outOfStock and T.Colors.red)
+			or T.Colors.border
 		T.AddLeftAccentBar(card, barCol)
 		card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
 
@@ -1652,7 +1669,8 @@ local function renderAHRouteTab(report, child)
 
 		local pTxt = (it.priced and it.price)
 			and string.format("%s · 性价比 %s", ns.Compat.FormatMoneyPlain(it.price), it.grade or "B")
-			or string.format("待扫价 · 需%d级", it.reqLv or 1)
+			or (it.outOfStock and string.format("|cffE8635D当前无货|r · 需%d级", it.reqLv or 1)
+				or string.format("待扫价 · 需%d级", it.reqLv or 1))
 		local conflictTxt = it.questConflict and " · 有免费任务替代" or ""
 		local statTxt = (it.statsSummary and it.statsSummary ~= "") and (" | " .. it.statsSummary) or ""
 		card._sub:SetText(pTxt .. conflictTxt .. statTxt)

@@ -405,6 +405,29 @@ ns.MainWindow.SetFoodCategory("food")
 ns.MainWindow.SetFoodSortMode("value")
 ns.MainWindow.Hide()
 
+-- Passive AH browse capture test (outside batch scan!)
+_G.C_AuctionHouse.GetNumBrowseResults = function() return 2 end
+_G.C_AuctionHouse.GetBrowseResultInfo = function(i)
+	if i == 1 then return { itemKey = { itemID = 14753 }, minPrice = 18500 } end
+	return { itemKey = { itemID = 250498 }, minPrice = 42000 }
+end
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check(ns.PriceEngine.GetUnitPrice(14753) == 18500 and ns.PriceEngine.GetUnitPrice(250498) == 42000,
+	"Passive AUCTION_HOUSE_BROWSE_RESULTS_UPDATED caches all visible AH prices even outside batch scan")
+
+-- Per-slot BOE scan button test when AH is open
+local beforeSlotScan = #sim.scanSent
+ns.MainWindow.OpenTab("gear")
+ns.MainWindow.SelectSlot(1)
+ns.MainWindow.SetSourceFilter("ah")
+check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "扫本槽装绑",
+	"Slot Browser AH filter switches header button to 扫本槽装绑 when AH is open")
+_G.GearForgeMainWindow._modeBtn:Click("LeftButton")
+check(#sim.scanSent > beforeSlotScan, "Clicking 扫本槽装绑 scans visible BOEs in selected slot")
+ns.PriceEngine.CancelScan()
+ns.MainWindow.SetSourceFilter("all")
+ns.MainWindow.Hide()
+
 local beforeAlt = #sim.scanSent
 slash("scan alt")
 check(#sim.scanSent > beforeAlt, "/gf scan alt triggers cross-character proxy scan")

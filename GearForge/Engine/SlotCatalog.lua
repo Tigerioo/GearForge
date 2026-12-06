@@ -164,6 +164,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 
 	local isCompletedFn = opts.isCompletedFn or (C and C.IsQuestCompleted) or function() return false end
 	local priceFn = opts.getPriceFn or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local outOfStockFn = opts.isOutOfStockFn or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 	local playerMapID = opts.playerMapID or (C and C.GetPlayerMapPosition and C.GetPlayerMapPosition()) or nil
 
 	local money = snap.money or 0
@@ -322,6 +323,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 					local ev = evaluateForSlot(slotID, iid, it, snap)
 					if passesSlotFilter(it, ev) and (not onlyUpgrades or ev.isEmptySlot or ev.gainPct >= 8) then
 						local priceCopper, priceSrc = priceFn(iid)
+						local isOut = (not (priceCopper and priceCopper > 0)) and ((priceSrc == "unlisted") or (outOfStockFn(iid) == true))
 						local overBudget = (priceCopper and money > 0 and priceCopper > maxBudget) and true or false
 						local grade = "?"
 						if priceCopper and priceCopper > 0 then
@@ -330,7 +332,8 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 						end
 						local qConf = coveredSlots[slotID]
 						local upcoming = (it.req or 0) > level
-						local priceStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper) or "待扫价"
+						local priceStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper)
+							or (isOut and "当前无货" or "待扫价")
 						registerCandidate({
 							kind = "ah",
 							sourceTag = "AH 装绑",
@@ -351,14 +354,18 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
 							price = priceCopper,
 							priceSource = priceSrc,
+							outOfStock = isOut,
 							grade = grade,
 							overBudget = overBudget,
 							questConflict = qConf,
-							routeSummary = string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or ""),
+							routeSummary = isOut
+								and "拍卖行装绑 · 当前拍卖行无货（已扫价）"
+								or string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or ""),
 							routeNote = qConf
 								and string.format("提示：该部位可免费拿任务装【%s】，请酌情购买", qConf.itemName)
-								or (priceCopper and ("性价比评级 " .. grade .. " · 打开拍卖行可一键跳转搜索") or "打开拍卖行后点击即可直接搜索查价"),
-							actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and "在拍卖行中搜索" or "带我去最近拍卖师",
+								or (priceCopper and ("性价比评级 " .. grade .. " · 打开拍卖行可一键跳转搜索")
+									or (isOut and "最近扫价时拍卖行 0 挂单，打开拍卖行可随时点击重查" or "打开拍卖行后点击即可直接搜索查价")),
+							actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and (isOut and "在拍卖行重查" or "在拍卖行中搜索") or "带我去最近拍卖师",
 						})
 					end
 				end
@@ -373,7 +380,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 		local usableBonus = c.upcoming and -110 or 0
 		local msBonus = (isUp and c.milestone) and 55 or 0
 		local bisBonus = c.bisTag and ((c.bisTag.tier == 1) and 38 or 16) or 0
-		local kindBonus = (c.kind == "quest" and 18) or (c.kind == "dungeon" and 10) or (c.overBudget and -25 or 6)
+		local kindBonus = (c.kind == "quest" and 18) or (c.kind == "dungeon" and 10) or (c.overBudget and -25 or (c.outOfStock and -22 or 6))
 		return upGroup + usableBonus + msBonus + bisBonus + kindBonus + (c.gainPct or 0)
 	end
 
