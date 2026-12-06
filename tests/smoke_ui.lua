@@ -143,6 +143,10 @@ local sim = {
 	inInstance = false,
 	ahOpen = false,
 	scanSent = {},
+	browseSent = {},
+	browseMoreCalls = 0,
+	browseResults = {},
+	browseFull = true,
 	bidsPlaced = 0,
 	ahResultCount = 1,
 	pendingTimers = {},
@@ -208,6 +212,11 @@ _G.C_AuctionHouse = {
 	MakeItemKey = function(iid) return { itemID = iid } end,
 	GetItemKeyInfo = function(k) return { itemID = k.itemID, isCommodity = false } end,
 	SendSearchQuery = function(key) sim.scanSent[#sim.scanSent + 1] = key.itemID end,
+	SendBrowseQuery = function(query) sim.browseSent[#sim.browseSent + 1] = query end,
+	GetNumBrowseResults = function() return #sim.browseResults end,
+	GetBrowseResultInfo = function(i) return sim.browseResults[i] end,
+	HasFullBrowseResults = function() return sim.browseFull end,
+	RequestMoreBrowseResults = function() sim.browseMoreCalls = sim.browseMoreCalls + 1 end,
 	GetNumItemSearchResults = function() return sim.ahResultCount end,
 	GetItemSearchResultInfo = function() return { auctionID = 7777, buyoutAmount = 32000 } end,
 	PlaceBid = function(aid, amt) if aid == 7777 and amt == 32000 then sim.bidsPlaced = sim.bidsPlaced + 1 end end,
@@ -402,7 +411,11 @@ check(_G.GearForgeAHCompanion._heroBuyBtn._label:GetText():find("一键购买", 
 _G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
 check(sim.bidsPlaced == 1 and ns.ShoppingList.GetPendingCount() == 1, "Clicking 一键购买 places bid and marks bought cleanly")
 
--- Switch to BOE mode, test quick filters & visual scan progress bar
+-- Verify Cart Tab now exposes BOTH 扫描清单物价 AND 全扫武器+护甲 clearly!
+check(_G.GearForgeAHCompanion._cartFullGearBtn ~= nil and _G.GearForgeAHCompanion._cartFullGearBtn._label:GetText() == "全扫武器+护甲",
+	"Cart tab displays dedicated 全扫武器+护甲 button alongside 扫描清单物价")
+
+-- Switch to BOE mode, test quick filters & Full AH Category Browse Scan (Weapons + Armor, multi-page!)
 ns.AHCompanion.OpenBOE()
 check(_G.GearForgeAHCompanion._altScanBtn:IsShown(), "AHCompanion BOE mode displays cross-character proxy scan button")
 for _, fk in ipairs({ "priced", "sa", "all" }) do
@@ -410,16 +423,55 @@ for _, fk in ipairs({ "priced", "sa", "all" }) do
 	check(ns.AHCompanion.GetBOEFilter() == fk, "AHCompanion BOE filter switches cleanly to " .. fk)
 end
 
+-- Test /gf scan -> Full AH Browse Scan: Category 1 Weapons (2 pages) -> Category 2 Armor (1 page) + auto-unlisted!
+sim.browseSent = {}
+sim.browseMoreCalls = 0
+sim.browseFull = false
 slash("scan")
-check(#sim.scanSent > 0, "/gf scan triggers C_AuctionHouse.SendSearchQuery for BOE funnel")
-check(_G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar displays during batch AH scan")
--- Simulate receiving item search result
+check(#sim.browseSent == 1 and sim.browseSent[1].itemClassFilters[1].classID == 2,
+	"/gf scan starts Full AH Category Browse Scan with Category 1 = Weapons (classID=2)")
+check(_G.GearForgeAHCompanion._progBar:IsShown() and _G.GearForgeAHCompanion._progBar._text:GetText():find("全扫", 1, true) ~= nil,
+	"Visual scan progress bar clearly shows 全扫 category progress during full browse scan")
+-- Page 1 of Weapons (not full yet -> triggers RequestMoreBrowseResults!)
+sim.browseResults = {
+	{ itemKey = { itemID = 1982 }, minPrice = 48000 },
+}
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check(sim.browseMoreCalls == 1, "Multi-page browse scan calls RequestMoreBrowseResults when HasFullBrowseResults() is false")
+-- Page 2 of Weapons (full -> advances automatically to Category 2 Armor!)
+sim.browseFull = true
+local addedWeapons = { { itemKey = { itemID = 2877 }, minPrice = 52000 } }
+sim.browseResults[2] = addedWeapons[1]
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", addedWeapons)
+check(#sim.browseSent == 2 and sim.browseSent[2].itemClassFilters[1].classID == 4,
+	"After Weapons complete, Full AH Browse Scan automatically advances to Category 2 = Armor (classID=4)")
+-- Page 1 of Armor (full -> finishes cleanly, records prices AND marks unseen BOEs unlisted!)
+sim.browseResults = {
+	{ itemKey = { itemID = 3840 }, minPrice = 29000 },
+}
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check(not ns.PriceEngine.IsScanning(), "Full AH Browse Scan completes cleanly after Weapons + Armor")
+check(ns.PriceEngine.GetUnitPrice(1982) == 48000 and ns.PriceEngine.GetUnitPrice(2877) == 52000 and ns.PriceEngine.GetUnitPrice(3840) == 29000,
+	"Full AH Browse Scan records all multi-page weapon and armor live prices")
+check(ns.PriceEngine.IsOutOfStock(250498) == true,
+	"Unseen BOE armor (250498) in completed Armor browse scan is automatically marked 当前无货 (not stuck at 待扫价)")
+check(not _G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar hides cleanly when browse scan finishes")
+check(_G.GearForgeAHCompanion._exportBtn == nil, "Auctionator export button removed cleanly from AHCompanion")
+
+-- Also verify graceful fallback: if SendBrowseQuery returns 0 results across all categories, falls back to SendSearchQuery!
+local beforeFallback = #sim.scanSent
+sim.browseSent = {}
+sim.browseResults = {}
+sim.browseFull = true
+slash("scan")
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") -- Weapons empty
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") -- Armor empty -> triggers fallback SendSearchQuery!
+check(#sim.scanSent > beforeFallback, "Empty browse scan gracefully falls back to item-by-item SendSearchQuery")
 local firstSent = sim.scanSent[#sim.scanSent]
 fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = firstSent })
-check(ns.PriceEngine.GetUnitPrice(firstSent) == 32000, "ITEM_SEARCH_RESULTS_UPDATED caches buyout price")
+check(ns.PriceEngine.GetUnitPrice(firstSent) == 32000, "ITEM_SEARCH_RESULTS_UPDATED caches buyout price cleanly")
 ns.PriceEngine.CancelScan()
 check(not _G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar hides on scan cancel")
-check(_G.GearForgeAHCompanion._exportBtn == nil, "Auctionator export button removed cleanly from AHCompanion")
 
 -- Switch to Tab 3 (食药排行): verify full beneficial food scan, category pills & sort switching
 ns.AHCompanion.OpenFood("food")
@@ -474,15 +526,17 @@ ns.MainWindow.SetFoodCategory("food")
 ns.MainWindow.SetFoodSortMode("value")
 ns.MainWindow.Hide()
 
--- Passive AH browse capture test (outside batch scan!)
-_G.C_AuctionHouse.GetNumBrowseResults = function() return 2 end
-_G.C_AuctionHouse.GetBrowseResultInfo = function(i)
-	if i == 1 then return { itemKey = { itemID = 14753 }, minPrice = 18500 } end
-	return { itemKey = { itemID = 250498 }, minPrice = 42000 }
-end
+-- Passive AH browse capture test (outside batch/browse scan: UPDATED + ADDED!)
+sim.browseResults = {
+	{ itemKey = { itemID = 14753 }, minPrice = 18500 },
+	{ itemKey = { itemID = 250498 }, minPrice = 42000 },
+}
 fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 check(ns.PriceEngine.GetUnitPrice(14753) == 18500 and ns.PriceEngine.GetUnitPrice(250498) == 42000,
 	"Passive AUCTION_HOUSE_BROWSE_RESULTS_UPDATED caches all visible AH prices even outside batch scan")
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", { { itemKey = { itemID = 14753 }, minPrice = 16200 } })
+check(ns.PriceEngine.GetUnitPrice(14753) == 16200,
+	"Passive AUCTION_HOUSE_BROWSE_RESULTS_ADDED caches scrolled/paged AH prices cleanly")
 
 -- Per-slot BOE scan button test when AH is open
 local beforeSlotScan = #sim.scanSent

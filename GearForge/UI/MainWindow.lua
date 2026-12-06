@@ -2191,7 +2191,7 @@ local function renderAHRouteTab(report, child)
 		scard._statusTxt:SetTextColor(T.Unpack(T.Colors.orange))
 		scard._line2:SetText(string.format("当前钱包 %s · 单件预算上限 %s",
 			ns.Compat.FormatMoneyPlain(money), ns.Compat.FormatMoneyPlain(ar.maxBudget or 0)))
-		scard._line3:SetText("打开拍卖行点「替大号扫价」或「扫本号装绑」即可自动算出总花费")
+		scard._line3:SetText("打开拍卖行点「全扫武器+护甲」即可几秒扫全拍卖行武器护甲并算出总花费")
 	end
 	scard:Show()
 	y = 76
@@ -2250,7 +2250,7 @@ local function renderAHRouteTab(report, child)
 					ns.Compat.FormatMoneyPlain(it.price), it.grade or "B",
 					it.questConflict and " · 提示：该部位有免费任务装" or " · 当前预算内可直购"))
 			else
-				dr._line1:SetText(string.format("尚未扫价（需 %d 级）· 换小号开拍卖行点「替大号扫价」即可出价", it.reqLv or 1))
+				dr._line1:SetText(string.format("尚未扫价（需 %d 级）· 打开拍卖行点「全扫武器+护甲」即可自动出价", it.reqLv or 1))
 			end
 			dr._line2:SetText(string.format("钱包预算上限 %s（已过滤超预算 %d 件 · 点左栏预算可切换档位）",
 				ns.Compat.FormatMoneyPlain(ar.maxBudget or 0), ar.overBudgetCount or 0))

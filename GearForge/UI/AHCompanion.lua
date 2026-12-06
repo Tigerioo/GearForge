@@ -209,7 +209,7 @@ local function createPanel()
 	heroBuyBtn:SetPoint("TOPLEFT", cartDeck, "TOPLEFT", 0, -20)
 	panel._heroBuyBtn = heroBuyBtn
 
-	local cartScanBtn = T.CreateGhostButton(cartDeck, 210, 22, "扫描清单物价", T.Colors.jade, true)
+	local cartScanBtn = T.CreateGhostButton(cartDeck, 116, 22, "扫描清单物价", T.Colors.jade, true)
 	cartScanBtn:SetPoint("TOPLEFT", cartDeck, "TOPLEFT", 0, -56)
 	cartScanBtn:SetScript("OnClick", function()
 		if ns.PriceEngine.IsScanning() then
@@ -221,8 +221,20 @@ local function createPanel()
 	end)
 	panel._cartScanBtn = cartScanBtn
 
-	local clearDoneBtn = T.CreateGhostButton(cartDeck, 118, 22, "清空已购", T.Colors.textSub, true)
-	clearDoneBtn:SetPoint("LEFT", cartScanBtn, "RIGHT", 8, 0)
+	local cartFullGearBtn = T.CreateGhostButton(cartDeck, 128, 22, "全扫武器+护甲", T.Colors.amberBright, true)
+	cartFullGearBtn:SetPoint("LEFT", cartScanBtn, "RIGHT", 6, 0)
+	cartFullGearBtn:SetScript("OnClick", function()
+		if ns.PriceEngine.IsScanning() then
+			ns.PriceEngine.CancelScan()
+			AHCompanion.Refresh()
+		elseif ns.AHUpgradeScanner and ns.AHUpgradeScanner.StartFullGearScan then
+			ns.AHUpgradeScanner.StartFullGearScan()
+		end
+	end)
+	panel._cartFullGearBtn = cartFullGearBtn
+
+	local clearDoneBtn = T.CreateGhostButton(cartDeck, 80, 22, "清空已购", T.Colors.textSub, true)
+	clearDoneBtn:SetPoint("LEFT", cartFullGearBtn, "RIGHT", 6, 0)
 	clearDoneBtn:SetScript("OnClick", function()
 		if ns.ShoppingList then
 			local n = ns.ShoppingList.ClearBought()
@@ -234,12 +246,12 @@ local function createPanel()
 	panel._clearDoneBtn = clearDoneBtn
 	panel._cartDeck = cartDeck
 
-	-- 4B. BOE Mode Action Deck (Scan + Alt Proxy Scan + 3 Quick Filters)
+	-- 4B. BOE Mode Action Deck (Full AH Weapon+Armor Scan + Alt Proxy Scan + 3 Quick Filters)
 	local boeDeck = CreateFrame("Frame", nil, panel)
 	boeDeck:SetSize(336, 56)
 	boeDeck:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -71)
 
-	local scanBtn = T.CreateGhostButton(boeDeck, 336, 26, "一键扫描当前等级段精选装绑", T.Colors.jade, true)
+	local scanBtn = T.CreateGhostButton(boeDeck, 336, 26, "一键全扫拍卖行武器+护甲", T.Colors.jade, true)
 	scanBtn:SetPoint("TOPLEFT", boeDeck, "TOPLEFT", 0, 0)
 	scanBtn:SetScript("OnClick", function()
 		if ns.PriceEngine.IsScanning() then
@@ -582,10 +594,21 @@ end
 
 local function updateScanProgressBar(sc)
 	if sc and sc.running then
-		local pct = (sc.total and sc.total > 0) and (sc.done / sc.total) or 0
-		panel._progBar._fill:SetWidth(max(4, floor(pct * 278)))
-		panel._progBar._text:SetText(string.format("扫价 %d/%d · 已出价 %d · %s",
-			sc.done or 0, sc.total or 0, sc.priced or 0, sc.currentName or "..."))
+		if sc.isBrowse then
+			local totalC = max(1, sc.total or 2)
+			local doneC = max(1, sc.done or 1)
+			local subFrac = min(0.85, (sc.page or 0) * 0.08)
+			local pct = min(0.98, ((doneC - 1) + 0.15 + subFrac) / totalC)
+			panel._progBar._fill:SetWidth(max(18, floor(pct * 278)))
+			panel._progBar._text:SetText(string.format("全扫 %s · 已录 %d 件低价",
+				sc.currentName or sc.label or "武器+护甲", sc.priced or 0))
+		else
+			local pct = (sc.total and sc.total > 0) and (sc.done / sc.total) or 0
+			panel._progBar._fill:SetWidth(max(4, floor(pct * 278)))
+			local lbl = (sc.label and sc.label ~= "") and (sc.label .. " ") or ""
+			panel._progBar._text:SetText(string.format("%s%d/%d · 出价%d · %s",
+				lbl, sc.done or 0, sc.total or 0, sc.priced or 0, sc.currentName or "..."))
+		end
 		panel._progBar:Show()
 		return 32
 	end
@@ -688,8 +711,12 @@ local function renderCartMode(rep, sc, progOffset)
 		end)
 	end
 
-	panel._cartScanBtn:SetLabel(sc.running and "停止扫价" or "扫描清单物价")
-	panel._cartScanBtn:SetActive(sc.running == true)
+	panel._cartScanBtn:SetLabel((sc.running and not sc.isBrowse) and "停止扫价" or "扫描清单物价")
+	panel._cartScanBtn:SetActive(sc.running == true and not sc.isBrowse)
+	if panel._cartFullGearBtn then
+		panel._cartFullGearBtn:SetLabel((sc.running and sc.isBrowse) and "停止全扫" or "全扫武器+护甲")
+		panel._cartFullGearBtn:SetActive(sc.running == true and sc.isBrowse == true)
+	end
 
 	local y = 0
 	local used = 0
@@ -827,12 +854,12 @@ local function renderBOEMode(rep, sc, progOffset)
 			panel._scanBtn:SetPoint("TOPLEFT", panel._boeDeck, "TOPLEFT", 0, 0)
 			panel._altScanBtn:SetPoint("LEFT", panel._scanBtn, "RIGHT", 8, 0)
 		end
-		panel._scanBtn:SetLabel(sc.running and "停止扫价" or string.format("扫本号装绑(%d)", #(ah.funnel or {})))
+		panel._scanBtn:SetLabel(sc.running and "停止扫价" or "全扫武器+护甲")
 		panel._scanBtn:SetActive(sc.running == true)
 		if #altChars == 1 then
-			panel._altScanBtn:SetLabel(string.format("替%s扫价(%d)", altChars[1].name, #altIDs))
+			panel._altScanBtn:SetLabel(string.format("替%s扫清单(%d)", altChars[1].name, #altIDs))
 		else
-			panel._altScanBtn:SetLabel(string.format("替大号扫价(%d人·%d)", #altChars, #altIDs))
+			panel._altScanBtn:SetLabel(string.format("替大号扫清单(%d人·%d)", #altChars, #altIDs))
 		end
 		panel._altScanBtn:SetActive(isBankAlt and not sc.running)
 		panel._altScanBtn:Show()
@@ -841,8 +868,7 @@ local function renderBOEMode(rep, sc, progOffset)
 		panel._scanBtn:ClearAllPoints()
 		panel._scanBtn:SetPoint("TOPLEFT", panel._boeDeck, "TOPLEFT", 0, 0)
 		panel._scanBtn:SetWidth(336)
-		panel._scanBtn:SetLabel(sc.running and "扫价中 · 点击取消" or string.format("一键扫描 %d-%d 级%s精选装绑（%d 件）",
-			ah.levelMin or 1, ah.levelMax or snap.level or 1, snap.className or "", #(ah.funnel or {})))
+		panel._scanBtn:SetLabel(sc.running and "全扫进行中 · 点击取消" or "一键全扫拍卖行武器+护甲（含全等级装备）")
 		panel._scanBtn:SetActive(sc.running == true)
 	end
 

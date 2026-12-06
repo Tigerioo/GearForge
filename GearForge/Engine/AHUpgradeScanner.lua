@@ -195,15 +195,40 @@ function AHUpgradeScanner.FormatStatsBrief(s)
 	return table.concat(parts, " ")
 end
 
-function AHUpgradeScanner.StartScan()
-	if not (ns.PriceEngine and ns.PriceEngine.StartBatchScan) then return false end
+function AHUpgradeScanner.StartFullGearScan()
+	if not ns.PriceEngine then return false end
 	local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
-	local ids = (rep and rep.ah and rep.ah.funnelIDs) or lastFunnelIDs
-	if not ids or #ids == 0 then
+	local fallbackIDs = (rep and rep.ah and rep.ah.funnelIDs) or lastFunnelIDs
+	local weaponCls = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Weapon) or 2
+	local armorCls  = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Armor)  or 4
+	if ns.PriceEngine.StartBrowseCategoryScan then
+		return ns.PriceEngine.StartBrowseCategoryScan({
+			{ classID = weaponCls, label = "全部武器" },
+			{ classID = armorCls,  label = "全部护甲" },
+		}, "全拍卖行武器+护甲", { fallbackIDs = fallbackIDs })
+	end
+	if not fallbackIDs or #fallbackIDs == 0 then
 		ns.Print("当前等级段暂无值得扫价的装绑候选项。")
 		return false
 	end
-	return ns.PriceEngine.StartBatchScan(ids, "当前等级精选装绑")
+	return ns.PriceEngine.StartBatchScan(fallbackIDs, "当前等级精选装绑")
+end
+
+function AHUpgradeScanner.StartWeaponsScan()
+	if not ns.PriceEngine then return false end
+	local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
+	local fallbackIDs = (rep and rep.ah and rep.ah.funnelIDs) or lastFunnelIDs
+	local weaponCls = (_G.Enum and _G.Enum.ItemClass and _G.Enum.ItemClass.Weapon) or 2
+	if ns.PriceEngine.StartBrowseCategoryScan then
+		return ns.PriceEngine.StartBrowseCategoryScan({
+			{ classID = weaponCls, label = "全部武器" },
+		}, "全拍卖行武器", { fallbackIDs = fallbackIDs })
+	end
+	return AHUpgradeScanner.StartFullGearScan()
+end
+
+function AHUpgradeScanner.StartScan()
+	return AHUpgradeScanner.StartFullGearScan()
 end
 
 -- Scan all visible AH BOE candidates for a specific equipment slot (e.g. Head / Chest)
