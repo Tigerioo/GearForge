@@ -48,7 +48,8 @@ local routeMode = "quest"      -- "quest" (做任务) | "ah" (用钱买) | "dung
 local questGroupByZone = true  -- true = group quests by starting map/zone; false = flat gain rank
 local foodCategory = "food"    -- "food" | "elixir" | "weapon"
 local foodSortMode = "value"   -- "value" (性价比) | "power" (最高提升) | "cheap" (最便宜)
-local disabledBuffSlots = {}   -- [buffSlotKey] = true when user toggles a slot off in Simulated Buff Bar
+local selectedBuffSlot = nil   -- Non-nil = filter Food Tab list to this Buff Bar channel (best-first!)
+local disabledBuffSlots = {}   -- [buffSlotKey] = true when user right-clicks a slot off in Simulated Buff Bar
 
 local TABS = {
 	{ key = "gear",    label = "装备升级" },
@@ -542,6 +543,13 @@ local function ensureFoodBuffBar(parent)
 		T.StylePanel(icBox, T.Colors.bgInset, T.Colors.border)
 		sb._icBox = icBox
 
+		local sel = icBox:CreateTexture(nil, "OVERLAY", nil, 4)
+		sel:SetAllPoints(icBox)
+		sel:SetTexture(T.WHITE)
+		sel:SetVertexColor(T.Unpack(T.Colors.amberBright, 0.28))
+		sel:Hide()
+		sb._sel = sel
+
 		local tex = icBox:CreateTexture(nil, "ARTWORK")
 		tex:SetPoint("TOPLEFT", icBox, "TOPLEFT", 2, -2)
 		tex:SetPoint("BOTTOMRIGHT", icBox, "BOTTOMRIGHT", -2, 2)
@@ -591,7 +599,8 @@ local function ensureFoodBuffBar(parent)
 				end
 			end
 			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine(sl.isFree and "左键：勾选/取消模拟统计 · 右键：前往露营睡袋页" or "左键：勾选/取消模拟统计 · 右键：加购物清单 / 拍卖行搜索", 0.56, 0.52, 0.48)
+			GameTooltip:AddLine("左键：筛选下方列表查看本槽全部备选（按最优排序）", 0.95, 0.67, 0.38)
+			GameTooltip:AddLine(sl.isFree and "右键：勾选/取消纳入模拟总加成" or "右键：勾选/取消模拟 · Shift+左键：加购物清单/搜AH", 0.56, 0.52, 0.48)
 			GameTooltip:Show()
 		end)
 		sb:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -599,8 +608,12 @@ local function ensureFoodBuffBar(parent)
 			local sl = self._slotData
 			if not sl then return end
 			if btn == "RightButton" then
+				MainWindow.ToggleBuffSimSlot(sl.key)
+			elseif IsShiftKeyDown and IsShiftKeyDown() then
 				if sl.key == "camp_buff" then
 					MainWindow.OpenTab("camp")
+				elseif sl.bop then
+					ns.Print(string.format("【%s】为拾取绑定团本增益：%s", sl.itemName or "", sl.rule or ""))
 				elseif ns.PriceEngine and ns.PriceEngine.IsAHOpen() and sl.itemID then
 					executeAction("ah", { itemID = sl.itemID, itemName = sl.itemName })
 				elseif ns.ShoppingList and sl.itemID then
@@ -615,7 +628,7 @@ local function ensureFoodBuffBar(parent)
 					MainWindow.Refresh()
 				end
 			else
-				MainWindow.ToggleBuffSimSlot(sl.key)
+				MainWindow.SelectBuffSimSlot(sl.key)
 			end
 		end)
 		sb:Hide()
@@ -651,21 +664,27 @@ local function ensureFoodHeaderCard(parent)
 	local cFood = T.CreateGhostButton(foodHeaderCard, 124, 22, "食物排行", T.Colors.green, true)
 	cFood:SetPoint("TOPLEFT", foodHeaderCard, "TOPLEFT", 10, -6)
 	cFood:SetScript("OnClick", function()
+		selectedBuffSlot = nil
 		foodCategory = "food"
+		foodSortMode = "value"
 		MainWindow.Refresh()
 	end)
 
 	local cElix = T.CreateGhostButton(foodHeaderCard, 124, 22, "药剂/合剂", T.Colors.jade, true)
 	cElix:SetPoint("LEFT", cFood, "RIGHT", 6, 0)
 	cElix:SetScript("OnClick", function()
+		selectedBuffSlot = nil
 		foodCategory = "elixir"
+		foodSortMode = "value"
 		MainWindow.Refresh()
 	end)
 
 	local cWeap = T.CreateGhostButton(foodHeaderCard, 124, 22, "武器/卷轴", T.Colors.amberBright, true)
 	cWeap:SetPoint("LEFT", cElix, "RIGHT", 6, 0)
 	cWeap:SetScript("OnClick", function()
+		selectedBuffSlot = nil
 		foodCategory = "weapon"
+		foodSortMode = "value"
 		MainWindow.Refresh()
 	end)
 
@@ -2652,14 +2671,28 @@ local function renderFoodTab(report, child)
 	local cons = report.consumables or {}
 	local ahOpen = ns.PriceEngine and ns.PriceEngine.IsAHOpen()
 	local sc = ns.PriceEngine and ns.PriceEngine.GetScanStatus and ns.PriceEngine.GetScanStatus() or {}
+	local lo = cons.buffLoadout or { slots = {}, maxCount = 0, activeCount = 0 }
 
-	local srcList = (foodCategory == "elixir" and cons.elixirs)
-		or (foodCategory == "weapon" and cons.weapons)
-		or (cons.foods or {})
+	-- Validate selectedBuffSlot still exists for current character/level/spec
+	local activeSlotMeta = nil
+	if selectedBuffSlot then
+		for _, sl in ipairs(lo.slots or {}) do
+			if sl.key == selectedBuffSlot then activeSlotMeta = sl; break end
+		end
+		if not activeSlotMeta then selectedBuffSlot = nil end
+	end
+
 	local ranked = {}
-	for i = 1, #srcList do ranked[i] = srcList[i] end
-	if ns.ConsumableAdvisor and ns.ConsumableAdvisor.SortEntries then
-		ns.ConsumableAdvisor.SortEntries(ranked, foodSortMode)
+	if selectedBuffSlot and ns.ConsumableAdvisor and ns.ConsumableAdvisor.GetBuffSlotItems then
+		ranked = ns.ConsumableAdvisor.GetBuffSlotItems(selectedBuffSlot, report, foodSortMode)
+	else
+		local srcList = (foodCategory == "elixir" and cons.elixirs)
+			or (foodCategory == "weapon" and cons.weapons)
+			or (cons.foods or {})
+		for i = 1, #srcList do ranked[i] = srcList[i] end
+		if ns.ConsumableAdvisor and ns.ConsumableAdvisor.SortEntries then
+			ns.ConsumableAdvisor.SortEntries(ranked, foodSortMode)
+		end
 	end
 
 	local pricedInCat = 0
@@ -2670,7 +2703,18 @@ local function renderFoodTab(report, child)
 	end
 
 	local catName = (foodCategory == "elixir" and "药剂/合剂") or (foodCategory == "weapon" and "武器/卷轴") or "有益食物"
-	win._rTitle:SetText(string.format("食药增益 · %s全覆盖排行（已扫 %d/%d）", catName, pricedInCat, #ranked))
+	if activeSlotMeta then
+		if selectedBuffSlot == "camp_buff" then
+			win._rTitle:SetText("筛选增益 · 无限服营火（1小时免费独立BUFF）")
+		elseif activeSlotMeta.bop then
+			win._rTitle:SetText(string.format("筛选增益 · %s（共 %d 项 · 团本拾绑）", activeSlotMeta.short or "赞扎", #ranked))
+		else
+			win._rTitle:SetText(string.format("筛选增益 · %s（共 %d 项 · 已扫 %d/%d）",
+				activeSlotMeta.name or activeSlotMeta.short or "", #ranked, pricedInCat, #ranked))
+		end
+	else
+		win._rTitle:SetText(string.format("食药增益 · %s全覆盖排行（已扫 %d/%d）", catName, pricedInCat, #ranked))
+	end
 
 	local sortLabels = { value = "排序:性价比", power = "排序:最高提升", cheap = "排序:最便宜" }
 	win._modeBtn:SetLabel(sortLabels[foodSortMode] or "排序:性价比")
@@ -2684,7 +2728,6 @@ local function renderFoodTab(report, child)
 
 	-- 1. Populate Pinned Simulated Stackable Buff Bar (Classic 60 / Forever 1.60.1)
 	local bbar = ensureFoodBuffBar(win._rightPane)
-	local lo = cons.buffLoadout or { slots = {}, maxCount = 0, activeCount = 0 }
 	local sum = (ns.ConsumableAdvisor and ns.ConsumableAdvisor.SummarizeLoadout)
 		and ns.ConsumableAdvisor.SummarizeLoadout(lo, disabledBuffSlots)
 		or { enabledCount = 0, maxCount = 0, activeEnabled = 0, statsText = "", totalCost = 0, pricedSlots = 0, missingEntries = {} }
@@ -2736,28 +2779,31 @@ local function renderFoodTab(report, child)
 			sb._tex:SetTexture(texPath)
 
 			local isOff = (disabledBuffSlots[sl.key] == true)
+			local isSel = (selectedBuffSlot ~= nil and selectedBuffSlot == sl.key)
+			if isSel then sb._sel:Show() else sb._sel:Hide() end
+
 			if isOff then
-				T.SetBorderColor(sb._icBox, T.Colors.border)
+				T.SetBorderColor(sb._icBox, isSel and T.Colors.amberBright or T.Colors.border)
 				sb._tex:SetVertexColor(0.35, 0.32, 0.30, 0.55)
 				sb._dot:Hide()
-				sb._lbl:SetTextColor(T.Unpack(T.Colors.textDim))
+				sb._lbl:SetTextColor(T.Unpack(isSel and T.Colors.amberBright or T.Colors.textDim))
 			elseif sl.active then
-				T.SetBorderColor(sb._icBox, T.Colors.green)
+				T.SetBorderColor(sb._icBox, isSel and T.Colors.amberBright or T.Colors.green)
 				sb._tex:SetVertexColor(1, 1, 1, 1)
 				sb._dot:SetVertexColor(T.Unpack(T.Colors.green))
 				sb._dot:Show()
-				sb._lbl:SetTextColor(T.Unpack(T.Colors.green))
+				sb._lbl:SetTextColor(T.Unpack(isSel and T.Colors.amberBright or T.Colors.green))
 			elseif sl.status == "bag" then
-				T.SetBorderColor(sb._icBox, T.Colors.jade)
+				T.SetBorderColor(sb._icBox, isSel and T.Colors.amberBright or T.Colors.jade)
 				sb._tex:SetVertexColor(1, 1, 1, 1)
 				sb._dot:SetVertexColor(T.Unpack(T.Colors.jade))
 				sb._dot:Show()
-				sb._lbl:SetTextColor(T.Unpack(T.Colors.jade))
+				sb._lbl:SetTextColor(T.Unpack(isSel and T.Colors.amberBright or T.Colors.jade))
 			else
-				T.SetBorderColor(sb._icBox, T.Colors.amber)
+				T.SetBorderColor(sb._icBox, isSel and T.Colors.amberBright or T.Colors.amber)
 				sb._tex:SetVertexColor(0.86, 0.82, 0.78, 0.92)
 				sb._dot:Hide()
-				sb._lbl:SetTextColor(T.Unpack(T.Colors.textSub))
+				sb._lbl:SetTextColor(T.Unpack(isSel and T.Colors.amberBright or T.Colors.textSub))
 			end
 			sb._lbl:SetText(sl.short or "")
 			sb:Show()
@@ -2770,18 +2816,23 @@ local function renderFoodTab(report, child)
 	local statPrefix = (sum.enabledCount < nSlots) and "已勾总加成：" or "满Buff总加成："
 	bbar._statsLine:SetText(statPrefix .. (sum.statsText or ""))
 
-	local metaParts = {}
-	if (sum.totalCost or 0) > 0 then
-		metaParts[#metaParts + 1] = string.format("估价 %s(%d/%d已出价)",
-			ns.Compat.FormatMoneyPlain(sum.totalCost), sum.pricedSlots or 0, sum.enabledCount or 0)
+	if activeSlotMeta then
+		bbar._metaLine:SetText(string.format("|cffF2AA61已筛选【%s】|r · 同槽互斥（仅生效1个）· 再点图标看全类",
+			activeSlotMeta.short or ""))
 	else
-		metaParts[#metaParts + 1] = "扫AH后自动算满Buff花销"
+		local metaParts = {}
+		if (sum.totalCost or 0) > 0 then
+			metaParts[#metaParts + 1] = string.format("估价 %s(%d/%d已出价)",
+				ns.Compat.FormatMoneyPlain(sum.totalCost), sum.pricedSlots or 0, sum.enabledCount or 0)
+		else
+			metaParts[#metaParts + 1] = "点上方图标筛选该BUFF备选"
+		end
+		if lo.canDualWield then
+			metaParts[#metaParts + 1] = "双持可涂主副手"
+		end
+		metaParts[#metaParts + 1] = "右键勾选模拟 · 悬停看互斥"
+		bbar._metaLine:SetText(table.concat(metaParts, " | "))
 	end
-	if lo.canDualWield then
-		metaParts[#metaParts + 1] = "双持主副手可各涂1个"
-	end
-	metaParts[#metaParts + 1] = "左键勾选 · 悬停看互斥规则"
-	bbar._metaLine:SetText(table.concat(metaParts, " | "))
 
 	-- 2. Populate Pinned Category Switch + 1-Click AH Scan Card
 	local fcard = ensureFoodHeaderCard(win._rightPane)
@@ -2789,14 +2840,31 @@ local function renderFoodTab(report, child)
 	cats.food:SetLabel(string.format("食物(%d)", cons.foodTotal or 0))
 	cats.elixir:SetLabel(string.format("药剂(%d)", cons.elixirTotal or 0))
 	cats.weapon:SetLabel(string.format("武器/卷轴(%d)", cons.weaponTotal or 0))
-	for k, b in pairs(cats) do b:SetActive(k == foodCategory) end
+	for k, b in pairs(cats) do b:SetActive((selectedBuffSlot == nil) and (k == foodCategory)) end
 
-	if ahOpen then
+	if activeSlotMeta and selectedBuffSlot == "camp_buff" then
+		fcard._scanBtn:SetLabel("前往「露营睡袋」查看 1 小时营火增益获取与搭建")
+		fcard._scanBtn:SetScript("OnClick", function()
+			MainWindow.OpenTab("camp")
+		end)
+	elseif activeSlotMeta and activeSlotMeta.bop then
+		fcard._scanBtn:SetLabel("拾取绑定团本增益 · 祖格赞扎/诅咒之地兑换（点击看说明）")
+		fcard._scanBtn:SetScript("OnClick", function()
+			ns.Print("赞扎之魂（祖尔格拉布声望兑换，+50耐+50精）与诅咒之地药剂（+25力/敏/智/耐）同槽互斥，与全部常规药剂/合剂/食物叠加，拾取绑定无法在拍卖行购买。")
+		end)
+	elseif ahOpen then
 		if sc.running then
 			fcard._scanBtn:SetLabel(string.format("正在扫价 (%d/%d · 已出价 %d) · 点击停止", sc.done or 0, sc.total or 0, sc.priced or 0))
 			fcard._scanBtn:SetScript("OnClick", function()
 				ns.PriceEngine.CancelScan()
 				MainWindow.Refresh()
+			end)
+		elseif activeSlotMeta then
+			fcard._scanBtn:SetLabel(string.format("一键扫描【%s】全部备选价格 (%d项 · 自动排性价比)", activeSlotMeta.short or "", #ranked))
+			fcard._scanBtn:SetScript("OnClick", function()
+				if ns.ConsumableAdvisor and ns.ConsumableAdvisor.StartScanBuffSlot then
+					ns.ConsumableAdvisor.StartScanBuffSlot(selectedBuffSlot, report)
+				end
 			end)
 		else
 			fcard._scanBtn:SetLabel(string.format("一键扫描全部%s价格 (%d项 · 自动排性价比)", catName, #ranked))
@@ -2808,15 +2876,40 @@ local function renderFoodTab(report, child)
 			end)
 		end
 	else
-		fcard._scanBtn:SetLabel(string.format("去拍卖行扫描全部%s (%d项 · 自动排名)", catName, #ranked))
+		local targetLbl = activeSlotMeta and ("【" .. (activeSlotMeta.short or "") .. "】备选") or ("全部" .. catName)
+		fcard._scanBtn:SetLabel(string.format("去拍卖行扫描%s (%d项 · 自动排名)", targetLbl, #ranked))
 		fcard._scanBtn:SetScript("OnClick", function()
-			ns.Navigator.NavigateToAuctioneer("去拍卖行扫描全部有益食药")
+			ns.Navigator.NavigateToAuctioneer("去拍卖行扫描" .. targetLbl)
 		end)
 	end
 
 	-- 3. Render Scrollable Ranked Consumable List starting cleanly at y = 0 (zero clipping!)
 	local y = 0
 	local usedRows = 0
+	if activeSlotMeta and selectedBuffSlot == "camp_buff" then
+		usedRows = 1
+		local row = acquireRow(1, child)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+		local isAct = activeSlotMeta.active == true
+		T.AddLeftAccentBar(row, isAct and T.Colors.green or T.Colors.jade)
+		row._glyph:SetKind(isAct and "check" or "bang")
+		row._glyph:SetColor(isAct and T.Colors.green or T.Colors.jade)
+		row._glyph:Show()
+		row._title:ClearAllPoints()
+		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
+		row._title:SetText("【无限服 1 小时营火增益】免费独立 BUFF 位")
+		row._sub:SetText(activeSlotMeta.rule or "与全部食物、药剂、合剂、武器油同时叠加")
+		row._rightTop:SetText(isAct and "已生效" or "未开启")
+		row._rightTop:SetTextColor(T.Unpack(isAct and T.Colors.green or T.Colors.orange))
+		row._rightSub:SetText("点此去露营页")
+		row._tipTitle = "无限服营火增益（#1229741）"
+		row._tipText = (activeSlotMeta.rule or "") .. "\n点击前往「露营睡袋」查看营火工具包、蓝图与专业设施。"
+		row._onClick = function() MainWindow.OpenTab("camp") end
+		row:Show()
+		hideUnusedRows(1)
+		return 72
+	end
 	for idx, item in ipairs(ranked) do
 		usedRows = usedRows + 1
 		local row = acquireRow(usedRows, child)
@@ -2844,7 +2937,10 @@ local function renderFoodTab(report, child)
 		row._title:SetText(string.format("#%d %s【%s】%s", idx, gradeTag, item.name or "", bagTag))
 		row._sub:SetText(string.format("%s | %s", item.effect or "", item.costNote or ""))
 
-		if item.effectivePrice and item.effectivePrice > 0 then
+		if item.bop then
+			row._rightTop:SetText("拾取绑定")
+			row._rightTop:SetTextColor(T.Unpack(T.Colors.epic))
+		elseif item.effectivePrice and item.effectivePrice > 0 then
 			local prefix = item.preferCraft and "自烹 " or "AH "
 			row._rightTop:SetText(prefix .. ns.Compat.FormatMoneyPlain(item.effectivePrice))
 			row._rightTop:SetTextColor(T.Unpack(item.grade == "C" and T.Colors.orange or T.Colors.green))
@@ -2857,14 +2953,16 @@ local function renderFoodTab(report, child)
 		end
 
 		local buyQty = item.defaultBuyQty or 10
-		local queued = (not item.preferCraft and ns.ShoppingList and ns.ShoppingList.IsQueued(item.itemID))
-		row._rightSub:SetText(item.preferCraft and "自制更省" or (ahOpen and "去搜拍卖行" or (queued and "已在清单" or ("加清单 x" .. tostring(buyQty)))))
+		local queued = (not item.preferCraft and not item.bop and ns.ShoppingList and ns.ShoppingList.IsQueued(item.itemID))
+		row._rightSub:SetText(item.bop and "赞扎/诅咒兑换" or (item.preferCraft and "自制更省" or (ahOpen and "去搜拍卖行" or (queued and "已在清单" or ("加清单 x" .. tostring(buyQty))))))
 		row._tipTitle = string.format("#%d %s (%s · 需%d级)", idx, item.name or "", item.category or "食药", item.reqLv or 1)
 		row._tipText = (item.effect or "") .. "\n" .. (item.costNote or "")
-			.. (item.grade and ("\n性价比评级：" .. item.grade .. " 级（结合属性提升与实时价格）") or "\n在拍卖行点击「一键扫描」即可自动排出性价比")
-			.. "\n点击：" .. (ahOpen and "立即在拍卖行搜索该物品" or (item.preferCraft and "打开专业自制" or ("加入跨角色购物清单 x" .. tostring(buyQty))))
+			.. (item.bop and "\n拾取绑定团本增益，不可拍卖行购买" or (item.grade and ("\n性价比评级：" .. item.grade .. " 级（结合属性提升与实时价格）") or "\n在拍卖行点击「一键扫描」即可自动排出性价比"))
+			.. "\n点击：" .. (item.bop and "在聊天框输出兑换说明" or (ahOpen and "立即在拍卖行搜索该物品" or (item.preferCraft and "打开专业自制" or ("加入跨角色购物清单 x" .. tostring(buyQty)))))
 		row._onClick = function()
-			if ahOpen then
+			if item.bop then
+				ns.Print(string.format("【%s】%s（%s）", item.name or "", item.effect or "", item.costNote or "拾取绑定"))
+			elseif ahOpen then
 				executeAction("ah", item)
 			elseif item.preferCraft and item.profKey then
 				executeAction("open_prof", item)
@@ -3041,9 +3139,25 @@ end
 
 function MainWindow.SetFoodCategory(cat)
 	if cat == "food" or cat == "elixir" or cat == "weapon" then
+		selectedBuffSlot = nil
 		foodCategory = cat
 		MainWindow.Refresh()
 	end
+end
+
+function MainWindow.SelectBuffSimSlot(slotKey)
+	if not slotKey or selectedBuffSlot == slotKey then
+		selectedBuffSlot = nil
+		foodSortMode = "value"
+	else
+		selectedBuffSlot = slotKey
+		foodSortMode = "power"
+	end
+	MainWindow.Refresh()
+end
+
+function MainWindow.GetSelectedBuffSlot()
+	return selectedBuffSlot
 end
 
 function MainWindow.SetFoodSortMode(sm)

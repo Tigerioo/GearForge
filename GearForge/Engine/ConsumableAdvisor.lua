@@ -1096,3 +1096,39 @@ function ConsumableAdvisor.StartScan(categoryKey)
 	}
 	return ns.PriceEngine.StartBatchScan(ids, labelMap[categoryKey or "food"] or "有益食药")
 end
+
+-- Filter all current-level beneficial consumables belonging to a specific Simulated Buff Bar channel,
+-- sorted from best down (default "power" = highest stat upgrade first, or "value" / "cheap").
+function ConsumableAdvisor.GetBuffSlotItems(slotKey, report, sortMode)
+	local rep = report or (ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport())
+	local cons = rep and rep.consumables
+	if not (cons and slotKey) then return {}, nil end
+
+	local slotMeta = nil
+	for _, sl in ipairs((cons.buffLoadout and cons.buffLoadout.slots) or {}) do
+		if sl.key == slotKey then slotMeta = sl; break end
+	end
+
+	local filtered = {}
+	for _, it in ipairs(cons.all or {}) do
+		if it.buffSlot == slotKey then
+			filtered[#filtered + 1] = it
+		end
+	end
+	ConsumableAdvisor.SortEntries(filtered, sortMode or "power")
+	return filtered, slotMeta
+end
+
+function ConsumableAdvisor.StartScanBuffSlot(slotKey, report)
+	if not (ns.PriceEngine and ns.PriceEngine.StartBatchScan) then return false end
+	local list, slotMeta = ConsumableAdvisor.GetBuffSlotItems(slotKey, report, "power")
+	local ids, seen = {}, {}
+	for _, it in ipairs(list) do
+		if it.itemID and not it.bop and not seen[it.itemID] then
+			seen[it.itemID] = true
+			ids[#ids + 1] = it.itemID
+		end
+	end
+	if #ids == 0 then return false end
+	return ns.PriceEngine.StartBatchScan(ids, (slotMeta and slotMeta.name) or "当前增益槽")
+end

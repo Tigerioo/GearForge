@@ -1068,6 +1068,19 @@ check(hpMap.elixir_heal ~= nil and hpMap.elixir_mpr ~= nil and hpMap.elixir_int 
 	"Lv.60 Holy Priest includes Healing, MP5, Intellect, and Spirit stackable slots")
 check(hpMap.elixir_sp == nil and hpMap.elixir_school == nil and hpMap.elixir_str == nil,
 	"Lv.60 Holy Priest excludes Caster Spell Power and Strength slots")
+
+-- D. Buff-slot filtering (GetBuffSlotItems): clicking 力量 / 敏捷 / 攻强 / 食物 returns ONLY that channel sorted best-first!
+local repWrapW = { consumables = repW60 }
+for _, sk in ipairs({ "well_fed", "elixir_str", "elixir_agi", "elixir_ap" }) do
+	local flist, smeta = ns.ConsumableAdvisor.GetBuffSlotItems(sk, repWrapW, "power")
+	check(smeta ~= nil and #flist >= 2, "GetBuffSlotItems('" .. sk .. "') returns >= 2 level-appropriate items (got " .. #flist .. ")")
+	local okMono, okSlot = true, true
+	for i = 1, #flist do
+		if flist[i].buffSlot ~= sk then okSlot = false end
+		if i > 1 and (flist[i].powerScore or 0) > (flist[i - 1].powerScore or 0) then okMono = false end
+	end
+	check(okSlot and okMono, "GetBuffSlotItems('" .. sk .. "') strictly matches slot & sorts best-first")
+end
 end)()
 
 print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))

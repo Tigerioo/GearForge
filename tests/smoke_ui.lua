@@ -449,11 +449,20 @@ check(not _G.GearForgeSearchBar:IsShown(),
 	"Global gear search bar hides cleanly on non-gear tabs to maximize buff/list space")
 check(_G.GearForgeBuffSimSlot1 ~= nil and _G.GearForgeBuffSimSlot1:IsShown(),
 	"Simulated Buff Bar creates clickable buff slot icons")
+-- Left-Click filters the list below to THAT exact buff slot (best-first!) & clicking again clears filter
+_G.GearForgeBuffSimSlot1:Click("LeftButton")
+check(ns.MainWindow.GetSelectedBuffSlot() == "well_fed" and _G.GearForgeMainWindow._rTitle:GetText():find("筛选增益", 1, true) ~= nil,
+	"Left-clicking Buff Bar icon filters list below to that exact buff channel")
+check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "排序:最高提升",
+	"Clicking a buff slot defaults to 排序:最高提升 (best-first)")
+_G.GearForgeBuffSimSlot1:Click("LeftButton")
+check(ns.MainWindow.GetSelectedBuffSlot() == nil, "Left-clicking selected buff slot again clears filter back to full category")
+-- Right-Click toggles slot ON/OFF in simulated Buff Total!
 local titleBefore = _G.GearForgeFoodBuffBar._title:GetText()
-_G.GearForgeBuffSimSlot1:Click("LeftButton")
+_G.GearForgeBuffSimSlot1:Click("RightButton")
 check(_G.GearForgeFoodBuffBar._title:GetText() ~= titleBefore,
-	"Left-clicking a buff slot toggles it in the simulator & updates header count")
-_G.GearForgeBuffSimSlot1:Click("LeftButton")
+	"Right-clicking a buff slot toggles it in the simulator & updates header count")
+_G.GearForgeBuffSimSlot1:Click("RightButton")
 ns.ShoppingList.ClearAll()
 _G.GearForgeFoodBuffBar._addAllBtn:Click("LeftButton")
 check(ns.ShoppingList.GetPendingCount() > 0,
