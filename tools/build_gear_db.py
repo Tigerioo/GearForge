@@ -966,16 +966,28 @@ def main():
     special_sources = {}
     special_by_inv = defaultdict(list)
 
+    # Load cached Forever BiS item IDs (from tools/sync_forever_bis.py) so 100% of BiS items exist in Items.lua
+    bis_item_ids = set()
+    bis_cache_path = os.path.join(ROOT, "tools", "forever_bis_cache.json")
+    if os.path.exists(bis_cache_path):
+        try:
+            with open(bis_cache_path, "r", encoding="utf-8") as bf:
+                bis_cache = json.load(bf)
+                bis_item_ids = {int(x) for x in bis_cache.get("all_bis_item_ids", [])}
+        except Exception:
+            bis_item_ids = set()
+
     for iid, item in sorted(all_items.items()):
         citem = codex_items.get(str(iid))
         is_quest_rew = (iid in quest_reward_ids) or (iid in CURATED_MILESTONES)
+        is_bis_item = iid in bis_item_ids
         meaningful = has_meaningful_stats(item)
         name = item_zh_name(iid)
 
-        # Skip retired / nosource items unless explicitly awarded by an active quest
-        if not is_quest_rew and citem and citem.get("status") in ("retired", "nosource"):
+        # Skip retired / nosource items unless explicitly awarded by an active quest or in BiS lists
+        if not is_quest_rew and not is_bis_item and citem and citem.get("status") in ("retired", "nosource"):
             continue
-        if not is_quest_rew and (name.startswith("装备 #") or "TEST" in name.upper() or "PH " in name.upper()):
+        if not is_quest_rew and not is_bis_item and (name.startswith("装备 #") or "TEST" in name.upper() or "PH " in name.upper()):
             continue
 
         # 3a. 5-Man Dungeon Boss Drops (prefer wing-specific DungeonsForeverGear label, enriched with ALL Codex 28 dungeons!)
@@ -1023,7 +1035,8 @@ def main():
         #     so Global Gear Search truly covers EVERY real piece of equipment without polluting AH/Dungeon/Raid pools!
         is_searchable_extra = (
             not is_quest_rew and not is_boe and not dung_rec and not raid_rec and not spec_rec
-            and item["inv"] in EQUIP_INV_TYPES and item["q"] >= 2 and meaningful
+            and item["inv"] in EQUIP_INV_TYPES
+            and ((item["q"] >= 2 and meaningful) or is_bis_item)
             and iid not in (13262, 17142, 17782, 17783, 18582, 18583, 18584) # unobtainable GM/cut legendaries
         )
 

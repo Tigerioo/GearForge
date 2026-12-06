@@ -89,6 +89,7 @@ promised_labels = [
     "无限服露营 / 睡袋 / 营火体检", "自己附魔", "去买材料",
     "自烹更省 · 打开烹饪", "去拍卖行购买", "排序:性价比",
     "模拟可叠 BUFF 栏", "一键补缺入清单", "满Buff总加成",
+    "BiS清单", "全套3D试穿", "仅看未获取",
 ]
 miss_lbl = [b for b in promised_labels if b not in lua_all]
 if miss_lbl:
@@ -143,7 +144,7 @@ assert(ns.DungeonDrops[7717] and ns.DungeonDrops[7718], "Missing Scarlet Armory 
 assert(ns.DungeonDropsMeta.count >= 2000, "Expected >=2000 5-man dungeon drops")
 assert(ns.DungeonDropsMeta.raids >= 600, "Expected >=600 Lv.60 raid drops across 7 raids")
 assert(ns.DungeonDropsMeta.special >= 700, "Expected >=700 rep & faction-tagged PvP items")
-assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.uniqueItems >= 300, "Expected >=300 Forever BiS items")
+assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500, "Expected 5 phases & >=1500 Forever BiS items")
 assert(ns.QuestUpgrades[1792], "Missing quest 1792 Whirlwind Weapon")
 assert(ns.CampBuffs.SleepingBag.itemID == 211527 and ns.CampBuffs.SleepingBag.name == "舒适的睡袋", "Missing 211527 Sleeping Bag")
 assert(ns.CampBuffs.BuffSpellID == 1229741, "Missing camp buff spell 1229741")

@@ -222,6 +222,9 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 		lastReport.slotSummaries = summaries
 		lastReport.bestSlotID = bestSlotID
 	end
+	if ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist then
+		lastReport.bis = ns.SlotCatalog.GetBisChecklist(lastReport, nil, overrideOpts)
+	end
 
 	-- Persist current character's BOE/enchant-mat/consumable watchlist into account-level sharedWatchlist
 	if not overrideOpts and ns.AHUpgradeScanner and ns.AHUpgradeScanner.SaveCharWatchlist then

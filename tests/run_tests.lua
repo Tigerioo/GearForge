@@ -1083,5 +1083,70 @@ for _, sk in ipairs({ "well_fed", "elixir_str", "elixir_agi", "elixir_ap" }) do
 end
 end)()
 
+---------------------------------------------------------------------------
+section("20. Forever 1.60.1 Dual-Source 16-Slot BiS Checklists (Lv.20/30/40/50/60)")
+---------------------------------------------------------------------------
+;(function()
+check(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500,
+	"BisTags covers all 5 Forever phases (20/30/40/50/60) & >=1500 unique BiS items")
+
+-- Every single (phase, class, spec) in Weights.Specs MUST have a populated SlotList & 100% of items MUST exist in ns.Items!
+local missingSpecs = 0
+local missingItems = 0
+for _, lv in ipairs({ 20, 30, 40, 50, 60 }) do
+	for classFile, specs in pairs(ns.Weights.Specs) do
+		for _, sp in ipairs(specs) do
+			local sl = ns.BisTags.GetSpecList(classFile, sp.key, lv)
+			local cnt = 0
+			if type(sl) == "table" then
+				for _sid, sd in pairs(sl) do
+					cnt = cnt + 1
+					for _, pRec in ipairs(sd.p or {}) do
+						if not ns.Items[pRec[1]] then missingItems = missingItems + 1 end
+					end
+				end
+			end
+			if cnt < 12 then missingSpecs = missingSpecs + 1 end
+		end
+	end
+end
+check(missingSpecs == 0, "All 5 phases x 28 specs (140 BiS checklists) have >=12 populated slots (missing=" .. missingSpecs .. ")")
+check(missingItems == 0, "100% of referenced Forever BiS itemIDs exist in GearForge/Data/Items.lua (missing=" .. missingItems .. ")")
+
+-- Lv.60 Holy Priest checklist contains Forever 1.60.1 Bad Hat #260212 (Head) & Truefaith #14154 (Chest) + tracks live equip!
+local snapHP60 = ns.GearInspector.BuildSnapshot({
+	classFile = "PRIEST", level = 60, faction = "Horde", raceFile = "Undead", specKey = "holy_priest",
+	slots = {
+		[1] = { slotID = 1, itemID = 260212, name = "坏帽子", q = 3, ilvl = 56, inv = 1, cls = 4, sub = 1, s = { int = 17, spi = 17, heal = 37 } },
+	},
+})
+local bisHP = ns.SlotCatalog.GetBisChecklist({ snapshot = snapHP60 }, 60)
+check(bisHP.level == 60 and bisHP.totalSlots >= 16, "Lv.60 Holy Priest BiS checklist renders >=16 slots")
+check(bisHP.ownedCount >= 1 and bisHP.equippedCount >= 1, "Wearing #260212 Bad Hat immediately marks Head slot owned & equipped")
+local hpHead, hpChest
+for _, sl in ipairs(bisHP.slots) do
+	if sl.slotID == 1 then hpHead = sl end
+	if sl.slotID == 5 then hpChest = sl end
+end
+check(hpHead and hpHead.primary.itemID == 260212 and hpHead.status == "equipped" and hpHead.primary.kind == "quest",
+	"Lv.60 Holy Priest Head BiS resolves #260212 坏帽子 with equipped status & quest source")
+check(hpChest and hpChest.primary.itemID == 14154 and #hpChest.alts >= 1,
+	"Lv.60 Holy Priest Chest BiS resolves #14154 信念外衣 with ranked alternatives")
+
+-- Lv.40 & Lv.60 Fury Warrior checklists + gold BiS tags light up across phases!
+local snapW34 = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 34, faction = "Alliance", raceFile = "Human", specKey = "fury", slots = {},
+})
+local bisW40 = ns.SlotCatalog.GetBisChecklist({ snapshot = snapW34 }) -- auto PickDefaultLevel(34) -> 40!
+check(bisW40.level == 40 and bisW40.totalSlots >= 15 and #bisW40.allPrimaryIDs >= 15,
+	"Lv.34 Warrior defaults to Lv.40 BiS checklist with >=15 slots & full-set Try-On IDs")
+local tag40 = ns.BisTags.GetTag(7719, "WARRIOR", "fury", 34)
+check(tag40 ~= nil and tag40.level == 40 and tag40.label == "40级BiS",
+	"BisTags.GetTag lights up [40级BiS] on #7719 狂暴者头盔 for Lv.34 Warrior")
+local tag60 = ns.BisTags.GetTag(260212, "PRIEST", "holy_priest", 60)
+check(tag60 ~= nil and tag60.level == 60 and tag60.label == "60级BiS",
+	"BisTags.GetTag lights up [60级BiS] on #260212 坏帽子 for Lv.60 Holy Priest")
+end)()
+
 print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))
 if failed > 0 then os.exit(1) end

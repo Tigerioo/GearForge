@@ -659,8 +659,41 @@ check(math.abs(ns.GetUIScale() - 1.40) < 0.001, "/gf scale clamps maximum scale 
 slash("scale 50")
 check(math.abs(ns.GetUIScale() - 0.85) < 0.001, "/gf scale clamps minimum scale safely to 85%")
 
+-- 6.5 Forever 1.60.1 16-Slot BiS Checklist Tab (/gf bis) + Phase Switcher + Full-Set 3D Try-On!
+slash("bis")
+check(_G.GearForgeMainWindow:IsShown() and _G.GearForgeBisHeaderCard ~= nil and _G.GearForgeBisHeaderCard:IsShown(),
+	"/gf bis opens 获取路线 -> BiS清单 with pinned Phase & Progress Header Card")
+check(_G.GearForgeMainWindow._rTitle:GetText():find("40级", 1, true) ~= nil,
+	"Lv.39 Warrior /gf bis defaults automatically to 40级 BiS checklist")
+check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "全套3D试穿",
+	"BiS Checklist view shows 全套3D试穿 button in top-right header")
+_G.GearForgeMainWindow._modeBtn:Click("LeftButton")
+slash("bis 60")
+check(_G.GearForgeMainWindow._rTitle:GetText():find("60级", 1, true) ~= nil,
+	"/gf bis 60 switches cleanly to Lv.60 BiS checklist")
+_G.GearForgeBisHeaderCard._missBtn:Click("LeftButton")
+_G.GearForgeBisHeaderCard._missBtn:Click("LeftButton")
+-- Find first visible BiS slot card -> Left-Click expands drawer, Right-Click opens Quick Copy Popup!
+local firstBisCard
+for _, ch in ipairs(_G.GearForgeMainWindow._child._children or {}) do
+	if ch._detailBtn and ch._icBtn and ch:IsShown() then
+		firstBisCard = ch
+		break
+	end
+end
+check(firstBisCard ~= nil, "BiS Checklist renders visible 16-slot BiS cards")
+if firstBisCard then
+	firstBisCard:Click("LeftButton")
+	check(firstBisCard._drawer:IsShown(), "Left-clicking a BiS card expands alternatives & enchant drawer")
+	firstBisCard:Click("RightButton")
+	check(_G.GearForgeCopyPopup ~= nil and _G.GearForgeCopyPopup:IsShown(),
+		"Right-clicking a BiS card opens Quick Copy Popup cleanly when AH is closed")
+	_G.GearForgeCopyPopup:Hide()
+end
+ns.MainWindow.Hide()
+
 -- 7. Exercise all remaining slash commands cleanly
-for _, cmd in ipairs({ "scale", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
+for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
 	slash(cmd)
 end
 check(ns.Navigator.IsNavActive() == false, "Post-reset navActive remains false")

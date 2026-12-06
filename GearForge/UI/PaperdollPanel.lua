@@ -95,6 +95,28 @@ function PaperdollPanel.TryOn(itemID, itemName)
 	return ok
 end
 
+function PaperdollPanel.TryOnSet(itemIDs, setLabel)
+	if not (modelFrame and type(itemIDs) == "table" and #itemIDs > 0) then return false end
+	if modelFrame.SetUnit then pcall(modelFrame.SetUnit, modelFrame, "player") end
+	if modelFrame.Dress then pcall(modelFrame.Dress, modelFrame) end
+	local tried = 0
+	for _, iid in ipairs(itemIDs) do
+		if iid and modelFrame.TryOn then
+			local ok = pcall(modelFrame.TryOn, modelFrame, "item:" .. tostring(iid))
+			if not ok then
+				ok = pcall(modelFrame.TryOn, modelFrame, iid)
+			end
+			if ok then tried = tried + 1 end
+		end
+	end
+	tryOnItemName = setLabel or string.format("整套 BiS（%d 件）", tried)
+	if panel and panel._tryBanner then
+		panel._tryBanner._txt:SetText("试穿预览：" .. tryOnItemName)
+		panel._tryBanner:Show()
+	end
+	return tried > 0
+end
+
 local function createSlotButton(parent, slotDef, size)
 	local T = ns.Theme
 	local btn = CreateFrame("Button", "GearForgeSlotBtn" .. tostring(slotDef.id), parent)

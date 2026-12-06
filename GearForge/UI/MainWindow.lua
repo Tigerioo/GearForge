@@ -23,8 +23,10 @@ local rowPool = {}
 local candPool = {}
 local dungPool = {}
 local cartPool = {}
+local bisPool = {}
 local cartBar
 local ahSummaryCard
+local bisHeaderCard
 local foodBuffBar
 local foodHeaderCard
 local heroCard
@@ -44,8 +46,11 @@ local expandedItemID = nil     -- Accordion: itemID whose Acquisition Route draw
 local expandedDungeonKey = nil -- Accordion: dungeon key expanded in 下副本 view
 local expandedZoneKey = nil    -- Accordion: quest zone key expanded in 做任务(按地区) view
 local expandedRouteItemID = nil -- Accordion: itemID expanded in 用钱买 / 做任务(排行) view
+local expandedBisSlotID = nil  -- Accordion: slotID expanded in BiS清单 view
+local bisLevelOverride = nil   -- nil = auto PickDefaultLevel(playerLv) | 20 | 30 | 40 | 50 | 60
+local bisOnlyMissing = false   -- false = 全部槽位, true = 仅看未获取
 local dungeonShowAll = false   -- false = level-appropriate / Lv.60 endgame; true = all 29 5-man dungeons
-local routeMode = "quest"      -- "quest" (做任务) | "ah" (用钱买) | "dungeon" (下副本)
+local routeMode = "quest"      -- "quest" (做任务) | "ah" (用钱买) | "dungeon" (下副本) | "bis" (BiS清单)
 local questGroupByZone = true  -- true = group quests by starting map/zone; false = flat gain rank
 local foodCategory = "food"    -- "food" | "elixir" | "weapon"
 local foodSortMode = "value"   -- "value" (性价比) | "power" (最高提升) | "cheap" (最便宜)
@@ -468,6 +473,230 @@ end
 
 local function hideUnusedCart(used)
 	for i = used + 1, #cartPool do cartPool[i]:Hide() end
+end
+
+local function hideUnusedBis(used)
+	for i = used + 1, #bisPool do bisPool[i]:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- Pooled 16-Slot BiS Checklist Card & Pinned Phase/Progress Header
+---------------------------------------------------------------------------
+
+local MAX_BIS_PICK_ROWS = 4
+
+local function acquireBisCard(idx, parent)
+	local card = bisPool[idx]
+	if not card then
+		local T = ns.Theme
+		card = CreateFrame("Button", nil, parent)
+		card:SetSize(386, 60)
+		card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		T.StylePanel(card, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.amberBright })
+
+		local icBtn = CreateFrame("Button", nil, card)
+		icBtn:SetSize(34, 34)
+		icBtn:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -12)
+		icBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		T.StylePanel(icBtn, T.Colors.bgInset, T.Colors.border)
+		local icTex = icBtn:CreateTexture(nil, "ARTWORK")
+		icTex:SetPoint("TOPLEFT", icBtn, "TOPLEFT", 2, -2)
+		icTex:SetPoint("BOTTOMRIGHT", icBtn, "BOTTOMRIGHT", -2, 2)
+		icTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		icBtn._tex = icTex
+		icBtn:SetScript("OnEnter", function(self)
+			if GameTooltip and self._itemID then
+				GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+				if GameTooltip.SetItemByID then
+					pcall(GameTooltip.SetItemByID, GameTooltip, self._itemID)
+				elseif GameTooltip.SetHyperlink then
+					pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(self._itemID))
+				end
+				if GameTooltip.AddLine then
+					local ahOpen = ns.PriceEngine and ns.PriceEngine.IsAHOpen and ns.PriceEngine.IsAHOpen()
+					GameTooltip:AddLine(" ")
+					GameTooltip:AddLine(ahOpen
+						and "左键：3D试穿 | 右键：直接在拍卖行搜索 | Shift+右键：复制名称"
+						or "左键：3D试穿 | 右键：弹窗复制物品名称", 0.26, 0.83, 0.77, true)
+				end
+				GameTooltip:Show()
+			end
+		end)
+		icBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		icBtn:SetScript("OnClick", function(self, btn)
+			if btn == "RightButton" then
+				handleItemRightClick(self._itemID, self._itemName, 1)
+			elseif self._itemID and ns.PaperdollPanel then
+				ns.PaperdollPanel.TryOn(self._itemID, self._itemName)
+			end
+		end)
+		card._icBtn = icBtn
+
+		local title = T.CreateFontString(card, 12, T.Colors.text, "LEFT")
+		title:SetPoint("TOPLEFT", icBtn, "TOPRIGHT", 8, 1)
+		title:SetWidth(232)
+		title:SetWordWrap(false)
+		card._title = title
+
+		local statusTxt = T.CreateFontString(card, 11, T.Colors.amberBright, "RIGHT")
+		statusTxt:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -10)
+		statusTxt:SetWidth(82)
+		statusTxt:SetWordWrap(false)
+		card._statusTxt = statusTxt
+
+		local sub = T.CreateFontString(card, 10, T.Colors.textSub, "LEFT")
+		sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+		sub:SetWidth(226)
+		sub:SetWordWrap(false)
+		card._sub = sub
+
+		local detailBtn = T.CreateGhostButton(card, 44, 18, "备选", T.Colors.jade, true)
+		detailBtn:SetPoint("TOPRIGHT", statusTxt, "BOTTOMRIGHT", 0, -4)
+		card._detailBtn = detailBtn
+
+		local tryBtn = T.CreateGhostButton(card, 42, 18, "试穿", T.Colors.amberBright, true)
+		tryBtn:SetPoint("RIGHT", detailBtn, "LEFT", -4, 0)
+		card._tryBtn = tryBtn
+
+		local drawer = CreateFrame("Frame", nil, card)
+		drawer:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -58)
+		drawer:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -58)
+		drawer:SetHeight(110)
+		T.StylePanel(drawer, T.Colors.bgInset, T.Colors.borderAccent)
+
+		drawer._pickRows = {}
+		for r = 1, MAX_BIS_PICK_ROWS do
+			local pr = CreateFrame("Button", nil, drawer)
+			pr:SetSize(350, 21)
+			pr:SetPoint("TOPLEFT", drawer, "TOPLEFT", 8, -6 - (r - 1) * 22)
+			pr:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+			local pl = T.CreateFontString(pr, 11, T.Colors.text, "LEFT")
+			pl:SetPoint("LEFT", pr, "LEFT", 2, 0)
+			pl:SetWidth(252)
+			pl:SetWordWrap(false)
+			pr._left = pl
+
+			local prt = T.CreateFontString(pr, 10, T.Colors.textSub, "RIGHT")
+			prt:SetPoint("RIGHT", pr, "RIGHT", -2, 0)
+			prt:SetWidth(92)
+			prt:SetWordWrap(false)
+			pr._right = prt
+
+			pr:SetScript("OnEnter", function(self)
+				if GameTooltip and self._itemID then
+					GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+					if GameTooltip.SetItemByID then
+						pcall(GameTooltip.SetItemByID, GameTooltip, self._itemID)
+					elseif GameTooltip.SetHyperlink then
+						pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(self._itemID))
+					end
+					if GameTooltip.AddLine then
+						GameTooltip:AddLine(" ")
+						GameTooltip:AddLine("左键：3D试穿 | 右键：拍卖行搜索 / 复制名称", 0.26, 0.83, 0.77, true)
+					end
+					GameTooltip:Show()
+				end
+			end)
+			pr:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+			pr:SetScript("OnClick", function(self, btn)
+				if btn == "RightButton" then
+					handleItemRightClick(self._itemID, self._itemName, 1)
+				elseif self._itemID and ns.PaperdollPanel then
+					ns.PaperdollPanel.TryOn(self._itemID, self._itemName)
+				end
+			end)
+			pr:Hide()
+			drawer._pickRows[r] = pr
+		end
+
+		local enchLine = T.CreateFontString(drawer, 10, T.Colors.jade, "LEFT")
+		enchLine:SetWidth(350)
+		enchLine:SetWordWrap(false)
+		drawer._enchLine = enchLine
+
+		local ctaBtn = T.CreatePrimaryButton(drawer, 236, 24, "带我去获取")
+		ctaBtn:SetPoint("BOTTOMLEFT", drawer, "BOTTOMLEFT", 8, 8)
+		drawer._ctaBtn = ctaBtn
+
+		local extraBtn = T.CreateGhostButton(drawer, 106, 24, "复制名称", T.Colors.text, true)
+		extraBtn:SetPoint("LEFT", ctaBtn, "RIGHT", 8, 0)
+		drawer._extraBtn = extraBtn
+
+		drawer:Hide()
+		card._drawer = drawer
+
+		card:SetScript("OnEnter", function(self)
+			if not self._expanded then
+				self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover))
+			end
+		end)
+		card:SetScript("OnLeave", function(self)
+			self._gfBg:SetVertexColor(T.Unpack(self._expanded and T.Colors.bgCard or T.Colors.bgSubCard))
+		end)
+		card:SetScript("OnClick", function(self, btn)
+			if btn == "RightButton" then
+				handleItemRightClick(self._icBtn._itemID, self._icBtn._itemName, 1)
+			elseif self._onLeftClick then
+				self._onLeftClick()
+			end
+		end)
+
+		bisPool[idx] = card
+	end
+	card:SetParent(parent)
+	return card
+end
+
+local function ensureBisHeaderCard(parent)
+	if bisHeaderCard then
+		bisHeaderCard:SetParent(parent)
+		return bisHeaderCard
+	end
+	local T = ns.Theme
+	bisHeaderCard = CreateFrame("Frame", "GearForgeBisHeaderCard", parent)
+	bisHeaderCard:SetHeight(62)
+	T.StylePanel(bisHeaderCard, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amberBright })
+
+	bisHeaderCard._lvBtns = {}
+	local lvs = { 20, 30, 40, 50, 60 }
+	for i, lv in ipairs(lvs) do
+		local b = T.CreateGhostButton(bisHeaderCard, 48, 22, tostring(lv) .. "级", T.Colors.textSub, true)
+		b:SetPoint("TOPLEFT", bisHeaderCard, "TOPLEFT", 10 + (i - 1) * 52, -6)
+		b:SetScript("OnClick", function()
+			MainWindow.SetBisLevel(lv)
+		end)
+		bisHeaderCard._lvBtns[lv] = b
+	end
+
+	local missBtn = T.CreateGhostButton(bisHeaderCard, 92, 22, "仅看未获取", T.Colors.jade, true)
+	missBtn:SetPoint("TOPRIGHT", bisHeaderCard, "TOPRIGHT", -10, -6)
+	missBtn:SetScript("OnClick", function()
+		MainWindow.ToggleBisOnlyMissing()
+	end)
+	bisHeaderCard._missBtn = missBtn
+
+	local barBg = CreateFrame("Frame", nil, bisHeaderCard)
+	barBg:SetSize(382, 20)
+	barBg:SetPoint("TOPLEFT", bisHeaderCard, "TOPLEFT", 10, -34)
+	T.StylePanel(barBg, T.Colors.bgInset, T.Colors.border)
+	local barFill = barBg:CreateTexture(nil, "ARTWORK")
+	barFill:SetTexture(T.WHITE)
+	barFill:SetVertexColor(T.Unpack(T.Colors.greenBg))
+	barFill:SetPoint("TOPLEFT", barBg, "TOPLEFT", 1, -1)
+	barFill:SetPoint("BOTTOMLEFT", barBg, "BOTTOMLEFT", 1, 1)
+	barFill:SetWidth(2)
+	barBg._fill = barFill
+
+	local barTxt = T.CreateFontString(barBg, 10, T.Colors.text, "LEFT")
+	barTxt:SetPoint("LEFT", barBg, "LEFT", 8, 0)
+	barTxt:SetWidth(366)
+	barTxt:SetWordWrap(false)
+	barBg._txt = barTxt
+	bisHeaderCard._bar = barBg
+
+	bisHeaderCard:Hide()
+	return bisHeaderCard
 end
 
 ---------------------------------------------------------------------------
@@ -1303,13 +1532,13 @@ local function createWindow()
 	win._upBtn = upBtn
 	win._filterBar = filterBar
 
-	-- 3-Way Acquisition Route Switcher Bar (做任务 | 用钱买 | 下副本) — shown in 获取路线 tab!
+	-- 4-Way Acquisition Route Switcher Bar (做任务 | 用钱买 | 下副本 | BiS清单) — shown in 获取路线 tab!
 	local routeBar = CreateFrame("Frame", nil, rightPane)
 	routeBar:SetHeight(26)
 	routeBar:SetPoint("TOPLEFT", rHead, "BOTTOMLEFT", 0, -6)
 	routeBar:SetPoint("TOPRIGHT", rHead, "BOTTOMRIGHT", 0, -6)
 
-	local rQuestBtn = T.CreateGhostButton(routeBar, 130, 24, "做任务 (0)", T.Colors.green, true)
+	local rQuestBtn = T.CreateGhostButton(routeBar, 96, 24, "做任务 (0)", T.Colors.green, true)
 	rQuestBtn:SetPoint("LEFT", routeBar, "LEFT", 0, 0)
 	rQuestBtn:SetScript("OnClick", function()
 		routeMode = "quest"
@@ -1318,7 +1547,7 @@ local function createWindow()
 	end)
 	routeBar._questBtn = rQuestBtn
 
-	local rAHBtn = T.CreateGhostButton(routeBar, 130, 24, "用钱买 (0)", T.Colors.amberBright, true)
+	local rAHBtn = T.CreateGhostButton(routeBar, 96, 24, "用钱买 (0)", T.Colors.amberBright, true)
 	rAHBtn:SetPoint("LEFT", rQuestBtn, "RIGHT", 6, 0)
 	rAHBtn:SetScript("OnClick", function()
 		routeMode = "ah"
@@ -1327,13 +1556,22 @@ local function createWindow()
 	end)
 	routeBar._ahBtn = rAHBtn
 
-	local rDungBtn = T.CreateGhostButton(routeBar, 130, 24, "下副本 (0)", T.Colors.jade, true)
+	local rDungBtn = T.CreateGhostButton(routeBar, 96, 24, "下副本 (0)", T.Colors.jade, true)
 	rDungBtn:SetPoint("LEFT", rAHBtn, "RIGHT", 6, 0)
 	rDungBtn:SetScript("OnClick", function()
 		routeMode = "dungeon"
 		MainWindow.Refresh()
 	end)
 	routeBar._dungBtn = rDungBtn
+
+	local rBisBtn = T.CreateGhostButton(routeBar, 96, 24, "BiS清单", T.Colors.amberBright, true)
+	rBisBtn:SetPoint("LEFT", rDungBtn, "RIGHT", 6, 0)
+	rBisBtn:SetScript("OnClick", function()
+		routeMode = "bis"
+		expandedBisSlotID = nil
+		MainWindow.Refresh()
+	end)
+	routeBar._bisBtn = rBisBtn
 
 	routeBar:Hide()
 	win._routeBar = routeBar
@@ -1392,8 +1630,10 @@ end
 
 local function setRightHeaderChrome(mode)
 	if ahSummaryCard then ahSummaryCard:Hide() end
+	if bisHeaderCard then bisHeaderCard:Hide() end
 	if foodBuffBar then foodBuffBar:Hide() end
 	if foodHeaderCard then foodHeaderCard:Hide() end
+	if mode ~= "bis" then hideUnusedBis(0) end
 
 	local showSearch = (mode == true or mode == "slot" or mode == "search" or mode == "overview")
 	if win._searchBar and win._rHead then
@@ -1445,6 +1685,18 @@ local function setRightHeaderChrome(mode)
 		fcard:Show()
 		win._scroll:ClearAllPoints()
 		win._scroll:SetPoint("TOPLEFT", fcard, "BOTTOMLEFT", 0, -6)
+		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
+	elseif mode == "bis" then
+		win._baseCard:Hide()
+		win._filterBar:Hide()
+		if win._routeBar then win._routeBar:Show() end
+		local bh = ensureBisHeaderCard(win._rightPane)
+		bh:ClearAllPoints()
+		bh:SetPoint("TOPLEFT", win._routeBar, "BOTTOMLEFT", 0, -6)
+		bh:SetPoint("TOPRIGHT", win._routeBar, "BOTTOMRIGHT", 0, -6)
+		bh:Show()
+		win._scroll:ClearAllPoints()
+		win._scroll:SetPoint("TOPLEFT", bh, "BOTTOMLEFT", 0, -6)
 		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
 	elseif mode == "routes" then
 		win._baseCard:Hide()
@@ -2032,12 +2284,255 @@ local function updateRouteBarBadges(report)
 	local qCnt = (report.questRoutes and report.questRoutes.totalQuests) or #(report.quests or {})
 	local aCnt = (report.ahRoutes and report.ahRoutes.totalSlots) or 0
 	local dCnt = (report.dungeons and report.dungeons.totalDungeons) or 0
+	local bisSum = report.bis
 	rb._questBtn:SetLabel(string.format("做任务 (%d)", qCnt))
 	rb._ahBtn:SetLabel(string.format("用钱买 (%d)", aCnt))
 	rb._dungBtn:SetLabel(string.format("下副本 (%d)", dCnt))
+	if rb._bisBtn then
+		if bisSum and (bisSum.totalSlots or 0) > 0 then
+			rb._bisBtn:SetLabel(string.format("BiS (%d/%d)", bisSum.ownedCount or 0, bisSum.totalSlots))
+		else
+			rb._bisBtn:SetLabel("BiS清单")
+		end
+		rb._bisBtn:SetActive(routeMode == "bis")
+	end
 	rb._questBtn:SetActive(routeMode == "quest")
 	rb._ahBtn:SetActive(routeMode == "ah")
 	rb._dungBtn:SetActive(routeMode == "dungeon")
+end
+
+local function renderBisRouteTab(report, child)
+	local T = ns.Theme
+	if heroCard then heroCard:Hide() end
+	if cartBar then cartBar:Hide() end
+	hideUnusedRows(0)
+	hideUnusedCands(0)
+	hideUnusedDungeons(0)
+	hideUnusedCart(0)
+	setRightHeaderChrome("bis")
+	updateRouteBarBadges(report)
+
+	local bis = (ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist)
+		and ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride)
+		or (report.bis or { level = 60, slots = {}, totalSlots = 0, ownedCount = 0, equippedCount = 0, bagCount = 0, missingCount = 0, pct = 0, allPrimaryIDs = {} })
+
+	win._rTitle:SetText(string.format("BiS 毕业清单 · %s（%d级）", bis.specName or "专精", bis.level or 60))
+	win._modeBtn:SetLabel("全套3D试穿")
+	win._modeBtn:SetScript("OnClick", function()
+		if ns.PaperdollPanel and ns.PaperdollPanel.TryOnSet and bis.allPrimaryIDs and #bis.allPrimaryIDs > 0 then
+			ns.PaperdollPanel.TryOnSet(bis.allPrimaryIDs, string.format("%d级 %s 全套 BiS", bis.level or 60, bis.specName or ""))
+		end
+	end)
+	win._modeBtn:Show()
+
+	local bh = ensureBisHeaderCard(win._rightPane)
+	for lv, btn in pairs(bh._lvBtns) do
+		btn:SetActive(lv == bis.level)
+	end
+	bh._missBtn:SetActive(bisOnlyMissing)
+	local pct = (bis.totalSlots and bis.totalSlots > 0) and ((bis.ownedCount or 0) / bis.totalSlots) or 0
+	bh._bar._fill:SetWidth(max(2, floor(pct * 380)))
+	bh._bar._txt:SetText(string.format("%d级进度：%d/%d (%d%%) · 已穿 %d · 背包 %d · 待获取 %d",
+		bis.level or 60, bis.ownedCount or 0, bis.totalSlots or 0, bis.pct or 0,
+		bis.equippedCount or 0, bis.bagCount or 0, bis.missingCount or 0))
+
+	local displaySlots = {}
+	for _, sl in ipairs(bis.slots or {}) do
+		if not bisOnlyMissing or not sl.owned then
+			displaySlots[#displaySlots + 1] = sl
+		end
+	end
+
+	if #displaySlots == 0 then
+		hideUnusedBis(0)
+		local row = acquireRow(1, child)
+		row:ClearAllPoints()
+		row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+		T.AddLeftAccentBar(row, T.Colors.green)
+		row._glyph:SetKind("check")
+		row._glyph:SetColor(T.Colors.green)
+		row._glyph:Show()
+		row._title:ClearAllPoints()
+		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
+		row._title:SetText(bisOnlyMissing and string.format("恭喜！%d级 BiS 全部位均已获取", bis.level or 60) or "当前阶段暂无 BiS 配置")
+		row._sub:SetText(bisOnlyMissing and "点击上方「仅看未获取」可查看全部部位及推荐附魔，或切换下一阶段目标。" or "请尝试切换上方 20/30/40/50/60 级阶段标签。")
+		row._rightTop:SetText("已完成")
+		row._rightTop:SetTextColor(T.Unpack(T.Colors.green))
+		row._rightSub:SetText("")
+		row._onClick = nil
+		row:Show()
+		return 68
+	end
+
+	local ahOpen = ns.PriceEngine and ns.PriceEngine.IsAHOpen and ns.PriceEngine.IsAHOpen()
+	local y = 0
+	local usedB = 0
+	for _, sl in ipairs(displaySlots) do
+		local p = sl.primary
+		if p then
+			usedB = usedB + 1
+			local card = acquireBisCard(usedB, child)
+			card:ClearAllPoints()
+			card:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
+
+			local isExp = (expandedBisSlotID == sl.slotID)
+			card._expanded = isExp
+
+			local barCol = (sl.status == "equipped" and T.Colors.green)
+				or ((sl.status == "alt_equipped" or sl.status == "bag" or sl.status == "alt_bag") and T.Colors.jade)
+				or (p.kind == "raid" and T.Colors.epic)
+				or (p.kind == "quest" and T.Colors.green)
+				or (p.kind == "dungeon" and T.Colors.jade)
+				or T.Colors.amberBright
+			T.AddLeftAccentBar(card, barCol)
+			card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
+
+			card._icBtn._itemID = p.itemID
+			card._icBtn._itemName = p.itemName
+			card._icBtn._tex:SetTexture(ns.Compat.GetItemIcon(p.itemID))
+
+			card._title:SetText(string.format("[%s] %s【%s】|r 装等%d",
+				sl.slotName or "装", T.QualityHex(p.quality), p.itemName or "装备", p.ilvl or 0))
+
+			local stLabel, stCol
+			if sl.status == "equipped" then
+				stLabel, stCol = "已穿戴", T.Colors.green
+			elseif sl.status == "bag" then
+				stLabel, stCol = "背包已有", T.Colors.jade
+			elseif sl.status == "alt_equipped" then
+				stLabel, stCol = "备选已穿", T.Colors.jade
+			elseif sl.status == "alt_bag" then
+				stLabel, stCol = "备选在包", T.Colors.jade
+			else
+				stLabel, stCol = "待获取", T.Colors.amberBright
+			end
+			card._statusTxt:SetText(stLabel)
+			card._statusTxt:SetTextColor(T.Unpack(stCol))
+
+			local altCnt = #(sl.alts or {})
+			local altStr = altCnt > 0 and (" · 备选" .. tostring(altCnt) .. "件") or ""
+			local enchBrief = (sl.enchant and sl.enchant ~= "") and (" | 附魔:" .. sl.enchant) or ""
+			card._sub:SetText((p.sourceLine or p.sourceTag or "") .. altStr .. enchBrief)
+
+			card._tryBtn:SetScript("OnClick", function()
+				if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(p.itemID, p.itemName) end
+			end)
+			local function toggleExp()
+				expandedBisSlotID = (expandedBisSlotID == sl.slotID) and nil or sl.slotID
+				if expandedBisSlotID and ns.PaperdollPanel then
+					ns.PaperdollPanel.TryOn(p.itemID, p.itemName)
+				end
+				MainWindow.Refresh()
+			end
+			card._detailBtn:SetLabel(isExp and "收起" or "备选")
+			card._detailBtn:SetActive(isExp)
+			card._detailBtn:SetScript("OnClick", toggleExp)
+			card._onLeftClick = toggleExp
+
+			if isExp then
+				local dr = card._drawer
+				local picks = sl.picks or { p }
+				local showN = math.min(MAX_BIS_PICK_ROWS, #picks)
+				for r = 1, MAX_BIS_PICK_ROWS do
+					local prow = dr._pickRows[r]
+					local pk = picks[r]
+					if pk and r <= showN then
+						prow._itemID = pk.itemID
+						prow._itemName = pk.itemName
+						local rankTag = (r == 1) and "|cffF2AA61[#1 BiS]|r"
+							or string.format("|cffB8ABA0[备%d%s]|r", r - 1, (pk.deltaPct and pk.deltaPct < 0) and (tostring(pk.deltaPct) .. "%") or "")
+						prow._left:SetText(string.format("%s %s【%s】|r · %s",
+							rankTag, T.QualityHex(pk.quality), pk.itemName or "", pk.sourceTag or ""))
+						if pk.status == "equipped" then
+							prow._right:SetText("|cff58C98F已穿戴|r")
+						elseif pk.status == "bag" then
+							prow._right:SetText("|cff42D4C4背包已有|r")
+						elseif pk.kind == "ah" and pk.price and pk.price > 0 then
+							prow._right:SetText("|cffF2AA61" .. ns.Compat.FormatMoneyPlain(pk.price) .. "|r")
+						else
+							prow._right:SetText("|cff9C9289" .. (pk.easy and "易获取" or "待获取") .. "|r")
+						end
+						prow:Show()
+					else
+						prow:Hide()
+					end
+				end
+
+				local hasEnch = (sl.enchant and sl.enchant ~= "")
+				local enchH = 0
+				if hasEnch then
+					dr._enchLine:ClearAllPoints()
+					dr._enchLine:SetPoint("TOPLEFT", dr, "TOPLEFT", 10, -10 - showN * 22)
+					dr._enchLine:SetText("推荐附魔：" .. sl.enchant)
+					dr._enchLine:Show()
+					enchH = 20
+				else
+					dr._enchLine:Hide()
+				end
+
+				local drawerH = 14 + showN * 22 + enchH + 34
+				dr:SetHeight(drawerH)
+
+				if p.kind == "ah" then
+					dr._ctaBtn:SetLabel(ahOpen and "在拍卖行搜索 #1 BiS" or "带我去最近拍卖师")
+					dr._ctaBtn:SetScript("OnClick", function() executeAction("ah", p) end)
+					local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID)
+					dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
+					dr._extraBtn:SetScript("OnClick", function()
+						if ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID) then
+							MainWindow.OpenTab("cart")
+						elseif ns.ShoppingList then
+							ns.ShoppingList.Add({
+								itemID = p.itemID,
+								name = p.itemName,
+								qty = 1,
+								kind = "ah",
+								slotName = sl.slotName,
+								note = string.format("%d级BiS", bis.level or 60),
+							})
+							MainWindow.Refresh()
+						end
+					end)
+				elseif p.navTarget then
+					dr._ctaBtn:SetLabel(p.actionLabel or "带我去获取")
+					dr._ctaBtn:SetScript("OnClick", function() executeAction("nav", p) end)
+					dr._extraBtn:SetLabel(hasEnch and "去附魔体检" or "复制名称")
+					dr._extraBtn:SetScript("OnClick", function()
+						if hasEnch then
+							MainWindow.OpenTab("enchant")
+						else
+							MainWindow.ShowCopyPopup(p.itemName, p.itemID)
+						end
+					end)
+				else
+					dr._ctaBtn:SetLabel("打印获取说明")
+					dr._ctaBtn:SetScript("OnClick", function()
+						ns.Print(string.format("%d级BiS【%s】[%s]：%s（编号 #%d）",
+							bis.level or 60, p.itemName or "", sl.slotName or "", p.sourceLine or "", p.itemID or 0))
+					end)
+					dr._extraBtn:SetLabel(hasEnch and "去附魔体检" or "复制名称")
+					dr._extraBtn:SetScript("OnClick", function()
+						if hasEnch then
+							MainWindow.OpenTab("enchant")
+						else
+							MainWindow.ShowCopyPopup(p.itemName, p.itemID)
+						end
+					end)
+				end
+
+				dr:Show()
+				card:SetHeight(66 + drawerH)
+				y = y + 72 + drawerH
+			else
+				card:SetHeight(60)
+				card._drawer:Hide()
+				y = y + 65
+			end
+			card:Show()
+		end
+	end
+	hideUnusedBis(usedB)
+	return max(68, y + 8)
 end
 
 local function renderQuestRouteTab(report, child)
@@ -3438,6 +3933,8 @@ function MainWindow.Refresh()
 			contentH = renderQuestRouteTab(report, win._child)
 		elseif routeMode == "ah" then
 			contentH = renderAHRouteTab(report, win._child)
+		elseif routeMode == "bis" then
+			contentH = renderBisRouteTab(report, win._child)
 		else
 			contentH = renderDungeonTab(report, win._child)
 		end
@@ -3514,11 +4011,40 @@ function MainWindow.OpenTab(tabKey)
 	elseif tabKey == "ah" then
 		routeMode = "ah"
 		ns.GetDB().ui.activeTab = "routes"
+	elseif tabKey == "bis" then
+		routeMode = "bis"
+		ns.GetDB().ui.activeTab = "routes"
 	else
 		ns.GetDB().ui.activeTab = tabKey or "gear"
 	end
 	if tabKey == "gear" then viewOverview = false end
 	MainWindow.Show()
+end
+
+function MainWindow.SetBisLevel(lv)
+	if lv == 20 or lv == 30 or lv == 40 or lv == 50 or lv == 60 then
+		bisLevelOverride = lv
+		expandedBisSlotID = nil
+		MainWindow.Refresh()
+	end
+end
+
+function MainWindow.GetBisLevel()
+	return bisLevelOverride
+end
+
+function MainWindow.ToggleBisOnlyMissing()
+	bisOnlyMissing = not bisOnlyMissing
+	expandedBisSlotID = nil
+	MainWindow.Refresh()
+end
+
+function MainWindow.OpenBis(lv)
+	if lv == 20 or lv == 30 or lv == 40 or lv == 50 or lv == 60 then
+		bisLevelOverride = lv
+	end
+	expandedBisSlotID = nil
+	MainWindow.OpenTab("bis")
 end
 
 ns.On("ADDON_READY", createWindow)
