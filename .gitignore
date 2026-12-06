@@ -4,3 +4,5 @@ dist/
 *.zip
 *.log
 *.tmp
+__pycache__/
+*.pyc
