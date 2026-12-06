@@ -5,8 +5,6 @@
 --       32x32 quality-bordered icons with native GameTooltip hover, and 1-click scan/clear.
 --   * Tab 2 (装绑排行): Smart Bank-Alt vs Main scan controls, visual scan progress bar,
 --       quick filters ("全部" / "仅看有货" / "S/A高性价"), 32x32 tooltips, per-row 1-click Buy & "+单".
---   * Tab 3 (食药排行): Full beneficial Food / Elixir / Weapon Oil & Scroll coverage with 1-click AH scan,
---       cost-effectiveness S/A/B/C ranking, and 1-click Buy & "+单".
 --   * Automatic CraftForge co-existence (wide screen side-by-side / compact screen 2-tab switcher bar).
 
 local _, ns = ...
@@ -23,10 +21,8 @@ local panel
 local switcher
 local boeRows = {}
 local cartRows = {}
-local activeMode = "boe"     -- "cart" | "boe" | "food"
+local activeMode = "boe"     -- "cart" | "boe"
 local boeFilter = "all"      -- "all" | "priced" | "sa"
-local foodCat = "food"       -- "food" | "elixir" | "weapon"
-local foodSort = "value"     -- "value" | "power" | "cheap"
 local skippedCartKeys = {}   -- [cartKey] = true when player skipped an out-of-stock item this AH session
 local cfHooked = false
 local dockChoice = nil       -- nil (auto) | "gear" | "craft"
@@ -36,26 +32,10 @@ function AHCompanion.GetFrame() return panel end
 function AHCompanion.GetSwitcher() return switcher end
 function AHCompanion.GetMode() return activeMode end
 function AHCompanion.GetBOEFilter() return boeFilter end
-function AHCompanion.GetFoodCategory() return foodCat end
-function AHCompanion.GetFoodSort() return foodSort end
 
 function AHCompanion.SetBOEFilter(fk)
 	if fk == "all" or fk == "priced" or fk == "sa" then
 		boeFilter = fk
-		AHCompanion.Refresh()
-	end
-end
-
-function AHCompanion.SetFoodCategory(cat)
-	if cat == "food" or cat == "elixir" or cat == "weapon" then
-		foodCat = cat
-		AHCompanion.Refresh()
-	end
-end
-
-function AHCompanion.SetFoodSort(sm)
-	if sm == "value" or sm == "power" or sm == "cheap" then
-		foodSort = sm
 		AHCompanion.Refresh()
 	end
 end
@@ -68,13 +48,6 @@ end
 
 function AHCompanion.OpenBOE()
 	activeMode = "boe"
-	dockChoice = "gear"
-	AHCompanion.Refresh()
-end
-
-function AHCompanion.OpenFood(cat)
-	activeMode = "food"
-	if cat == "food" or cat == "elixir" or cat == "weapon" then foodCat = cat end
 	dockChoice = "gear"
 	AHCompanion.Refresh()
 end
@@ -112,7 +85,7 @@ local function createPanel()
 
 	local title = T.CreateFontString(hdr, 12, T.Colors.amberBright, "LEFT")
 	title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
-	title:SetText("战备工坊 · 拍卖行助手")
+	title:SetText("装备工坊 · 拍卖行助手")
 	panel._title = title
 
 	local closeBtn = T.CreateIconButton(hdr, 20, "close", T.Colors.textSub, "关闭拍卖行伴随面板")
@@ -134,8 +107,8 @@ local function createPanel()
 	end)
 	panel._budgetBtn = budgetBtn
 
-	-- 2. Mode Tabs: 购物清单 | 装绑排行 | 食药排行 (108x3 + 12 = 336)
-	local cartTab = T.CreateGhostButton(panel, 108, 24, "购物清单", T.Colors.jade, true)
+	-- 2. Mode Tabs: 购物清单 | 装绑排行 (165x2 + 6 = 336)
+	local cartTab = T.CreateGhostButton(panel, 165, 24, "购物清单", T.Colors.jade, true)
 	cartTab:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -41)
 	cartTab:SetScript("OnClick", function()
 		activeMode = "cart"
@@ -143,21 +116,13 @@ local function createPanel()
 	end)
 	panel._cartTab = cartTab
 
-	local boeTab = T.CreateGhostButton(panel, 108, 24, "装绑排行", T.Colors.amberBright, true)
+	local boeTab = T.CreateGhostButton(panel, 165, 24, "装绑排行", T.Colors.amberBright, true)
 	boeTab:SetPoint("LEFT", cartTab, "RIGHT", 6, 0)
 	boeTab:SetScript("OnClick", function()
 		activeMode = "boe"
 		AHCompanion.Refresh()
 	end)
 	panel._boeTab = boeTab
-
-	local foodTab = T.CreateGhostButton(panel, 108, 24, "食药排行", T.Colors.green, true)
-	foodTab:SetPoint("LEFT", boeTab, "RIGHT", 6, 0)
-	foodTab:SetScript("OnClick", function()
-		activeMode = "food"
-		AHCompanion.Refresh()
-	end)
-	panel._foodTab = foodTab
 
 	-- 3. Visual Batch Scan Progress Bar (shown cleanly ONLY while scanning!)
 	local progBar = CreateFrame("Frame", nil, panel)
@@ -291,54 +256,6 @@ local function createPanel()
 	boeDeck._filters = { all = fAllBtn, priced = fPricedBtn, sa = fSABtn }
 	panel._boeDeck = boeDeck
 
-	-- 4C. Food / Consumables Ranking Action Deck (Full Coverage Scan + Sort + 3 Categories)
-	local foodDeck = CreateFrame("Frame", nil, panel)
-	foodDeck:SetSize(336, 78)
-	foodDeck:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -71)
-
-	local foodScanBtn = T.CreateGhostButton(foodDeck, 228, 26, "一键扫全部食物价格", T.Colors.green, true)
-	foodScanBtn:SetPoint("TOPLEFT", foodDeck, "TOPLEFT", 0, 0)
-	foodScanBtn:SetScript("OnClick", function()
-		if ns.PriceEngine.IsScanning() then
-			ns.PriceEngine.CancelScan()
-			AHCompanion.Refresh()
-		elseif ns.ConsumableAdvisor and ns.ConsumableAdvisor.StartScan then
-			ns.ConsumableAdvisor.StartScan(foodCat)
-		end
-	end)
-	panel._foodScanBtn = foodScanBtn
-
-	local foodSortBtn = T.CreateGhostButton(foodDeck, 100, 26, "排序:性价比", T.Colors.amberBright, true)
-	foodSortBtn:SetPoint("LEFT", foodScanBtn, "RIGHT", 8, 0)
-	foodSortBtn:SetScript("OnClick", function()
-		if foodSort == "value" then foodSort = "power"
-		elseif foodSort == "power" then foodSort = "cheap"
-		else foodSort = "value" end
-		AHCompanion.Refresh()
-	end)
-	panel._foodSortBtn = foodSortBtn
-
-	local cFoodBtn = T.CreateGhostButton(foodDeck, 108, 22, "食物", T.Colors.green, true)
-	cFoodBtn:SetPoint("TOPLEFT", foodDeck, "TOPLEFT", 0, -32)
-	cFoodBtn:SetScript("OnClick", function() AHCompanion.SetFoodCategory("food") end)
-
-	local cElixBtn = T.CreateGhostButton(foodDeck, 108, 22, "药剂/合剂", T.Colors.jade, true)
-	cElixBtn:SetPoint("LEFT", cFoodBtn, "RIGHT", 6, 0)
-	cElixBtn:SetScript("OnClick", function() AHCompanion.SetFoodCategory("elixir") end)
-
-	local cWeapBtn = T.CreateGhostButton(foodDeck, 108, 22, "武器/卷轴", T.Colors.amberBright, true)
-	cWeapBtn:SetPoint("LEFT", cElixBtn, "RIGHT", 6, 0)
-	cWeapBtn:SetScript("OnClick", function() AHCompanion.SetFoodCategory("weapon") end)
-
-	local foodSumTxt = T.CreateFontString(foodDeck, 10, T.Colors.textSub, "LEFT")
-	foodSumTxt:SetPoint("TOPLEFT", foodDeck, "TOPLEFT", 2, -60)
-	foodSumTxt:SetWidth(332)
-	foodSumTxt:SetWordWrap(false)
-	foodDeck._sumTxt = foodSumTxt
-	foodDeck._cats = { food = cFoodBtn, elixir = cElixBtn, weapon = cWeapBtn }
-	foodDeck:Hide()
-	panel._foodDeck = foodDeck
-
 	-- 5. Divider + Scroll Area + Footer
 	local div1 = T.CreateDivider(panel)
 	div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -158)
@@ -405,7 +322,7 @@ local function ensureSwitcher()
 	end)
 	switcher._cfBtn = cfBtn
 
-	local gfBtn = T.CreateGhostButton(switcher, 172, 20, "战备工坊 (清单/装绑)", T.Colors.amberBright, true)
+	local gfBtn = T.CreateGhostButton(switcher, 172, 20, "装备工坊 (清单/装绑)", T.Colors.amberBright, true)
 	gfBtn:SetPoint("LEFT", cfBtn, "RIGHT", 6, 0)
 	gfBtn:SetScript("OnClick", function()
 		dockChoice = "gear"
@@ -642,7 +559,6 @@ end
 local function renderCartMode(rep, sc, progOffset)
 	local T = ns.Theme
 	panel._boeDeck:Hide()
-	panel._foodDeck:Hide()
 	panel._cartDeck:Show()
 	hideRows(boeRows, 1)
 	layoutDeckAndScroll(panel._cartDeck, 82, progOffset)
@@ -841,7 +757,6 @@ local function renderBOEMode(rep, sc, progOffset)
 	local ss = ns.PriceEngine.GetSearchState and ns.PriceEngine.GetSearchState() or {}
 
 	panel._cartDeck:Hide()
-	panel._foodDeck:Hide()
 	panel._boeDeck:Show()
 	hideRows(cartRows, 1)
 	layoutDeckAndScroll(panel._boeDeck, 56, progOffset)
@@ -1034,186 +949,6 @@ local function renderBOEMode(rep, sc, progOffset)
 end
 
 ---------------------------------------------------------------------------
--- Render Tab 3: Complete Beneficial Food / Elixir / Weapon Value Ranking
----------------------------------------------------------------------------
-
-local function renderFoodMode(rep, sc, progOffset)
-	local T = ns.Theme
-	local cons = rep.consumables or {}
-	local ss = ns.PriceEngine.GetSearchState and ns.PriceEngine.GetSearchState() or {}
-
-	panel._cartDeck:Hide()
-	panel._boeDeck:Hide()
-	panel._foodDeck:Show()
-	hideRows(cartRows, 1)
-	layoutDeckAndScroll(panel._foodDeck, 78, progOffset)
-
-	local srcList = (foodCat == "elixir" and cons.elixirs)
-		or (foodCat == "weapon" and cons.weapons)
-		or (cons.foods or {})
-
-	-- Shallow copy & apply current sort mode
-	local ranked = {}
-	for i = 1, #srcList do ranked[i] = srcList[i] end
-	if ns.ConsumableAdvisor and ns.ConsumableAdvisor.SortEntries then
-		ns.ConsumableAdvisor.SortEntries(ranked, foodSort)
-	end
-
-	local catLabel = (foodCat == "elixir" and "药剂/合剂") or (foodCat == "weapon" and "武器/卷轴") or "有益食物"
-	panel._foodScanBtn:SetLabel(sc.running and "停止扫价" or string.format("一键扫全部%s (%d项)", catLabel, #ranked))
-	panel._foodScanBtn:SetActive(sc.running == true)
-
-	local sortNames = { value = "排序:性价比", power = "排序:最高提升", cheap = "排序:最便宜" }
-	panel._foodSortBtn:SetLabel(sortNames[foodSort] or "排序:性价比")
-
-	local cats = panel._foodDeck._cats
-	cats.food:SetLabel(string.format("食物(%d)", cons.foodTotal or 0))
-	cats.elixir:SetLabel(string.format("药剂(%d)", cons.elixirTotal or 0))
-	cats.weapon:SetLabel(string.format("武器/卷轴(%d)", cons.weaponTotal or 0))
-	for k, b in pairs(cats) do b:SetActive(k == foodCat) end
-
-	local pricedInCat = 0
-	local topPriced = nil
-	for _, it in ipairs(ranked) do
-		if it.effectivePrice and it.effectivePrice > 0 then
-			pricedInCat = pricedInCat + 1
-			if not topPriced then topPriced = it end
-		end
-	end
-	if topPriced then
-		panel._foodDeck._sumTxt:SetText(string.format("已扫 %d/%d · #1最值【%s】%s (%s级)",
-			pricedInCat, #ranked, topPriced.name or "", ns.Compat.FormatMoneyPlain(topPriced.effectivePrice), topPriced.grade or "S"))
-		panel._foodDeck._sumTxt:SetTextColor(T.Unpack(T.Colors.green))
-	else
-		panel._foodDeck._sumTxt:SetText(string.format("共覆盖 %d 项%s · 点上方扫价后按性价比排名", #ranked, catLabel))
-		panel._foodDeck._sumTxt:SetTextColor(T.Unpack(T.Colors.textSub))
-	end
-
-	local y = 0
-	local used = 0
-	for idx, it in ipairs(ranked) do
-		used = used + 1
-		local row = acquireBOERow(used, panel._child)
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", panel._child, "TOPLEFT", 0, -y)
-
-		local iid = it.itemID
-		local iName = it.name or "消耗品"
-		local buyQty = it.defaultBuyQty or 10
-		local ready = ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(iid)
-		local isSearching = (ss.itemID == iid and ss.status == "searching")
-		local isOut = (ss.itemID == iid and ss.status == "empty") or it.isOutOfStock
-		local isActive = (ready ~= nil or isSearching)
-		row._highlighted = isActive
-		row._itemID = iid
-
-		local qBorder = (it.grade == "S" and T.Colors.amberBright)
-			or (it.grade == "A" and T.Colors.jade)
-			or (it.grade == "B" and T.Colors.green)
-			or T.Colors.border
-		row._icBtn._itemID = iid
-		row._icBtn._tex:SetTexture(ns.Compat.GetItemIcon(iid))
-		T.SetBorderColor(row._icBtn, qBorder)
-
-		local barCol = ready and T.Colors.amberBright
-			or (isOut and T.Colors.red)
-			or (it.grade == "S" and T.Colors.amberBright)
-			or (it.grade == "A" and T.Colors.jade)
-			or (it.grade == "B" and T.Colors.green)
-			or (it.grade == "C" and T.Colors.orange)
-			or T.Colors.border
-		T.AddLeftAccentBar(row, barCol)
-		row._gfBg:SetVertexColor(T.Unpack(isActive and T.Colors.bgCard or T.Colors.bgSubCard))
-
-		local gradeTag = it.grade and string.format("[%s] ", it.grade) or ""
-		local rankCol = (idx == 1 and it.grade) and "|cffF2AA61" or (it.grade == "A" and "|cff42D4C4" or "|cffF4EFE7")
-		row._title:SetText(string.format("%s#%d %s%s|r", rankCol, idx, gradeTag, iName))
-
-		if ready then
-			local unitC = ready.unitPrice or ready.buyoutAmount or 0
-			local stk = (ready.quantity and ready.quantity > 0) and (" 余" .. tostring(ready.quantity)) or ""
-			row._sub:SetText(string.format("|cff58C98F实价 %s%s|r | %s",
-				ns.Compat.FormatMoneyPlain(unitC), stk, it.shortEffect or ""))
-		elseif isSearching then
-			row._sub:SetText("|cff42D4C4正在查询拍卖行...|r")
-		elseif isOut then
-			row._sub:SetText("|cffE8635D当前无货|r | " .. (it.shortEffect or ""))
-		else
-			row._sub:SetText(string.format("%s | %s", it.shortEffect or "", it.costNote or ""))
-		end
-
-		if it.effectivePrice and it.effectivePrice > 0 then
-			local bagS = (it.bagCount and it.bagCount > 0) and (" 包" .. tostring(it.bagCount)) or ""
-			row._rightTop:SetText(ns.Compat.FormatMoneyPlain(it.effectivePrice) .. bagS)
-			row._rightTop:SetTextColor(T.Unpack((it.grade == "C") and T.Colors.orange or T.Colors.green))
-		elseif isOut then
-			row._rightTop:SetText("无货")
-			row._rightTop:SetTextColor(T.Unpack(T.Colors.red))
-		else
-			row._rightTop:SetText("Lv." .. tostring(it.reqLv or 1))
-			row._rightTop:SetTextColor(T.Unpack(T.Colors.textDim))
-		end
-
-		if ready then
-			row._actBtn:SetLabel("一键买")
-			row._actBtn:SetActive(true)
-		elseif isSearching then
-			row._actBtn:SetLabel("查询中")
-			row._actBtn:SetActive(true)
-		elseif isOut then
-			row._actBtn:SetLabel("无货")
-			row._actBtn:SetActive(false)
-		else
-			row._actBtn:SetLabel("查价")
-			row._actBtn:SetActive(false)
-		end
-		row._actBtn:SetScript("OnClick", function()
-			if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(iid) then
-				ns.PriceEngine.QuickBuyReady(iid, buyQty)
-			else
-				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
-			end
-		end)
-
-		local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(iid)
-		row._addBtn:SetLabel(queued and "已加" or "+单")
-		row._addBtn:SetActive(queued ~= nil)
-		row._addBtn:SetScript("OnClick", function()
-			if not ns.ShoppingList then return end
-			if ns.ShoppingList.IsQueued(iid) then
-				AHCompanion.OpenCart()
-			else
-				ns.ShoppingList.Add({
-					itemID = iid,
-					name = iName,
-					qty = buyQty,
-					kind = "food",
-					slotName = it.category or "食药",
-					note = it.shortEffect or it.category or "战斗补给",
-				})
-				AHCompanion.Refresh()
-			end
-		end)
-
-		row:SetScript("OnClick", function(_, btn)
-			if btn == "RightButton" then
-				if ns.MainWindow and ns.MainWindow.ShowCopyPopup then
-					ns.MainWindow.ShowCopyPopup(iName, iid)
-				end
-			else
-				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
-			end
-		end)
-		row:Show()
-		y = y + 61
-	end
-
-	hideRows(boeRows, used + 1)
-	panel._scroll:SetContentHeight(max(60, y + 6), false)
-	panel._foot:SetText("扫价完自动按「提升幅度 + 实价」评 S/A/B/C 级 · 点行直搜")
-end
-
----------------------------------------------------------------------------
 -- Main Refresh & Smart CraftForge Docking
 ---------------------------------------------------------------------------
 
@@ -1237,21 +972,16 @@ function AHCompanion.Refresh()
 	local sc = ns.PriceEngine.GetScanStatus()
 	local pendingCnt = (ns.ShoppingList and ns.ShoppingList.GetPendingCount()) or 0
 	local pricedN = (rep.ah and rep.ah.affordable and #rep.ah.affordable) or 0
-	local foodPriced = (rep.consumables and rep.consumables.foodPriced) or 0
 
 	panel._budgetBtn:SetLabel("预算 " .. ns.Compat.FormatMoneyPlain((rep.ah and rep.ah.maxBudget) or 0))
 	panel._cartTab:SetLabel(pendingCnt > 0 and ("清单(" .. tostring(pendingCnt) .. ")") or "购物清单")
 	panel._boeTab:SetLabel(pricedN > 0 and ("装绑(" .. tostring(pricedN) .. ")") or "装绑排行")
-	panel._foodTab:SetLabel(foodPriced > 0 and ("食药(" .. tostring(foodPriced) .. ")") or "食药排行")
 	panel._cartTab:SetActive(activeMode == "cart")
 	panel._boeTab:SetActive(activeMode == "boe")
-	panel._foodTab:SetActive(activeMode == "food")
 
 	local progOffset = updateScanProgressBar(sc)
 	if activeMode == "cart" then
 		renderCartMode(rep, sc, progOffset)
-	elseif activeMode == "food" then
-		renderFoodMode(rep, sc, progOffset)
 	else
 		renderBOEMode(rep, sc, progOffset)
 	end
@@ -1299,7 +1029,7 @@ function AHCompanion.Refresh()
 				switcher:ClearAllPoints()
 				switcher:SetPoint("BOTTOMLEFT", host, "TOPLEFT", 0, 4)
 				switcher._cfBtn:SetActive(dockChoice == "craft")
-				switcher._gfBtn:SetLabel(pendingCnt > 0 and ("战备工坊 · 清单(" .. tostring(pendingCnt) .. ")") or "战备工坊 (装绑)")
+				switcher._gfBtn:SetLabel(pendingCnt > 0 and ("装备工坊 · 清单(" .. tostring(pendingCnt) .. ")") or "装备工坊 (装绑)")
 				switcher._gfBtn:SetActive(dockChoice == "gear")
 				switcher:Show()
 			end

@@ -730,7 +730,7 @@ function PriceEngine.StartBatchScan(itemIDs, label, onComplete)
 	end
 
 	scan.running = true
-	scan.label = label or "精选战备"
+	scan.label = label or "精选装绑"
 	scan.queue = queue
 	scan.idx = 0
 	scan.total = #queue

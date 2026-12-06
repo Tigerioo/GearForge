@@ -2,8 +2,7 @@
 -- GearForge Automated Unit Test Suite (LuaJIT 5.1)
 -- Covers Forever 16001 quirks, 9-class scoring, 2H vs MH+OH, dual-slot & uniq guards,
 -- random-suffix live stats, Whirlwind Axe prereq chain, AH 3-stage funnel + budget guard,
--- 10-slot Forever enchants, Consumable self-cook vs AH comparison, Camp/Sleeping Bag audit,
--- 16-slot BiS checklists, and coordinate info resolution (navigation fully removed).
+-- 5-man & raid drops, global search, independent 17-slot BiS outfit builder, and zero-bloat focus.
 
 local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
 
@@ -119,10 +118,9 @@ for _, f in ipairs({
 	"Core/Init.lua", "Core/Compat.lua", "Core/Theme.lua",
 	"Data/Zones.lua", "Data/Weights.lua", "Data/Items.lua", "Data/DungeonDrops.lua", "Data/BisTags.lua",
 	"Data/QuestUpgrades.lua", "Data/Milestones.lua", "Data/NpcCoords.lua",
-	"Data/Enchants.lua", "Data/Consumables.lua", "Data/CampBuffs.lua",
 	"Engine/GearInspector.lua", "Engine/StatScorer.lua", "Engine/QuestUpgradeEngine.lua",
-	"Engine/PriceEngine.lua", "Engine/ShoppingList.lua", "Engine/AHUpgradeScanner.lua", "Engine/EnchantAdvisor.lua",
-	"Engine/ConsumableAdvisor.lua", "Engine/CampAdvisor.lua", "Engine/SlotCatalog.lua", "Engine/DungeonAdvisor.lua",
+	"Engine/PriceEngine.lua", "Engine/ShoppingList.lua", "Engine/AHUpgradeScanner.lua",
+	"Engine/SlotCatalog.lua", "Engine/DungeonAdvisor.lua",
 	"Engine/UpgradeAggregator.lua",
 }) do
 	loadMod(f)
@@ -131,14 +129,16 @@ end
 ns.InitDB()
 
 ---------------------------------------------------------------------------
-section("1. Forever 16001 GUID SavedVariables, Secret Values & Zero-Nav Baseline")
+section("1. Forever 16001 GUID SavedVariables, Secret Values & Pure-Gear Focus")
 ---------------------------------------------------------------------------
 check(GetRealmName() == "", "Realm name is empty on Forever 16001")
 check(ns.GetCharKey() == mockState.guid, "CharDB key must use UnitGUID, not Name-Realm")
 local db, charDB = ns.GetDB()
-check(db ~= nil and charDB ~= nil, "Account & character SavedVariables initialized cleanly")
+check(db ~= nil and charDB ~= nil and type(charDB.bisSelections) == "table", "Account & character SavedVariables initialized cleanly")
 check(ns.Navigator == nil and ns.Arrow == nil and ns.MapOverlay == nil and ns.MinimapOverlay == nil,
 	"All navigation modules (Navigator/Arrow/MapOverlay/MinimapOverlay) are fully removed")
+check(ns.EnchantAdvisor == nil and ns.ConsumableAdvisor == nil and ns.CampAdvisor == nil,
+	"Enchant, Consumable and Camp advisors are fully removed for pure-gear focus")
 
 local secretToken = {}
 mockState.secretValues[secretToken] = true
@@ -333,163 +333,12 @@ local pV, srcV = ns.PriceEngine.GetUnitPrice(4470)
 check(pV == 38 and srcV == "vendor", "Vendor price has top priority")
 
 ---------------------------------------------------------------------------
-section("7. EnchantAdvisor: 10 Slots (incl. Forever Neck/Offhand) & Tier 0-3 Guard")
+section("7. Location Coordinate Info & Zones Resolution")
 ---------------------------------------------------------------------------
--- Case A: Lv.28 green chest + white boots + Lv.35 blue Neck + Lv.60 Caster Offhand
-local snapEnchLow = ns.GearInspector.BuildSnapshot({
-	classFile = "WARRIOR", level = 28, money = 50000, specKey = "arms",
-	slots = {
-		[5] = { slotID = 5, itemID = 1001, name = "过渡绿胸", q = 2, ilvl = 28, inv = 5, enchantID = 0 },
-		[8] = { slotID = 8, itemID = 1002, name = "白字破靴", q = 1, ilvl = 15, inv = 8, enchantID = 0 },
-		[2] = { slotID = 2, itemID = 1003, name = "蓝色项链", q = 3, ilvl = 28, inv = 2, enchantID = 0 },
-		[16] = { slotID = 16, itemID = 6975, name = "旋风之斧", q = 3, ilvl = 40, inv = 17, enchantID = 0 },
-	},
-})
-local enchRep = ns.EnchantAdvisor.Audit(snapEnchLow, { getPriceFn = function() return 1500 end, getItemCountFn = function() return 0 end })
-local chestE, bootsE, neckE, wwE
-for _, e in ipairs(enchRep.items) do
-	if e.slotID == 5 then chestE = e end
-	if e.slotID == 8 then bootsE = e end
-	if e.slotID == 2 then neckE = e end
-	if e.slotID == 16 then wwE = e end
-end
-check(bootsE and bootsE.status == "skip" and bootsE.tier == 0, "Tier 0 white boots skipped (don't waste enchants)")
-check(chestE and chestE.tier == 1 and chestE.recTier == 1, "Lv.28 green chest gets Tier 1 budget enchant (never Tier 3)")
-check(wwE and wwE.tier == 2, "Milestone Whirlwind Axe gets Tier 2 enchant")
-check(neckE and neckE.slotKey == "NECK" and neckE.isForeverSlot == true and neckE.recommended ~= nil,
-	"Forever exclusive NECK slot audited with real Forever enchant")
-
--- Case B: Lv.60 Mage with Off-hand Held (inv=23)
-local snapMage60 = ns.GearInspector.BuildSnapshot({
-	classFile = "MAGE", level = 60, money = 5000000, specKey = "frost",
-	slots = {
-		[17] = { slotID = 17, itemID = 2001, name = "团本副手书", q = 4, ilvl = 65, inv = 23, enchantID = 0 },
-		[2]  = { slotID = 2,  itemID = 2002, name = "法伤项链", q = 4, ilvl = 65, inv = 2, enchantID = 0 },
-	},
-})
-local enchMage = ns.EnchantAdvisor.Audit(snapMage60, { getPriceFn = function() return 10000 end, getItemCountFn = function() return 0 end })
-local ohFound, nkFound = false, false
-for _, e in ipairs(enchMage.items) do
-	if e.slotKey == "OFFHAND" and e.recommended then ohFound = true end
-	if e.slotKey == "NECK" and e.recommended then nkFound = true end
-end
-check(ohFound and nkFound, "Lv.60 Mage audits BOTH Forever NECK & OFFHAND slots")
-
----------------------------------------------------------------------------
-section("8. ConsumableAdvisor: Buff Detection & Self-Cook vs AH Cost Compare")
----------------------------------------------------------------------------
-local consRep = ns.ConsumableAdvisor.Audit(snapWar39, {
-	buffs = {},
-	weaponEnch = false,
-	getBagCountFn = function() return 0 end,
-	getPriceFn = function(iid)
-		-- Make food product expensive (50s) and ingredients cheap (5s) -> should recommend Self-Cook!
-		for _, fd in ipairs(ns.Consumables.Foods) do
-			if fd.itemID == iid then return 5000 end
-		end
-		return 500
-	end,
-})
-check(#consRep.items >= 2, "ConsumableAdvisor returns top food + elixir + weapon oil/stone summary")
-check(consRep.hasFoodBuff == false and consRep.missingBuffCount >= 2, "Detects missing Well Fed & Elixir buffs")
-check(consRep.foodTotal >= 35, "Lv.39 Warrior covers ALL beneficial foods (" .. tostring(consRep.foodTotal) .. " foods, not just 1!)")
-check(consRep.elixirTotal >= 12, "Lv.39 Warrior covers ALL beneficial elixirs (" .. tostring(consRep.elixirTotal) .. " elixirs)")
-check(consRep.weaponTotal >= 15, "Lv.39 Warrior covers ALL weapon stones & stat scrolls (" .. tostring(consRep.weaponTotal) .. " items)")
-local foodItem = consRep.items[1]
-check(foodItem.id == "food" and foodItem.preferCraft == true and foodItem.saveCopper > 0,
-	"Recommends Self-Cook when cooking mats are cheaper than AH finished food")
-
--- Cost-effectiveness ranking test: cheap Lv.25 Str food (6s) MUST beat overpriced Lv.35 Str food (1g50s)!
-local consRank = ns.ConsumableAdvisor.Audit(snapWar39, {
-	buffs = {},
-	weaponEnch = false,
-	getBagCountFn = function() return 0 end,
-	getPriceFn = function(iid)
-		if iid == 13927 then return 15000 end -- 煮熟的光滑大鱼 (Lv.35 Str) overpriced at 1g50s!
-		if iid == 8364 then return 600 end    -- 秘银冠鳟 (Lv.25 Str) bargain at 6s!
-		if iid == 13928 then return 2500 end  -- 烤鱿鱼 (Lv.35 Agi) mid price 25s
-		return nil
-	end,
-})
-check(consRank.foodPriced == 3, "Tracks exact priced food count (3)")
-check(consRank.foods[1] and consRank.foods[1].itemID == 8364 and consRank.foods[1].grade == "S",
-	"Bargain Lv.25 Str food (6s) ranks #1 S-grade above overpriced Lv.35 food (1g50s)")
-local overpricedRow
-for _, f in ipairs(consRank.foods) do if f.itemID == 13927 then overpricedRow = f end end
-check(overpricedRow and overpricedRow.rank > 1 and (overpricedRow.grade == "C" or overpricedRow.grade == "B"),
-	"Overpriced food drops in rank and gets C/B grade")
--- Verify zero pure-caster food (e.g., 13931 夜鳞鱼汤 +8 mp5) leaks into Warrior food list!
-local leakedMp5 = false
-for _, f in ipairs(consRank.foods) do if f.itemID == 13931 then leakedMp5 = true end end
-check(not leakedMp5, "Pure Mp5 caster food (13931) is excluded for Warrior")
--- Verify sort mode switching: "power" puts strongest food first regardless of price!
-local powerCopy = {}
-for i, f in ipairs(consRank.foods) do powerCopy[i] = f end
-ns.ConsumableAdvisor.SortEntries(powerCopy, "power")
-check(powerCopy[1].powerScore >= consRank.foods[1].powerScore, "SortEntries('power') puts highest stat-gain food #1")
--- Verify Lv.60 Mage DOES receive caster/mp5 foods & Frost/Arcane elixirs!
-local consMage = ns.ConsumableAdvisor.Audit(snapMage60, { buffs = {}, weaponEnch = false, getBagCountFn = function() return 0 end, getPriceFn = function() return nil end })
-local mageHasMp5, mageHasFrostElix = false, false
-for _, f in ipairs(consMage.foods) do if f.itemID == 13931 then mageHasMp5 = true end end
-for _, e in ipairs(consMage.elixirs) do if e.itemID == 17708 or e.itemID == 13454 then mageHasFrostElix = true end end
-check(mageHasMp5 and mageHasFrostElix and consMage.foodTotal >= 40,
-	"Lv.60 Frost Mage covers Nightfin Soup, Frost/Arcane elixirs & >=40 beneficial foods")
-
--- With active Well Fed buff
-local consFed = ns.ConsumableAdvisor.Audit(snapWar39, {
-	buffs = { { name = "进食充分", spellId = 19705 } },
-	weaponEnch = true,
-	getBagCountFn = function() return 5 end,
-	getPriceFn = function() return 1000 end,
-})
-check(consFed.hasFoodBuff == true and consFed.items[1].status == "ok", "Detects active Well Fed buff")
-
----------------------------------------------------------------------------
-section("9. CampAdvisor: Cozy Sleeping Bag, Tents, 3-Tier Campfires & 10 Facilities")
----------------------------------------------------------------------------
-local campRep = ns.CampAdvisor.Audit(snapWar39, {
-	getItemCountFn = function(iid)
-		if iid == 279981 or iid == 279978 then return 1 end -- owns Basic Campfire & Camp Tent
-		return 0
-	end,
-	isQuestDoneFn = function() return false end,
-	hasAuraFn = function() return false end,
-})
-check(campRep.ownedFireTier == 1, "Detects Basic Campfire Kit (279981)")
-check(campRep.hasSleepingBag == false, "Detects missing Cozy Sleeping Bag (211527)")
-check(campRep.buffActive == false, "Detects missing 1h Camp Benefits buff (1229741)")
-local foundBag, foundBSFac, foundAlchFac = nil, false, false
-for _, it in ipairs(campRep.items) do
-	if it.id == "sleeping_bag" then foundBag = it end
-	if it.id == "facility_blacksmithing" then foundBSFac = true end
-	if it.id == "facility_alchemy" then foundAlchFac = true end
-end
-check(foundBag ~= nil and foundBag.location and foundBag.location.mapID == 1436,
-	"Alliance Lv.39 sleeping bag resolves Westfall (1436) coordinates")
-check(foundBSFac == true and foundAlchFac == false,
-	"Camp facilities filtered strictly to player's learned professions (Blacksmithing yes, Alchemy no)")
-
--- Horde Sleeping Bag starts in Barrens (1413)
-local snapHorde = ns.GearInspector.BuildSnapshot({
-	classFile = "SHAMAN", level = 20, faction = "Horde", professions = {},
-})
-local campHorde = ns.CampAdvisor.Audit(snapHorde, {
-	getItemCountFn = function() return 0 end,
-	isQuestDoneFn = function() return false end,
-	hasAuraFn = function() return false end,
-})
-local hBag = nil
-for _, it in ipairs(campHorde.items) do if it.id == "sleeping_bag" then hBag = it end end
-check(hBag and hBag.location and hBag.location.mapID == 1413,
-	"Horde sleeping bag resolves Barrens (1413) coordinates")
-
----------------------------------------------------------------------------
-section("10. Location Coordinate Info & Zero-Nav Baseline")
----------------------------------------------------------------------------
-check(foundBag.actionKind == "info" and foundBag.location.x > 0 and foundBag.location.y > 0,
-	"Sleeping bag action resolves printable coordinate info without navigation")
 check(ns.Zones.GetName(1436) == "西部荒野" and ns.Zones.GetName(1413) == "贫瘠之地",
-	"Zones table continues resolving zhCN zone names cleanly for coordinate info")
+	"Zones table resolves zhCN zone names cleanly for coordinate info")
+check(foundWW and foundWW.location and foundWW.location.mapID > 0 and foundWW.location.x > 0,
+	"Quest upgrades resolve printable NPC coordinate info without navigation")
 
 ---------------------------------------------------------------------------
 section("11. SlotCatalog: Per-Slot Multi-Source (Quest + 5-Man Dungeon + AH BOE)")
@@ -928,97 +777,7 @@ check(allPos, "onlyUpgrades=true returns only positive equippable upgrades (" ..
 end)()
 
 ---------------------------------------------------------------------------
-section("19. Simulated Classic 60 / Forever 1.60.1 Stackable Buff Bar")
----------------------------------------------------------------------------
-;(function()
--- A. Lv.60 Fury Warrior: stacks Well Fed + Alcohol + Flask + Str + Agi + AP + Haste + HP + Armor + HPR + Scroll + Weapon + Camp!
-local snapW60 = ns.GearInspector.BuildSnapshot({
-	classFile = "WARRIOR", level = 60, faction = "Alliance", raceFile = "Human", specKey = "fury", slots = {},
-})
-local repW60 = ns.ConsumableAdvisor.Audit(snapW60, {
-	buffs = { { name = "进食充分" }, { name = "猫鼬药剂" } },
-	weaponEnch = true,
-	campBuffActive = true,
-	getBagCountFn = function(iid) return (iid == 21151) and 5 or 0 end,
-	getPriceFn = function(iid)
-		if iid == 13452 then return 45000 end -- Mongoose 4g50s
-		if iid == 12460 then return 30000 end -- Juju Might 3g
-		return nil
-	end,
-})
-local loW = repW60.buffLoadout
-check(loW and loW.maxCount >= 12 and loW.canDualWield == true,
-	"Lv.60 Fury Warrior simulates >= 12 simultaneous stackable buff slots with dual-wield note (got " .. tostring(loW and loW.maxCount) .. ")")
-check(loW.activeCount == 4,
-	"Per-slot live aura detection accurately lights ONLY the 4 active slots (Well Fed + Mongoose + Weapon + Camp; got " .. tostring(loW.activeCount) .. ")")
-
-local slotMapW = {}
-for _, sl in ipairs(loW.slots) do slotMapW[sl.key] = sl end
-check(slotMapW.well_fed and slotMapW.well_fed.active == true, "well_fed slot marked active")
-check(slotMapW.elixir_agi and slotMapW.elixir_agi.active == true, "elixir_agi slot marked active by 猫鼬药剂")
-check(slotMapW.elixir_str and slotMapW.elixir_str.active == false, "elixir_str slot stays inactive (independent from Mongoose!)")
-check(slotMapW.elixir_ap and slotMapW.elixir_ap.active == false, "elixir_ap slot stays inactive (independent from Str/Agi!)")
-check(slotMapW.alcohol and slotMapW.alcohol.status == "bag" and slotMapW.alcohol.bagCount == 5, "alcohol slot shows ready in bags")
-check(slotMapW.camp_buff and slotMapW.camp_buff.active == true, "Forever camp_buff slot active")
-
--- Toggle OFF flask & elixir_ap -> SummarizeLoadout recalculates enabledCount, stats & cost immediately!
-local sumAllW = ns.ConsumableAdvisor.SummarizeLoadout(loW, {})
-local sumTrimW = ns.ConsumableAdvisor.SummarizeLoadout(loW, { flask = true, elixir_ap = true })
-check(sumTrimW.enabledCount == sumAllW.enabledCount - 2, "Disabling 2 buff slots reduces enabledCount by 2")
-check(sumTrimW.totalCost < sumAllW.totalCost, "Disabling priced elixir_ap reduces estimated total gold cost")
-check((sumTrimW.totalStats.ap or 0) < (sumAllW.totalStats.ap or 0), "Disabling flask/elixir_ap reduces total simulated AP")
-check(#(sumAllW.missingEntries) == loW.maxCount - 4 - 1 - 1,
-	"missingEntries excludes 4 active slots, 1 in-bag alcohol slot, and 1 BoP Zanza/Blasted slot cleanly")
-check(slotMapW.zanza_blasted ~= nil and slotMapW.zanza_blasted.bop == true,
-	"Lv.60 Buff Bar includes independent Classic 60 Zanza/Blasted Lands BoP channel")
-local scanElixIDs = ns.ConsumableAdvisor.GetScanItemIDs("elixir", { consumables = repW60 })
-local scannedZanza = false
-for _, iid in ipairs(scanElixIDs) do if iid == 20079 or iid == 8410 then scannedZanza = true end end
-check(not scannedZanza, "BoP Zanza / Blasted Lands elixirs are NEVER wasted in AH batch scan queue")
-
--- B. Lv.60 Shadow Priest: stacks BOTH Arcane Elixir (elixir_sp) AND Shadow Power (elixir_school), NEVER gets Str/Armor/Heal!
-local snapSP60 = ns.GearInspector.BuildSnapshot({
-	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human", specKey = "shadow", slots = {},
-})
-local loSP = ns.ConsumableAdvisor.Audit(snapSP60, { buffs = {}, weaponEnch = false, getBagCountFn = function() return 0 end, getPriceFn = function() return nil end }).buffLoadout
-local spMap = {}
-for _, sl in ipairs(loSP.slots) do spMap[sl.key] = sl end
-check(spMap.elixir_sp ~= nil and spMap.elixir_school ~= nil and spMap.flask ~= nil,
-	"Lv.60 Shadow Priest stacks Flask + Arcane Elixir + Shadow Power simultaneously")
-check(spMap.elixir_str == nil and spMap.elixir_armor == nil and spMap.elixir_heal == nil,
-	"Lv.60 Shadow Priest excludes irrelevant Strength, Armor, and Healing buff slots")
-local sumSP = ns.ConsumableAdvisor.SummarizeLoadout(loSP, {})
-check((sumSP.totalStats.sp or 0) >= 200 and (sumSP.totalStats.spShadow or 0) >= 40,
-	"Lv.60 Shadow Priest full buff sum aggregates >=200 SP & >=40 Shadow Power")
-
--- C. Lv.60 Holy Priest: gets Healing Elixir + MP5 + Intellect + Spirit + Wisdom Flask, NEVER Arcane/Shadow!
-local snapHP60 = ns.GearInspector.BuildSnapshot({
-	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human", specKey = "holy_priest", slots = {},
-})
-local loHP = ns.ConsumableAdvisor.Audit(snapHP60, { buffs = {}, weaponEnch = false, getBagCountFn = function() return 0 end, getPriceFn = function() return nil end }).buffLoadout
-local hpMap = {}
-for _, sl in ipairs(loHP.slots) do hpMap[sl.key] = sl end
-check(hpMap.elixir_heal ~= nil and hpMap.elixir_mpr ~= nil and hpMap.elixir_int ~= nil and hpMap.elixir_spi ~= nil,
-	"Lv.60 Holy Priest includes Healing, MP5, Intellect, and Spirit stackable slots")
-check(hpMap.elixir_sp == nil and hpMap.elixir_school == nil and hpMap.elixir_str == nil,
-	"Lv.60 Holy Priest excludes Caster Spell Power and Strength slots")
-
--- D. Buff-slot filtering (GetBuffSlotItems): clicking 力量 / 敏捷 / 攻强 / 食物 returns ONLY that channel sorted best-first!
-local repWrapW = { consumables = repW60 }
-for _, sk in ipairs({ "well_fed", "elixir_str", "elixir_agi", "elixir_ap" }) do
-	local flist, smeta = ns.ConsumableAdvisor.GetBuffSlotItems(sk, repWrapW, "power")
-	check(smeta ~= nil and #flist >= 2, "GetBuffSlotItems('" .. sk .. "') returns >= 2 level-appropriate items (got " .. #flist .. ")")
-	local okMono, okSlot = true, true
-	for i = 1, #flist do
-		if flist[i].buffSlot ~= sk then okSlot = false end
-		if i > 1 and (flist[i].powerScore or 0) > (flist[i - 1].powerScore or 0) then okMono = false end
-	end
-	check(okSlot and okMono, "GetBuffSlotItems('" .. sk .. "') strictly matches slot & sorts best-first")
-end
-end)()
-
----------------------------------------------------------------------------
-section("20. Forever 1.60.1 Dual-Source 16-Slot BiS Checklists (Lv.20/30/40/50/60)")
+section("16. Forever 1.60.1 Independent 17-Slot BiS Builder (Lv.20/30/40/50/60)")
 ---------------------------------------------------------------------------
 ;(function()
 check(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500,
@@ -1027,6 +786,7 @@ check(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisT
 -- Every single (phase, class, spec) in Weights.Specs MUST have a populated SlotList & 100% of items MUST exist in ns.Items!
 local missingSpecs = 0
 local missingItems = 0
+local englishEnch = 0
 for _, lv in ipairs({ 20, 30, 40, 50, 60 }) do
 	for classFile, specs in pairs(ns.Weights.Specs) do
 		for _, sp in ipairs(specs) do
@@ -1035,6 +795,9 @@ for _, lv in ipairs({ 20, 30, 40, 50, 60 }) do
 			if type(sl) == "table" then
 				for _sid, sd in pairs(sl) do
 					cnt = cnt + 1
+					if sd.e and sd.e ~= "" and sd.e:match("[A-Za-z][A-Za-z][A-Za-z]") then
+						englishEnch = englishEnch + 1
+					end
 					for _, pRec in ipairs(sd.p or {}) do
 						if not ns.Items[pRec[1]] then missingItems = missingItems + 1 end
 					end
@@ -1046,6 +809,7 @@ for _, lv in ipairs({ 20, 30, 40, 50, 60 }) do
 end
 check(missingSpecs == 0, "All 5 phases x 28 specs (140 BiS checklists) have >=12 populated slots (missing=" .. missingSpecs .. ")")
 check(missingItems == 0, "100% of referenced Forever BiS itemIDs exist in GearForge/Data/Items.lua (missing=" .. missingItems .. ")")
+check(englishEnch == 0, "100% of BiS enchant hints are localized in zhCN (english=" .. englishEnch .. ")")
 
 -- Lv.60 Holy Priest checklist contains Forever 1.60.1 Bad Hat #260212 (Head) & Truefaith #14154 (Chest) + tracks live equip!
 local snapHP60 = ns.GearInspector.BuildSnapshot({
@@ -1055,25 +819,42 @@ local snapHP60 = ns.GearInspector.BuildSnapshot({
 	},
 })
 local bisHP = ns.SlotCatalog.GetBisChecklist({ snapshot = snapHP60 }, 60)
-check(bisHP.level == 60 and bisHP.totalSlots >= 16, "Lv.60 Holy Priest BiS checklist renders >=16 slots")
+check(bisHP.level == 60 and bisHP.totalSlots >= 16 and bisHP.slotsByID ~= nil, "Lv.60 Holy Priest BiS builder populates >=16 slots & slotsByID map")
 check(bisHP.ownedCount >= 1 and bisHP.equippedCount >= 1, "Wearing #260212 Bad Hat immediately marks Head slot owned & equipped")
-local hpHead, hpChest
-for _, sl in ipairs(bisHP.slots) do
-	if sl.slotID == 1 then hpHead = sl end
-	if sl.slotID == 5 then hpChest = sl end
-end
+local hpHead = bisHP.slotsByID[1]
+local hpChest = bisHP.slotsByID[5]
 check(hpHead and hpHead.primary.itemID == 260212 and hpHead.status == "equipped" and hpHead.primary.kind == "quest",
 	"Lv.60 Holy Priest Head BiS resolves #260212 坏帽子 with equipped status & quest source")
-check(hpChest and hpChest.primary.itemID == 14154 and #hpChest.alts >= 1,
-	"Lv.60 Holy Priest Chest BiS resolves #14154 信念外衣 with ranked alternatives")
+check(hpChest and hpChest.primary.itemID == 14154 and #hpChest.picks >= 2 and #hpChest.picks <= 4,
+	"Lv.60 Holy Priest Chest BiS resolves #14154 信念外衣 with concise 2-4 ranked picks")
 
--- Lv.40 & Lv.60 Fury Warrior checklists + gold BiS tags light up across phases!
+-- Custom alt pick selection persists in charDB.bisSelections & updates selectedPick / selectedItemIDs, Reset restores #1!
+local altChestID = hpChest.picks[2].itemID
+ns.SlotCatalog.SetBisSlotPick("holy_priest", 60, 5, altChestID)
+local bisHPCustom = ns.SlotCatalog.GetBisChecklist({ snapshot = snapHP60 }, 60)
+check(bisHPCustom.hasCustomPicks == true and bisHPCustom.slotsByID[5].selectedPick.itemID == altChestID and bisHPCustom.slotsByID[5].selectedRank == 2,
+	"SetBisSlotPick persists #2 alternative into BiS builder loadout & updates selectedRank=2")
+ns.SlotCatalog.ResetBisSelections("holy_priest", 60)
+local bisHPReset = ns.SlotCatalog.GetBisChecklist({ snapshot = snapHP60 }, 60)
+check(bisHPReset.hasCustomPicks == false and bisHPReset.slotsByID[5].selectedRank == 1,
+	"ResetBisSelections cleanly restores all slots back to #1 optimal BiS")
+
+-- Smart Ring1/Ring2 & Trinket1/Trinket2 dedup + Lv.40 & Lv.60 Fury Warrior gold BiS tags!
+local snapW60 = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 60, faction = "Alliance", raceFile = "Human", specKey = "fury", slots = {},
+})
+local bisW60 = ns.SlotCatalog.GetBisChecklist({ snapshot = snapW60 }, 60)
+check(bisW60.slotsByID[11].selectedPick.itemID ~= bisW60.slotsByID[12].selectedPick.itemID,
+	"BiS builder defaults Ring1 and Ring2 to two distinct rings")
+check(bisW60.slotsByID[13].selectedPick.itemID ~= bisW60.slotsByID[14].selectedPick.itemID,
+	"BiS builder defaults Trinket1 and Trinket2 to two distinct trinkets")
+
 local snapW34 = ns.GearInspector.BuildSnapshot({
 	classFile = "WARRIOR", level = 34, faction = "Alliance", raceFile = "Human", specKey = "fury", slots = {},
 })
 local bisW40 = ns.SlotCatalog.GetBisChecklist({ snapshot = snapW34 }) -- auto PickDefaultLevel(34) -> 40!
-check(bisW40.level == 40 and bisW40.totalSlots >= 15 and #bisW40.allPrimaryIDs >= 15,
-	"Lv.34 Warrior defaults to Lv.40 BiS checklist with >=15 slots & full-set Try-On IDs")
+check(bisW40.level == 40 and bisW40.totalSlots >= 15 and #bisW40.selectedItemIDs >= 15,
+	"Lv.34 Warrior defaults to Lv.40 BiS builder with >=15 slots & full-set 3D selectedItemIDs")
 local tag40 = ns.BisTags.GetTag(7719, "WARRIOR", "fury", 34)
 check(tag40 ~= nil and tag40.level == 40 and tag40.label == "40级BiS",
 	"BisTags.GetTag lights up [40级BiS] on #7719 狂暴者头盔 for Lv.34 Warrior")

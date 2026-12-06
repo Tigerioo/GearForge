@@ -54,6 +54,8 @@ local modelFrame
 local modelFacing = 0
 local modelZoom = 1.0
 local tryOnItemName = nil
+local lastBisSignature = nil
+local lastMode = "gear"
 local onSelectCallback = nil
 local selectedSlotID = 16
 
@@ -68,6 +70,7 @@ function PaperdollPanel.ResetModel()
 	modelFacing = 0
 	modelZoom = 1.0
 	tryOnItemName = nil
+	lastBisSignature = nil
 	if modelFrame then
 		if modelFrame.Dress then pcall(modelFrame.Dress, modelFrame) end
 		setModelUnit()
@@ -165,7 +168,12 @@ local function createSlotButton(parent, slotDef, size)
 	enchDot:Hide()
 	btn._enchDot = enchDot
 
-	btn:SetScript("OnClick", function(self)
+	btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	btn:SetScript("OnClick", function(self, mouseBtn)
+		if mouseBtn == "RightButton" and self._bisPick and ns.MainWindow and ns.MainWindow.HandleItemRightClick then
+			ns.MainWindow.HandleItemRightClick(self._bisPick.itemID, self._bisPick.itemName, 1)
+			return
+		end
 		selectedSlotID = self._slotID
 		if type(onSelectCallback) == "function" then
 			onSelectCallback(self._slotID)
@@ -175,6 +183,25 @@ local function createSlotButton(parent, slotDef, size)
 	btn:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if self._bisSlot and self._bisPick then
+			local pk = self._bisPick
+			if GameTooltip.SetItemByID then
+				pcall(GameTooltip.SetItemByID, GameTooltip, pk.itemID)
+			elseif GameTooltip.SetHyperlink then
+				pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(pk.itemID))
+			else
+				GameTooltip:SetText(pk.itemName or "BiS装备", T.Unpack(T.Colors.amberBright))
+			end
+			GameTooltip:AddLine(" ")
+			local rankTag = (self._bisSlot.selectedRank == 1) and "#1 最优 BiS" or ("#" .. tostring(self._bisSlot.selectedRank or 2) .. " 备选")
+			GameTooltip:AddLine(string.format("装备工坊 · BiS搭配 [%s]（共 %d 件可选）", rankTag, #(self._bisSlot.picks or {})), 0.95, 0.67, 0.38, true)
+			if pk.sourceLine and pk.sourceLine ~= "" then
+				GameTooltip:AddLine("来源：" .. pk.sourceLine, 0.72, 0.67, 0.63, true)
+			end
+			GameTooltip:AddLine("左键：右侧查看并切换备选 | 右键：搜拍卖行 / 复制名称", 0.26, 0.83, 0.77, true)
+			GameTooltip:Show()
+			return
+		end
 		local sum = self._summary
 		if sum and sum.equipped and GameTooltip.SetInventoryItem then
 			pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", self._slotID)
@@ -184,13 +211,10 @@ local function createSlotButton(parent, slotDef, size)
 		if sum then
 			GameTooltip:AddLine(" ")
 			if sum.bestGainPct and sum.bestGainPct > 0 and sum.bestItemName then
-				GameTooltip:AddLine(string.format("战备工坊：可换【%s】(+%d%% · 共 %d 件备选)",
+				GameTooltip:AddLine(string.format("装备工坊：可换【%s】(+%d%% · 共 %d 件备选)",
 					sum.bestItemName, sum.bestGainPct, sum.candidateCount or 1), 0.35, 0.79, 0.56, true)
 			else
-				GameTooltip:AddLine("战备工坊：当前部位状态良好（点击查看备选）", 0.72, 0.67, 0.63)
-			end
-			if sum.enchantStatus == "missing" or sum.enchantStatus == "upgrade" then
-				GameTooltip:AddLine("附魔体检：当前部位可补附魔（点选查看推荐）", 0.26, 0.83, 0.77)
+				GameTooltip:AddLine("装备工坊：当前部位状态良好（点击查看备选）", 0.72, 0.67, 0.63)
 			end
 		end
 		GameTooltip:Show()
@@ -318,19 +342,110 @@ function PaperdollPanel.Create(parent, onSelectSlot)
 	local legend = T.CreateFontString(panel, 9, T.Colors.textDim, "CENTER")
 	legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 7)
 	legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 7)
-	legend:SetText("|cff58C98F绿=任务|r |cff42D4C4青=副本|r |cffE08E45橙=装绑|r |cffB86BFA紫=团本|r |cff42D4C4点=附魔|r")
+	legend:SetText("|cff58C98F绿=任务|r  |cff42D4C4青=副本|r  |cffE08E45橙=装绑|r  |cffB86BFA紫=团本|r")
 	panel._legend = legend
 
 	return panel
 end
 
-function PaperdollPanel.Refresh(report, activeSlotID, mode)
+function PaperdollPanel.Refresh(report, activeSlotID, mode, bisData)
 	if not panel then return end
 	selectedSlotID = activeSlotID
 	local T = ns.Theme
 	local summaries = (report and report.slotSummaries) or {}
-	local isEnchantMode = (mode == "enchant")
+	local isBisMode = (mode == "bis")
 
+	-- Leaving BiS mode cleanly restores the player's actual live 3D gear
+	if lastMode == "bis" and not isBisMode then
+		PaperdollPanel.ResetModel()
+	end
+	lastMode = isBisMode and "bis" or "gear"
+
+	if isBisMode then
+		local slotsByID = (bisData and bisData.slotsByID) or {}
+		if panel._legend then
+			panel._legend:SetText("|cff58C98F绿=已穿戴|r  |cff42D4C4青=背包已有|r  |cffE08E45橙=待获取|r  |cffB8ABA0点孔位选配|r")
+		end
+
+		-- Auto-dress 3D character in the full chosen BiS loadout whenever loadout changes!
+		local ids = (bisData and bisData.selectedItemIDs) or {}
+		local sigParts = { tostring(bisData and bisData.specKey or ""), tostring(bisData and bisData.level or 60) }
+		for i = 1, #ids do sigParts[#sigParts + 1] = tostring(ids[i]) end
+		local sig = table.concat(sigParts, ",")
+		if sig ~= lastBisSignature and #ids > 0 then
+			lastBisSignature = sig
+			local setLbl = string.format("%d级 %s BiS 搭配（%d/%d）",
+				(bisData and bisData.level) or 60, (bisData and bisData.specName) or "",
+				(bisData and bisData.ownedCount) or 0, (bisData and bisData.totalSlots) or 16)
+			PaperdollPanel.TryOnSet(ids, setLbl)
+		end
+
+		for sid, btn in pairs(slotButtons) do
+			local bsl = slotsByID[sid]
+			local pk = bsl and bsl.selectedPick or nil
+			btn._summary = summaries[sid]
+			btn._bisSlot = bsl
+			btn._bisPick = pk
+			btn._enchDot:Hide()
+
+			if pk and pk.itemID then
+				local tex = ns.Compat and ns.Compat.GetItemIcon(pk.itemID)
+				if tex then
+					btn._icon:SetTexture(tex)
+					btn._icon:SetVertexColor(1, 1, 1, 1)
+				else
+					btn._icon:SetTexture(btn._placeholder)
+					btn._icon:SetVertexColor(0.55, 0.50, 0.45, 0.65)
+				end
+			else
+				btn._icon:SetTexture(btn._placeholder)
+				btn._icon:SetVertexColor(0.45, 0.40, 0.36, 0.55)
+			end
+
+			local isSelected = (activeSlotID ~= nil and sid == activeSlotID)
+			if isSelected then btn._sel:Show() else btn._sel:Hide() end
+
+			local borderCol = T.Colors.border
+			if isSelected then
+				borderCol = T.Colors.amberBright
+			elseif pk and pk.quality and QUALITY_COLORS[pk.quality] then
+				borderCol = QUALITY_COLORS[pk.quality]
+			end
+			if btn._gfBorders then
+				for i = 1, 4 do
+					btn._gfBorders[i]:SetVertexColor(T.Unpack(borderCol))
+				end
+			end
+
+			if bsl and pk then
+				local st = pk.status
+				if st == "equipped" then
+					btn._badgeBg:SetVertexColor(0.06, 0.22, 0.14, 0.92)
+					btn._badgeTxt:SetTextColor(T.Unpack(T.Colors.green))
+					btn._badgeTxt:SetText("已穿")
+				elseif st == "bag" then
+					btn._badgeBg:SetVertexColor(0.05, 0.19, 0.20, 0.92)
+					btn._badgeTxt:SetTextColor(T.Unpack(T.Colors.jade))
+					btn._badgeTxt:SetText("在包")
+				else
+					btn._badgeBg:SetVertexColor(0.24, 0.14, 0.06, 0.92)
+					btn._badgeTxt:SetTextColor(T.Unpack((bsl.selectedRank == 1) and T.Colors.amberBright or T.Colors.jade))
+					btn._badgeTxt:SetText("#" .. tostring(bsl.selectedRank or 1))
+				end
+				btn._badgeBg:Show()
+				btn._badgeTxt:Show()
+			else
+				btn._badgeBg:Hide()
+				btn._badgeTxt:Hide()
+			end
+		end
+		return
+	end
+
+	-- Pure Gear Upgrade Mode (live equipped gear)
+	if panel._legend then
+		panel._legend:SetText("|cff58C98F绿=任务|r  |cff42D4C4青=副本|r  |cffE08E45橙=装绑|r  |cffB86BFA紫=团本|r")
+	end
 	if modelFrame and not tryOnItemName then
 		setModelUnit()
 	end
@@ -338,6 +453,9 @@ function PaperdollPanel.Refresh(report, activeSlotID, mode)
 	for sid, btn in pairs(slotButtons) do
 		local sum = summaries[sid]
 		btn._summary = sum
+		btn._bisSlot = nil
+		btn._bisPick = nil
+		btn._enchDot:Hide()
 		local eq = sum and sum.equipped
 
 		-- Equipment icon (or dim WoW placeholder if slot empty)
@@ -359,85 +477,43 @@ function PaperdollPanel.Refresh(report, activeSlotID, mode)
 
 		-- Border color & Selection state
 		local isSelected = (activeSlotID ~= nil and sid == activeSlotID)
-		if isSelected then
-			btn._sel:Show()
-		else
-			btn._sel:Hide()
-		end
+		if isSelected then btn._sel:Show() else btn._sel:Hide() end
 
 		local borderCol = T.Colors.border
 		if isSelected then
 			borderCol = T.Colors.amberBright
-		elseif isEnchantMode then
-			local st = sum and sum.enchantStatus
-			if st == "ok" then borderCol = T.Colors.green
-			elseif st == "missing" or st == "upgrade" then
-				borderCol = (sum and sum.isForeverEnchant) and T.Colors.jade or T.Colors.amber
-			else
-				borderCol = T.Colors.border
-			end
 		elseif eq and eq.q and QUALITY_COLORS[eq.q] then
 			borderCol = QUALITY_COLORS[eq.q]
 		end
-
 		if btn._gfBorders then
 			for i = 1, 4 do
 				btn._gfBorders[i]:SetVertexColor(T.Unpack(borderCol))
 			end
 		end
 
-		-- Gain badge & Enchant gap dot
-		if isEnchantMode then
-			btn._enchDot:Hide()
-			local st = sum and sum.enchantStatus
-			if st == "missing" or st == "upgrade" then
-				btn._badgeBg:SetVertexColor(0.24, 0.14, 0.06, 0.90)
-				btn._badgeTxt:SetTextColor(T.Unpack((sum and sum.isForeverEnchant) and T.Colors.jade or T.Colors.amberBright))
-				btn._badgeTxt:SetText("缺附魔")
-				btn._badgeBg:Show()
-				btn._badgeTxt:Show()
-			elseif st == "ok" then
-				btn._badgeBg:SetVertexColor(0.06, 0.20, 0.13, 0.88)
-				btn._badgeTxt:SetTextColor(T.Unpack(T.Colors.green))
-				btn._badgeTxt:SetText("已附")
-				btn._badgeBg:Show()
-				btn._badgeTxt:Show()
+		if sum and sum.bestGainPct and sum.bestGainPct > 0 then
+			local bgC, txtC
+			if sum.bestKind == "quest" then
+				bgC = { 0.06, 0.20, 0.13, 0.92 }; txtC = T.Colors.green
+			elseif sum.bestKind == "dungeon" then
+				bgC = { 0.05, 0.19, 0.19, 0.92 }; txtC = T.Colors.jade
+			elseif sum.bestKind == "raid" then
+				bgC = { 0.18, 0.09, 0.26, 0.92 }; txtC = T.Colors.epic
+			elseif sum.bestKind == "rep" then
+				bgC = { 0.07, 0.14, 0.26, 0.92 }; txtC = T.Colors.rare
+			elseif sum.bestKind == "pvp" then
+				bgC = { 0.24, 0.14, 0.06, 0.92 }; txtC = T.Colors.orange
 			else
-				btn._badgeBg:Hide()
-				btn._badgeTxt:Hide()
+				bgC = { 0.24, 0.14, 0.06, 0.92 }; txtC = T.Colors.amberBright
 			end
+			btn._badgeBg:SetVertexColor(bgC[1], bgC[2], bgC[3], bgC[4])
+			btn._badgeTxt:SetTextColor(T.Unpack(txtC))
+			btn._badgeTxt:SetText("+" .. tostring(min(999, sum.bestGainPct)) .. "%")
+			btn._badgeBg:Show()
+			btn._badgeTxt:Show()
 		else
-			-- Gear mode: show +X% best upgrade badge + top-right jade dot if missing enchant
-			if sum and sum.bestGainPct and sum.bestGainPct > 0 then
-				local bgC, txtC
-				if sum.bestKind == "quest" then
-					bgC = { 0.06, 0.20, 0.13, 0.92 }; txtC = T.Colors.green
-				elseif sum.bestKind == "dungeon" then
-					bgC = { 0.05, 0.19, 0.19, 0.92 }; txtC = T.Colors.jade
-				elseif sum.bestKind == "raid" then
-					bgC = { 0.18, 0.09, 0.26, 0.92 }; txtC = T.Colors.epic
-				elseif sum.bestKind == "rep" then
-					bgC = { 0.07, 0.14, 0.26, 0.92 }; txtC = T.Colors.rare
-				elseif sum.bestKind == "pvp" then
-					bgC = { 0.24, 0.14, 0.06, 0.92 }; txtC = T.Colors.orange
-				else
-					bgC = { 0.24, 0.14, 0.06, 0.92 }; txtC = T.Colors.amberBright
-				end
-				btn._badgeBg:SetVertexColor(bgC[1], bgC[2], bgC[3], bgC[4])
-				btn._badgeTxt:SetTextColor(T.Unpack(txtC))
-				btn._badgeTxt:SetText("+" .. tostring(min(999, sum.bestGainPct)) .. "%")
-				btn._badgeBg:Show()
-				btn._badgeTxt:Show()
-			else
-				btn._badgeBg:Hide()
-				btn._badgeTxt:Hide()
-			end
-
-			if sum and (sum.enchantStatus == "missing" or sum.enchantStatus == "upgrade") then
-				btn._enchDot:Show()
-			else
-				btn._enchDot:Hide()
-			end
+			btn._badgeBg:Hide()
+			btn._badgeTxt:Hide()
 		end
 	end
 end

@@ -1,7 +1,7 @@
 -- GearForge UI/MinimapButton.lua
 -- Entry Launchers:
 --   1. Draggable Obsidian Forge minimap launcher (default angle 172 deg, clear of CraftForge 215 deg).
---   2. Native Character Sheet (CharacterFrame, hotkey C) top-right quick launcher button ("战备工坊").
+--   2. Native Character Sheet (CharacterFrame, hotkey C) top-right quick launcher button ("装备工坊").
 
 local _, ns = ...
 
@@ -80,17 +80,18 @@ local function createButton()
 	button:SetScript("OnEnter", function(self)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:SetText("GearForge 战备工坊 v" .. tostring(ns.Version or "1.0.0"), 0.95, 0.67, 0.38)
+		GameTooltip:SetText("GearForge 装备工坊 v" .. tostring(ns.Version or "2.0.0"), 0.95, 0.67, 0.38)
 		local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
 		if rep and rep.snapshot then
 			local sp = rep.snapshot
 			GameTooltip:AddLine(string.format("Lv.%d %s · %s", sp.level or 1, sp.className or "", (sp.spec and sp.spec.name) or ""), 0.96, 0.94, 0.91)
-			GameTooltip:AddLine(string.format("高价值提升：%d 项 · 露营就绪：%d/%d",
-				rep.totalHighValue or 0, (rep.camp and rep.camp.doneCount) or 0, (rep.camp and rep.camp.totalCount) or 0), 0.72, 0.67, 0.63)
+			local bis = rep.bis
+			GameTooltip:AddLine(string.format("高价值装备提升：%d 项 · %d级BiS进度：%d/%d",
+				rep.totalHighValue or 0, (bis and bis.level) or 60, (bis and bis.ownedCount) or 0, (bis and bis.totalSlots) or 16), 0.72, 0.67, 0.63)
 		end
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("左键：打开 / 隐藏战备体检面板", 0.35, 0.79, 0.56)
-		GameTooltip:AddLine("右键：直达 BiS 毕业清单", 0.88, 0.56, 0.27)
+		GameTooltip:AddLine("左键：打开 / 隐藏装备工坊", 0.35, 0.79, 0.56)
+		GameTooltip:AddLine("右键：直达 BiS 搭配 3D 试衣间", 0.88, 0.56, 0.27)
 		GameTooltip:AddLine("Shift+左键：打开跨角色购物清单", 0.26, 0.83, 0.77)
 		GameTooltip:Show()
 	end)
@@ -110,9 +111,9 @@ local function updateCharacterButton()
 	local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
 	local hv = (rep and rep.totalHighValue) or 0
 	if hv > 0 then
-		charBtn._label:SetText("战备工坊 " .. tostring(hv))
+		charBtn._label:SetText("装备工坊 " .. tostring(hv))
 	else
-		charBtn._label:SetText("战备工坊")
+		charBtn._label:SetText("装备工坊")
 	end
 end
 
@@ -144,7 +145,7 @@ local function attachCharacterButton()
 
 	local lbl = T.CreateFontString(charBtn, 11, T.Colors.amberBright, "LEFT")
 	lbl:SetPoint("LEFT", glyph, "RIGHT", 4, 0)
-	lbl:SetText("战备工坊")
+	lbl:SetText("装备工坊")
 	charBtn._label = lbl
 
 	charBtn:SetScript("OnClick", function(_, btn)
@@ -171,7 +172,7 @@ local function attachCharacterButton()
 		T.SetBorderColor(self, T.Colors.amberBright)
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-		GameTooltip:SetText("GearForge 战备工坊", 0.95, 0.67, 0.38)
+		GameTooltip:SetText("GearForge 装备工坊", 0.95, 0.67, 0.38)
 		local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
 		if rep then
 			local qCnt = (rep.questRoutes and rep.questRoutes.totalQuests) or #(rep.quests or {})
@@ -188,7 +189,7 @@ local function attachCharacterButton()
 			GameTooltip:AddLine(string.format("跨角色购物清单：待购 %d 项", cartCnt), 0.95, 0.67, 0.38)
 		end
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("左键：打开 / 隐藏战备工坊", 0.35, 0.79, 0.56)
+		GameTooltip:AddLine("左键：打开 / 隐藏装备工坊", 0.35, 0.79, 0.56)
 		GameTooltip:AddLine("右键：直达「获取路线 · 下副本」", 0.26, 0.83, 0.77)
 		GameTooltip:AddLine("Shift+左键：直达「购物清单」", 0.88, 0.56, 0.27)
 		GameTooltip:Show()

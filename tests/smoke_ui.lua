@@ -254,6 +254,8 @@ for line in io.lines(ROOT .. "/GearForge.toc") do
 	end
 end
 check(loadedCount >= 24, "Loaded all " .. loadedCount .. " files from GearForge.toc cleanly")
+check(ns.EnchantAdvisor == nil and ns.ConsumableAdvisor == nil and ns.CampAdvisor == nil,
+	"Enchant, Consumable and Camp advisors are completely removed")
 
 -- 2. Simulate PLAYER_LOGIN -> Verify Clean Standby & Zero-Nav Baseline
 fireWowEvent("PLAYER_LOGIN")
@@ -297,9 +299,9 @@ slash("")
 check(_G.GearForgeMainWindow:IsShown(), "/gf opens GearForgeMainWindow")
 check(not _G.GearForgeHintBanner:IsShown(), "HintBanner hides while MainWindow is open")
 
-for _, tab in ipairs({ "gear", "routes", "enchant", "food", "camp", "cart" }) do
+for _, tab in ipairs({ "gear", "bis", "routes", "cart" }) do
 	ns.MainWindow.OpenTab(tab)
-	check(ns.GetDB().ui.activeTab == tab, "Switched cleanly to tab: " .. tab)
+	check(ns.GetDB().ui.activeTab == tab, "Switched cleanly to pure-gear tab: " .. tab)
 end
 -- Exercise all 3 Acquisition Route sub-tabs: 做任务 / 用钱买 / 下副本 + mode toggles
 ns.MainWindow.OpenTab("quest")
@@ -361,10 +363,10 @@ check(ns.MainWindow.GetSearchQuery() == "" and not _G.GearForgeMainWindow._clear
 check(ns.PaperdollPanel.TryOn(6975, "旋风之斧") == true, "3D DressUpModel TryOn executes cleanly")
 ns.PaperdollPanel.ResetModel()
 
--- 4. MinimapButton Right-Click -> BiS Checklist & HintBanner -> Opens MainWindow Tab (Zero Nav!)
+-- 4. MinimapButton Right-Click -> Independent BiS搭配 Tab & HintBanner -> Opens MainWindow Tab (Zero Nav!)
 _G.GearForgeMinimapButton:Click("RightButton")
-check(_G.GearForgeMainWindow:IsShown() and ns.GetDB().ui.activeTab == "routes" and ns.MainWindow.GetRouteMode() == "bis",
-	"Right-clicking MinimapButton opens BiS Checklist directly")
+check(_G.GearForgeMainWindow:IsShown() and ns.GetDB().ui.activeTab == "bis",
+	"Right-clicking MinimapButton opens independent BiS搭配 tab directly")
 ns.MainWindow.Hide()
 check(_G.GearForgeHintBanner:IsShown(), "HintBanner reappears cleanly after hiding MainWindow")
 if _G.GearForgeHintBanner._rows and _G.GearForgeHintBanner._rows[1] and _G.GearForgeHintBanner._rows[1]._actBtn then
@@ -462,59 +464,7 @@ fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = firstSent })
 check(ns.PriceEngine.GetUnitPrice(firstSent) == 32000, "ITEM_SEARCH_RESULTS_UPDATED caches buyout price cleanly")
 ns.PriceEngine.CancelScan()
 check(not _G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar hides on scan cancel")
-
--- Switch to Tab 3 (食药排行): verify full beneficial food scan, category pills & sort switching
-ns.AHCompanion.OpenFood("food")
-check(ns.AHCompanion.GetMode() == "food" and _G.GearForgeAHCompanion._foodDeck:IsShown(),
-	"AHCompanion opens Tab 3 (食药排行) cleanly")
-for _, cat in ipairs({ "elixir", "weapon", "food" }) do
-	ns.AHCompanion.SetFoodCategory(cat)
-	check(ns.AHCompanion.GetFoodCategory() == cat, "AHCompanion food category switches to " .. cat)
-end
-for _, sm in ipairs({ "power", "cheap", "value" }) do
-	ns.AHCompanion.SetFoodSort(sm)
-	check(ns.AHCompanion.GetFoodSort() == sm, "AHCompanion food sort switches to " .. sm)
-end
-local beforeFoodScan = #sim.scanSent
-slash("scan food")
-check(#sim.scanSent > beforeFoodScan and _G.GearForgeAHCompanion._progBar:IsShown(),
-	"/gf scan food triggers full beneficial food batch scan with live progress bar")
-ns.PriceEngine.CancelScan()
-
--- Also verify MainWindow Food Tab Simulated Stackable Buff Bar & full ranking deck
-ns.MainWindow.OpenTab("food")
-check(_G.GearForgeFoodBuffBar ~= nil and _G.GearForgeFoodBuffBar:IsShown(),
-	"MainWindow food tab renders pinned Simulated Stackable Buff Bar")
-check(_G.GearForgeFoodHeaderCard ~= nil and _G.GearForgeFoodHeaderCard:IsShown(),
-	"MainWindow food tab renders pinned Food Header Card below Buff Bar")
-check(not _G.GearForgeSearchBar:IsShown(),
-	"Global gear search bar hides cleanly on non-gear tabs to maximize buff/list space")
-check(_G.GearForgeBuffSimSlot1 ~= nil and _G.GearForgeBuffSimSlot1:IsShown(),
-	"Simulated Buff Bar creates clickable buff slot icons")
--- Left-Click filters the list below to THAT exact buff slot (best-first!) & clicking again clears filter
-_G.GearForgeBuffSimSlot1:Click("LeftButton")
-check(ns.MainWindow.GetSelectedBuffSlot() == "well_fed" and _G.GearForgeMainWindow._rTitle:GetText():find("筛选增益", 1, true) ~= nil,
-	"Left-clicking Buff Bar icon filters list below to that exact buff channel")
-check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "排序:最高提升",
-	"Clicking a buff slot defaults to 排序:最高提升 (best-first)")
-_G.GearForgeBuffSimSlot1:Click("LeftButton")
-check(ns.MainWindow.GetSelectedBuffSlot() == nil, "Left-clicking selected buff slot again clears filter back to full category")
--- Right-Click toggles slot ON/OFF in simulated Buff Total!
-local titleBefore = _G.GearForgeFoodBuffBar._title:GetText()
-_G.GearForgeBuffSimSlot1:Click("RightButton")
-check(_G.GearForgeFoodBuffBar._title:GetText() ~= titleBefore,
-	"Right-clicking a buff slot toggles it in the simulator & updates header count")
-_G.GearForgeBuffSimSlot1:Click("RightButton")
-ns.ShoppingList.ClearAll()
-_G.GearForgeFoodBuffBar._addAllBtn:Click("LeftButton")
-check(ns.ShoppingList.GetPendingCount() > 0,
-	"Clicking 补缺入清单 adds missing buff consumables to Shopping List in 1 click")
-ns.ShoppingList.ClearAll()
-ns.MainWindow.SetFoodCategory("elixir")
-ns.MainWindow.SetFoodSortMode("cheap")
-ns.MainWindow.SetFoodCategory("food")
-ns.MainWindow.SetFoodSortMode("value")
-ns.MainWindow.Hide()
+check(_G.GearForgeAHCompanion._foodTab == nil, "AHCompanion has pure 2-tab pure-gear layout (购物清单 | 装绑排行)")
 
 -- Passive AH browse capture test (outside batch/browse scan: UPDATED + ADDED!)
 sim.browseResults = {
@@ -644,41 +594,63 @@ check(math.abs(ns.GetUIScale() - 1.40) < 0.001, "/gf scale clamps maximum scale 
 slash("scale 50")
 check(math.abs(ns.GetUIScale() - 0.85) < 0.001, "/gf scale clamps minimum scale safely to 85%")
 
--- 6.5 Forever 1.60.1 16-Slot BiS Checklist Tab (/gf bis) + Phase Switcher + Full-Set 3D Try-On!
+-- 6.5 Independent BiS搭配 Module (/gf bis): Left BiS Paperdoll + 3D Full-Set + Right Ranked Slot Picks!
 slash("bis")
-check(_G.GearForgeMainWindow:IsShown() and _G.GearForgeBisHeaderCard ~= nil and _G.GearForgeBisHeaderCard:IsShown(),
-	"/gf bis opens 获取路线 -> BiS清单 with pinned Phase & Progress Header Card")
+check(_G.GearForgeMainWindow:IsShown() and ns.GetDB().ui.activeTab == "bis"
+	and _G.GearForgeBisHeaderCard ~= nil and _G.GearForgeBisHeaderCard:IsShown(),
+	"/gf bis opens independent BiS搭配 tab with pinned Phase/Progress/Slot Header Card")
 check(_G.GearForgeMainWindow._rTitle:GetText():find("40级", 1, true) ~= nil,
-	"Lv.39 Warrior /gf bis defaults automatically to 40级 BiS checklist")
-check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "全套3D试穿",
-	"BiS Checklist view shows 全套3D试穿 button in top-right header")
-_G.GearForgeMainWindow._modeBtn:Click("LeftButton")
+	"Lv.39 Warrior /gf bis defaults automatically to 40级 BiS outfit")
+check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "重置全套#1",
+	"BiS搭配 header shows 重置全套#1 button")
+check(_G.GearForgeSlotBtn1._bisPick ~= nil and _G.GearForgeSlotBtn1._bisSlot.selectedRank == 1,
+	"Left BiS Paperdoll defaults every slot to #1 optimal BiS item")
+check(_G.GearForgePaperdollPanel._tryBanner:IsShown(),
+	"Center 3D character automatically dresses in full BiS outfit on entering BiS搭配")
+-- Clicking Head slot (1) on left Paperdoll stays on BiS搭配 and shows Head's 2-4 ranked picks on right!
+_G.GearForgeSlotBtn1:Click("LeftButton")
+check(ns.GetDB().ui.activeTab == "bis" and ns.MainWindow.GetSelectedSlot() == 1,
+	"Clicking Paperdoll slot 1 in BiS搭配 stays on BiS搭配 and selects Head")
+check(_G.GearForgeBisHeaderCard._slotTitle:GetText():find("头部", 1, true) ~= nil,
+	"Right BiS header reflects clicked slot [头部]")
+-- Switch to Lv.60 and pick #2 alternative on right -> updates left Paperdoll slot to #2!
 slash("bis 60")
 check(_G.GearForgeMainWindow._rTitle:GetText():find("60级", 1, true) ~= nil,
-	"/gf bis 60 switches cleanly to Lv.60 BiS checklist")
-_G.GearForgeBisHeaderCard._missBtn:Click("LeftButton")
-_G.GearForgeBisHeaderCard._missBtn:Click("LeftButton")
--- Find first visible BiS slot card -> Left-Click expands drawer, Right-Click opens Quick Copy Popup!
-local firstBisCard
+	"/gf bis 60 switches cleanly to Lv.60 BiS builder")
+_G.GearForgeSlotBtn1:Click("LeftButton")
+local bisCards = {}
 for _, ch in ipairs(_G.GearForgeMainWindow._child._children or {}) do
-	if ch._detailBtn and ch._icBtn and ch:IsShown() then
-		firstBisCard = ch
-		break
+	if ch._pickBtn and ch._icBtn and ch:IsShown() then
+		bisCards[#bisCards + 1] = ch
 	end
 end
-check(firstBisCard ~= nil, "BiS Checklist renders visible 16-slot BiS cards")
-if firstBisCard then
-	firstBisCard:Click("LeftButton")
-	check(firstBisCard._drawer:IsShown(), "Left-clicking a BiS card expands alternatives & enchant drawer")
-	firstBisCard:Click("RightButton")
+check(#bisCards >= 2 and #bisCards <= 4,
+	"Clicked Head slot renders concise 2-4 ranked BiS picks on right (got " .. tostring(#bisCards) .. ")")
+if bisCards[2] then
+	local altID = bisCards[2]._icBtn._itemID
+	bisCards[2]:Click("LeftButton")
+	check(_G.GearForgeSlotBtn1._bisPick and _G.GearForgeSlotBtn1._bisPick.itemID == altID
+		and _G.GearForgeSlotBtn1._bisSlot.selectedRank == 2,
+		"Clicking #2 pick updates left BiS Paperdoll slot & 3D character live to #2")
+	-- Reset back to #1 via 重置全套#1
+	_G.GearForgeMainWindow._modeBtn:Click("LeftButton")
+	check(_G.GearForgeSlotBtn1._bisSlot.selectedRank == 1,
+		"Clicking 重置全套#1 restores slot back to #1 optimal BiS")
+	-- Right-Click on a BiS pick card opens Quick Copy Popup when AH is closed
+	bisCards[1]:Click("RightButton")
 	check(_G.GearForgeCopyPopup ~= nil and _G.GearForgeCopyPopup:IsShown(),
-		"Right-clicking a BiS card opens Quick Copy Popup cleanly when AH is closed")
+		"Right-clicking a BiS pick card opens Quick Copy Popup cleanly when AH is closed")
 	_G.GearForgeCopyPopup:Hide()
 end
+-- Jump to next missing slot button works cleanly
+_G.GearForgeBisHeaderCard._nextMissBtn:Click("LeftButton")
+-- Switching back to 装备升级 cleanly restores live equipped gear mode on left Paperdoll
+ns.MainWindow.OpenTab("gear")
+check(_G.GearForgeSlotBtn1._bisPick == nil, "Returning to 装备升级 cleanly restores Paperdoll to live equipped gear")
 ns.MainWindow.Hide()
 
 -- 7. Exercise all remaining slash commands cleanly
-for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "hint", "hint", "debug", "debug", "reset" }) do
+for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "hint", "hint", "debug", "debug", "reset" }) do
 	slash(cmd)
 end
 check(ns.Navigator == nil, "Navigation stays completely absent after /gf reset")

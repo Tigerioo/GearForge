@@ -286,18 +286,14 @@ function AHUpgradeScanner.SaveCharWatchlist(report)
 	for _, iid in ipairs((report.ah and report.ah.funnelIDs) or {}) do
 		push(iid, true)
 	end
-	-- 2. Missing enchant materials
-	for _, e in ipairs((report.enchants and report.enchants.items) or {}) do
-		if e.status == "missing" or e.status == "upgrade" then
-			for _, m in ipairs(e.missingMats or {}) do
-				push(m.itemID, false)
+	-- 2. Current character's unowned BOE BiS items
+	for _, sl in ipairs((report.bis and report.bis.slots) or {}) do
+		if not sl.owned then
+			for _, pk in ipairs(sl.picks or {}) do
+				if pk.kind == "ah" and pk.itemID then
+					push(pk.itemID, true)
+				end
 			end
-		end
-	end
-	-- 3. Recommended food & combat supplies
-	for _, cb in ipairs((report.consumables and report.consumables.items) or {}) do
-		if cb.status ~= "ok" then
-			push(cb.itemID, false)
 		end
 	end
 
@@ -352,14 +348,14 @@ function AHUpgradeScanner.StartSharedAltScan()
 	if not (ns.PriceEngine and ns.PriceEngine.StartBatchScan) then return false end
 	local chars, mergedIDs = AHUpgradeScanner.GetOtherCharsWatchlist()
 	if #chars == 0 or #mergedIDs == 0 then
-		ns.Print("暂未检测到其他角色的待扫清单（请先登录大号一次，插件会自动登记其装绑与材料清单）。")
+		ns.Print("暂未检测到其他角色的待扫装绑清单（请先登录大号一次，插件会自动登记其待扫装绑与 BiS 装绑）。")
 		return false
 	end
 	local label
 	if #chars == 1 then
-		label = string.format("替 %s(Lv.%d) 代扫战备", chars[1].name, chars[1].level or 1)
+		label = string.format("替 %s(Lv.%d) 代扫装绑", chars[1].name, chars[1].level or 1)
 	else
-		label = string.format("替 %s 等 %d 名角色代扫战备", chars[1].name, #chars)
+		label = string.format("替 %s 等 %d 名角色代扫装绑", chars[1].name, #chars)
 	end
 	return ns.PriceEngine.StartBatchScan(mergedIDs, label, function(priced, total)
 		ns.Print(string.format("跨角色代扫完成（%d/%d 项已写入账号共享物价缓存），切回大号即自动更新性价比！", priced, total))

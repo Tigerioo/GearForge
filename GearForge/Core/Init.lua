@@ -6,7 +6,7 @@ local ADDON_NAME, ns = ...
 
 local GearForge = {}
 ns.AddonName = ADDON_NAME
-ns.Version = "1.5.1"
+ns.Version = "2.0.0"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
@@ -28,7 +28,7 @@ local DEFAULT_ACCOUNT = {
 		hintPoint = { "TOP", "UIParent", "TOP", 0, -12 },
 		minimapAngle = 172, -- distinct default angle from CraftForge (215) so icons never overlap
 		minimapHidden = false,
-		activeTab = "gear", -- "gear" | "routes" | "enchant" | "food" | "camp" | "cart"
+		activeTab = "gear", -- "gear" | "bis" | "routes" | "cart"
 		showHintBanner = true,
 		soundCues = true,
 	},
@@ -41,6 +41,7 @@ local DEFAULT_ACCOUNT = {
 
 local DEFAULT_CHAR = {
 	specOverride = nil, -- nil = auto-detect from talents / default leveling spec
+	bisSelections = {}, -- ["specKey:level"] = { [slotID] = itemID }
 	dismissedHints = {},
 	bankCache = {},
 }
@@ -108,7 +109,7 @@ end
 -- Chat Output & Debug
 ---------------------------------------------------------------------------
 
-local PREFIX = "|cffE08E45[战备工坊]|r "
+local PREFIX = "|cffE08E45[装备工坊]|r "
 
 function ns.Print(msg)
 	if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
@@ -302,30 +303,11 @@ local function handleSlash(msg)
 				ns.ShoppingList.ScanAllPrices()
 			elseif rest == "weapons" and ns.AHUpgradeScanner and ns.AHUpgradeScanner.StartWeaponsScan then
 				ns.AHUpgradeScanner.StartWeaponsScan()
-			elseif (rest == "food" or rest == "elixir" or rest == "weapon" or rest == "consumables") and ns.ConsumableAdvisor and ns.ConsumableAdvisor.StartScan then
-				local cat = (rest == "consumables") and "all" or rest
-				ns.ConsumableAdvisor.StartScan(cat)
 			elseif ns.AHUpgradeScanner and ns.AHUpgradeScanner.StartScan then
 				ns.AHUpgradeScanner.StartScan()
 			end
 		else
 			ns.Print("拍卖行未打开，请先与拍卖师对话打开拍卖行后再扫描。")
-		end
-	elseif cmd == "camp" then
-		if ns.MainWindow and ns.MainWindow.OpenTab then
-			ns.MainWindow.OpenTab("camp")
-		end
-		if ns.UpgradeAggregator then
-			local rep = ns.UpgradeAggregator.GetReport()
-			if rep and rep.camp then
-				ns.Print(string.format("露营体检：已就绪 %d/%d 项%s",
-					rep.camp.doneCount or 0, rep.camp.totalCount or 0,
-					(rep.camp.buffActive and "（1小时营地增益已激活）" or "（未检测到营地增益）")))
-			end
-		end
-	elseif cmd == "enchant" or cmd == "enchants" then
-		if ns.MainWindow and ns.MainWindow.OpenTab then
-			ns.MainWindow.OpenTab("enchant")
 		end
 	elseif cmd == "dungeon" or cmd == "dung" then
 		if ns.MainWindow and ns.MainWindow.OpenTab then
@@ -353,10 +335,6 @@ local function handleSlash(msg)
 	elseif cmd == "cart" or cmd == "list" or cmd == "buy" then
 		if ns.MainWindow and ns.MainWindow.OpenTab then
 			ns.MainWindow.OpenTab("cart")
-		end
-	elseif cmd == "food" or cmd == "consumables" then
-		if ns.MainWindow and ns.MainWindow.OpenTab then
-			ns.MainWindow.OpenTab("food")
 		end
 	elseif cmd == "find" or cmd == "search" then
 		if ns.MainWindow and ns.MainWindow.SetSearchQuery then
@@ -453,7 +431,7 @@ local function handleSlash(msg)
 		ns.debugMode = not ns.debugMode
 		ns.Print("调试日志：" .. (ns.debugMode and "开启" or "关闭"))
 	else
-		ns.Print("命令：/gf（开关战备工坊）、/gf scale [85~140]（全局界面/字体缩放）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf bis [20|30|40|50|60]（BiS毕业清单）、/gf routes（获取路线：任务/买/副本/BiS）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf hint（开关待机提示）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf reset（重置）")
+		ns.Print("命令：/gf（开关装备工坊）、/gf bis [20|30|40|50|60]（BiS搭配3D试衣间）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf routes（获取路线：任务/买/副本）、/gf quest（任务装备）、/gf ah（AH装绑）、/gf dungeon（5人本推荐）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf scale [85~140]（全局缩放）、/gf budget（预算守卫）、/gf spec（切换专精）、/gf hint（待机提示）、/gf reset（重置）")
 	end
 end
 

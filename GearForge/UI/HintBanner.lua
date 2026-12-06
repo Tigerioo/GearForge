@@ -81,7 +81,8 @@ local function createBanner()
 		else
 			sessionDismissed = true
 		end
-		banner:Hide()
+		banner._rows = rows
+	banner:Hide()
 	end)
 
 	for i = 1, 2 do
@@ -108,6 +109,7 @@ local function createBanner()
 		rows[i] = r
 	end
 
+	banner._rows = rows
 	banner:Hide()
 end
 
@@ -146,12 +148,10 @@ function HintBanner.Refresh(report)
 					ns.MainWindow.OpenTab("quest")
 				elseif it.actionKind == "tab_ah" then
 					ns.MainWindow.OpenTab("ah")
-				elseif it.actionKind == "tab_camp" then
-					ns.MainWindow.OpenTab("camp")
-				elseif it.actionKind == "tab_enchant" then
-					ns.MainWindow.OpenTab("enchant")
-				elseif it.actionKind == "open_prof" and it.profKey then
-					ns.Compat.OpenProfession(it.profKey)
+				elseif it.actionKind == "tab_dungeon" then
+					ns.MainWindow.OpenTab("dungeon")
+				elseif it.actionKind == "tab_bis" then
+					ns.MainWindow.OpenTab("bis")
 				else
 					ns.MainWindow.Show()
 				end

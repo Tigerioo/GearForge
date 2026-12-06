@@ -78,18 +78,15 @@ if missing:
     print(f"MANUAL-CODE MISMATCH: undocumented/unhandled /gf cmds: {missing}")
     sys.exit(1)
 promised_labels = [
-    "装备升级", "获取路线", "附魔体检", "食药增益", "露营睡袋", "购物清单",
+    "装备工坊", "装备升级", "BiS搭配", "获取路线", "购物清单",
     "做任务", "用钱买", "下副本", "按地区汇总", "一键全加清单",
     "打印接取坐标", "查看任务链", "查看入口坐标", "打印待购清单",
     "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含团本/军衔",
     "全职业", "仅本职业", "仅看有提升", "清空", "返回孔位",
-    "最值得去的 5 人本", "加入购物清单",
-    "待机轻提示", "战备工坊 · 拍卖行助手", "装绑排行", "食药排行",
+    "最值得去的 5 人本", "加入购物清单", "看BiS搭配",
+    "重置全套#1", "下一缺口", "选配", "已选", "查坐标",
+    "待机轻提示", "装备工坊 · 拍卖行助手", "装绑排行",
     "一键搜索下一待购", "一键购买", "扫描清单物价", "清空已购",
-    "无限服露营 / 睡袋 / 营火体检", "自己附魔", "去买材料",
-    "自烹更省 · 打开烹饪", "去拍卖行购买", "排序:性价比",
-    "模拟可叠 BUFF 栏", "一键补缺入清单", "满Buff总加成",
-    "BiS清单", "全套3D试穿", "仅看未获取",
 ]
 miss_lbl = [b for b in promised_labels if b not in lua_all]
 if miss_lbl:
@@ -106,7 +103,7 @@ for path in sorted(glob.glob("/Users/tigerio/workspaces/wowaddons/GearForge/Gear
     if not path.endswith((".lua", ".toc")):
         continue
     txt = open(path, encoding="utf-8").read()
-    for token in ("ProfStar", "星途", "CreateCircleBadge", "CraftForgeMain", "CraftForgeArrowFrame", "SLASH_CRAFTFORGE", "ns.Navigator", "NavBridge"):
+    for token in ("ProfStar", "星途", "CreateCircleBadge", "CraftForgeMain", "CraftForgeArrowFrame", "SLASH_CRAFTFORGE", "ns.Navigator", "NavBridge", "EnchantAdvisor", "ConsumableAdvisor", "CampAdvisor", "战备工坊"):
         if token in txt:
             bad.append((path, token))
 if bad:
@@ -122,7 +119,7 @@ EOF
 echo "==> 7. Forever 1.60.1 Data Integrity Assertions..."
 luajit -e '
 local ns = {}
-for _, fn in ipairs({"Zones.lua", "Items.lua", "DungeonDrops.lua", "BisTags.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua", "Enchants.lua", "Consumables.lua", "CampBuffs.lua"}) do
+for _, fn in ipairs({"Zones.lua", "Items.lua", "DungeonDrops.lua", "BisTags.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua"}) do
     assert(loadfile("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data/" .. fn))("GearForge", ns)
 end
 assert(ns.Items[6975] and ns.Items[6975].name == "旋风之斧", "Missing 6975 Whirlwind Axe")
@@ -146,24 +143,9 @@ assert(ns.DungeonDropsMeta.raids >= 600, "Expected >=600 Lv.60 raid drops across
 assert(ns.DungeonDropsMeta.special >= 700, "Expected >=700 rep & faction-tagged PvP items")
 assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500, "Expected 5 phases & >=1500 Forever BiS items")
 assert(ns.QuestUpgrades[1792], "Missing quest 1792 Whirlwind Weapon")
-assert(ns.CampBuffs.SleepingBag.itemID == 211527 and ns.CampBuffs.SleepingBag.name == "舒适的睡袋", "Missing 211527 Sleeping Bag")
-assert(ns.CampBuffs.BuffSpellID == 1229741, "Missing camp buff spell 1229741")
-assert(#ns.CampBuffs.Facilities == 10, "Expected 10 profession camp facilities")
-assert(ns.EnchantsBySlot.NECK and #ns.EnchantsBySlot.NECK >= 4, "Missing Forever NECK enchants")
-assert(ns.EnchantsBySlot.OFFHAND and #ns.EnchantsBySlot.OFFHAND >= 3, "Missing Forever OFFHAND enchants")
-assert(ns.Enchants[1248645] and ns.Enchants[1248645].stats.spNature == 20 and ns.Enchants[1248645].stats.dmg == nil, "Forever Nature Power glove enchant must parse spNature=20, never dmg!")
-assert(ns.Enchants[25086] and ns.Enchants[25086].stats.dodge == 1, "Cloak Dodge enchant 25086 must parse dodge=1!")
-assert(ns.Enchants[1248805] and ns.Enchants[1248805].stats.spellCrit == 2, "Forever Epiphany weapon enchant 1248805 must have parsed stats!")
-assert(ns.EnchantsMeta.slotCount == 10, "Expected 10 enchant slots")
-assert(ns.EnchantsMeta.nipExcluded >= 6, "Expected >=6 ProfEnchantNIP excluded")
--- Assert zero NIP enchant spell/names leaked
-for _, e in pairs(ns.Enchants) do
-    assert(e.name ~= "附魔项链 - 治疗能量", "NIP neck healing enchant leaked!")
-end
-assert(ns.Consumables and ns.Consumables.Meta.foods >= 110 and ns.Consumables.Meta.combat >= 100, "Expected >=110 foods & >=100 combat consumables")
-print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid drops, %d rep/pvp, %d enchants, %d foods, %d combat supplies.",
+print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid drops, %d rep/pvp, %d BiS items across %d phases.",
     ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.DungeonDropsMeta.count, ns.DungeonDropsMeta.raids, ns.DungeonDropsMeta.special,
-    ns.EnchantsMeta.count, ns.Consumables.Meta.foods, ns.Consumables.Meta.combat))
+    ns.BisTags.Meta.uniqueItems, ns.BisTags.Meta.levels))
 '
 
 echo "==> 8. Running automated unit test suite..."

@@ -1,10 +1,10 @@
 ## Interface: 16001
-## Title: GearForge |cffE08E45战备工坊|r
-## Title-zhCN: |cffE08E45GearForge 战备工坊|r
-## Notes: Obsidian Forge full-character readiness auditor & BiS checklist (16-slot gear, milestone quests, AH BOE funnel, 10-slot Forever enchants, food/consumables, and Forever camping/sleeping bag) for WoW: Forever 1.60.1.
-## Notes-zhCN: 魔兽世界无限服黑曜工坊战备体检、BiS毕业清单与拍卖行助手：全身16槽装备与里程碑任务神装、全等级BiS毕业进度、拍卖行装绑全扫与直购伴随面板、含无限服项链/副手全10槽分级附魔、食药模拟叠Buff与无限服睡袋/帐篷/营火体检。
+## Title: GearForge |cffE08E45装备工坊|r
+## Title-zhCN: |cffE08E45GearForge 装备工坊|r
+## Notes: Obsidian Forge pure-gear upgrade auditor, independent 17-slot BiS outfit builder & AH BOE companion (7,800+ items, Lv.20-60 BiS across all 28 specs, quests, 5-man & raids) for WoW: Forever 1.60.1.
+## Notes-zhCN: 魔兽世界无限服黑曜工坊装备工坊：17槽全身装备升级评估、独立BiS搭配3D试衣间（20-60级全28专精最优与备选梯队）、任务/装绑/副本三路获取汇总、全库7800+装备秒搜与拍卖行装绑全扫伴随面板。
 ## Author: Tigerio
-## Version: 1.5.1
+## Version: 2.0.0
 ## IconTexture: Interface\Icons\INV_Sword_04
 ## AddonCompartmentFunc: GearForge_OnAddonCompartmentClick
 ## OptionalDeps: Polestar, Auctionator, TradeSkillMaster, CraftForge
@@ -22,9 +22,6 @@ Data\BisTags.lua
 Data\QuestUpgrades.lua
 Data\Milestones.lua
 Data\NpcCoords.lua
-Data\Enchants.lua
-Data\Consumables.lua
-Data\CampBuffs.lua
 
 Engine\GearInspector.lua
 Engine\StatScorer.lua
@@ -32,9 +29,6 @@ Engine\QuestUpgradeEngine.lua
 Engine\PriceEngine.lua
 Engine\ShoppingList.lua
 Engine\AHUpgradeScanner.lua
-Engine\EnchantAdvisor.lua
-Engine\ConsumableAdvisor.lua
-Engine\CampAdvisor.lua
 Engine\SlotCatalog.lua
 Engine\DungeonAdvisor.lua
 Engine\UpgradeAggregator.lua

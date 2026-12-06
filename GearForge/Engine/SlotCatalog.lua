@@ -541,11 +541,6 @@ function SlotCatalog.BuildSlotSummaries(report, opts)
 	local snap = report and report.snapshot
 	if not snap then return {}, 16 end
 
-	local enchBySlot = {}
-	for _, e in ipairs((report.enchants and report.enchants.items) or {}) do
-		enchBySlot[e.slotID] = e
-	end
-
 	local summaries = {}
 	local bestSlotID, bestRank = 16, -1
 
@@ -574,7 +569,6 @@ function SlotCatalog.BuildSlotSummaries(report, opts)
 		end
 		local top = cat.candidates[1]
 		local eq = snap.slots and snap.slots[sid]
-		local ench = enchBySlot[sid]
 
 		local bestGain = top and top.gainPct or 0
 		local bestKind = top and top.kind or nil
@@ -594,9 +588,6 @@ function SlotCatalog.BuildSlotSummaries(report, opts)
 			bestItemName = top and top.itemName or nil,
 			bestIsMilestone = (top and top.milestone ~= nil) and true or false,
 			candidateCount = cat.totalFound or 0,
-			enchantInfo = ench,
-			enchantStatus = ench and ench.status or nil,
-			isForeverEnchant = (sid == 2 or sid == 17),
 		}
 	end
 
@@ -1066,10 +1057,33 @@ end
 ---------------------------------------------------------------------------
 
 local BIS_SLOT_ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
+local MAX_BIS_PICKS_PER_SLOT = 4
 
 local function slotLabel(slotID)
 	local map = ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID
 	return (map and map[slotID]) or "装备"
+end
+
+function SlotCatalog.GetBisSelectionKey(specKey, level)
+	return tostring(specKey or "arms") .. ":" .. tostring(level or 60)
+end
+
+function SlotCatalog.SetBisSlotPick(specKey, level, slotID, itemID)
+	local charDB = nil
+	if ns.GetDB then _, charDB = ns.GetDB() end
+	if not charDB then return end
+	charDB.bisSelections = charDB.bisSelections or {}
+	local k = SlotCatalog.GetBisSelectionKey(specKey, level)
+	charDB.bisSelections[k] = charDB.bisSelections[k] or {}
+	charDB.bisSelections[k][slotID] = itemID
+end
+
+function SlotCatalog.ResetBisSelections(specKey, level)
+	local charDB = nil
+	if ns.GetDB then _, charDB = ns.GetDB() end
+	if not charDB or not charDB.bisSelections then return end
+	local k = SlotCatalog.GetBisSelectionKey(specKey, level)
+	charDB.bisSelections[k] = nil
 end
 
 local function buildQuestByItemIndex()
@@ -1286,15 +1300,26 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 		return pick
 	end
 
+	local charDB = nil
+	if ns.GetDB then _, charDB = ns.GetDB() end
+	local selKey = SlotCatalog.GetBisSelectionKey(specKey, resolvedLv)
+	local savedPicks = opts.selections or (charDB and charDB.bisSelections and charDB.bisSelections[selKey]) or {}
+
 	local slotsOut = {}
+	local slotsByID = {}
 	local ownedCount, exactCount, equippedCount, bagCount = 0, 0, 0, 0
 	local allPrimaryIDs = {}
+	local selectedItemIDs = {}
+	local hasCustomPicks = false
+	local firstMissingSlotID = nil
+	local usedPrimaryByPair = {}
+	local mainHandSelectedInv = nil
 
 	if type(specList) == "table" then
 		for _, slotID in ipairs(BIS_SLOT_ORDER) do
 			local sd = specList[slotID]
 			if sd and type(sd.p) == "table" and #sd.p > 0 then
-				-- Filter picks to player's faction first (fallback to all if none match)
+				-- Filter picks to player's faction first (fallback to all if none match), capped to MAX 4
 				local filtered = {}
 				local seen = {}
 				for _, pRec in ipairs(sd.p) do
@@ -1303,6 +1328,7 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 					if iid and not seen[iid] and (pSide == 0 or pSide == playerSide) then
 						seen[iid] = true
 						filtered[#filtered + 1] = pRec
+						if #filtered >= MAX_BIS_PICKS_PER_SLOT then break end
 					end
 				end
 				if #filtered == 0 then
@@ -1311,60 +1337,122 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 						if iid and not seen[iid] then
 							seen[iid] = true
 							filtered[#filtered + 1] = pRec
+							if #filtered >= MAX_BIS_PICKS_PER_SLOT then break end
+						end
+					end
+				end
+
+				-- Smart Ring2/Trinket2 dedup: never default Slot 12/14 to the exact same item as Slot 11/13
+				local pairFirstID = (slotID == 12 and usedPrimaryByPair[11]) or (slotID == 14 and usedPrimaryByPair[13])
+				if pairFirstID and #filtered >= 2 and filtered[1][1] == pairFirstID then
+					for j = 2, #filtered do
+						if filtered[j][1] ~= pairFirstID then
+							local swap = filtered[j]
+							table.remove(filtered, j)
+							table.insert(filtered, 1, swap)
+							break
 						end
 					end
 				end
 
 				if #filtered > 0 then
+					local curEq = snap.slots and snap.slots[slotID]
+					local curScore = (curEq and ns.StatScorer and ns.StatScorer.ScoreItem)
+						and ns.StatScorer.ScoreItem(curEq, snap.spec, snap) or 0
+
 					local picks = {}
-					for _, pRec in ipairs(filtered) do
-						picks[#picks + 1] = resolvePick(pRec[1], pRec, slotID)
+					for rankIdx, pRec in ipairs(filtered) do
+						local pk = resolvePick(pRec[1], pRec, slotID)
+						pk.rank = rankIdx
+						pk.inv = items[pk.itemID] and items[pk.itemID].inv or 0
+						if ns.StatScorer and ns.StatScorer.ScoreItem and items[pk.itemID] then
+							local sc = ns.StatScorer.ScoreItem(items[pk.itemID], snap.spec, snap)
+							pk.score = sc
+							if curScore > 0 and sc > 0 then
+								pk.gainPct = floor(((sc - curScore) / curScore) * 100 + 0.5)
+							elseif not curEq and sc > 0 then
+								pk.gainPct = 100
+							end
+						end
+						picks[#picks + 1] = pk
 					end
+
 					local primary = picks[1]
 					local alts = {}
 					for i = 2, #picks do alts[#alts + 1] = picks[i] end
 
-					local slotStatus = "missing"
-					local owned = false
-					if primary.status == "equipped" then
-						slotStatus = "equipped"
-						owned = true
+					-- Determine selected pick for Paperdoll & 3D Try-On (defaults to #1 BiS!)
+					local savedID = savedPicks[slotID]
+					local selectedPick = primary
+					local selectedRank = 1
+					if savedID then
+						for idx, pk in ipairs(picks) do
+							if pk.itemID == savedID then
+								selectedPick = pk
+								selectedRank = idx
+								break
+							end
+						end
+					end
+					if selectedRank > 1 then hasCustomPicks = true end
+					if slotID == 11 or slotID == 13 then
+						usedPrimaryByPair[slotID] = selectedPick.itemID
+					end
+					if slotID == 16 then
+						mainHandSelectedInv = selectedPick.inv
+					end
+
+					local slotStatus = selectedPick.status or "missing"
+					local owned = (slotStatus == "equipped" or slotStatus == "bag")
+					if primary.status == "equipped" or primary.status == "bag" then
 						exactCount = exactCount + 1
-						equippedCount = equippedCount + 1
-					elseif primary.status == "bag" then
-						slotStatus = "bag"
-						owned = true
-						exactCount = exactCount + 1
-						bagCount = bagCount + 1
-					else
-						for _, alt in ipairs(alts) do
-							if alt.status == "equipped" then
+					end
+					if not owned then
+						-- Check if any pick in this slot is owned for overall progress credit
+						for _, pk in ipairs(picks) do
+							if pk.status == "equipped" then
 								slotStatus = "alt_equipped"
 								owned = true
-								equippedCount = equippedCount + 1
 								break
-							elseif alt.status == "bag" and slotStatus == "missing" then
+							elseif pk.status == "bag" then
 								slotStatus = "alt_bag"
 								owned = true
 							end
 						end
-						if slotStatus == "alt_bag" then
-							bagCount = bagCount + 1
-						end
 					end
-					if owned then ownedCount = ownedCount + 1 end
-					allPrimaryIDs[#allPrimaryIDs + 1] = primary.itemID
+					if slotStatus == "equipped" or slotStatus == "alt_equipped" then
+						equippedCount = equippedCount + 1
+					elseif slotStatus == "bag" or slotStatus == "alt_bag" then
+						bagCount = bagCount + 1
+					end
+					if owned then
+						ownedCount = ownedCount + 1
+					elseif not firstMissingSlotID then
+						firstMissingSlotID = slotID
+					end
 
-					slotsOut[#slotsOut + 1] = {
+					allPrimaryIDs[#allPrimaryIDs + 1] = primary.itemID
+					-- Skip off-hand in 3D TryOn set if selected MainHand is a 2H weapon (inv == 17)
+					if not (slotID == 17 and mainHandSelectedInv == 17) then
+						selectedItemIDs[#selectedItemIDs + 1] = selectedPick.itemID
+					end
+
+					local entry = {
 						slotID = slotID,
 						slotName = slotLabel(slotID),
 						primary = primary,
+						selectedPick = selectedPick,
+						selectedRank = selectedRank,
 						alts = alts,
 						picks = picks,
 						enchant = sd.e or "",
 						status = slotStatus,
+						selectedStatus = selectedPick.status or "missing",
 						owned = owned,
+						equippedItem = curEq,
 					}
+					slotsOut[#slotsOut + 1] = entry
+					slotsByID[slotID] = entry
 				end
 			end
 		end
@@ -1378,6 +1466,7 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 		specKey = specKey,
 		specName = specName,
 		slots = slotsOut,
+		slotsByID = slotsByID,
 		totalSlots = totalSlots,
 		ownedCount = ownedCount,
 		exactCount = exactCount,
@@ -1386,5 +1475,8 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 		missingCount = max(0, totalSlots - ownedCount),
 		pct = (totalSlots > 0) and floor((ownedCount / totalSlots) * 100 + 0.5) or 0,
 		allPrimaryIDs = allPrimaryIDs,
+		selectedItemIDs = selectedItemIDs,
+		hasCustomPicks = hasCustomPicks,
+		firstMissingSlotID = firstMissingSlotID,
 	}
 end
