@@ -102,6 +102,7 @@ local function makeWidget(kind, name, parent)
 	function w:SetFocus() self._focused = true; if self._scripts.OnEditFocusGained then self._scripts.OnEditFocusGained(self) end end
 	function w:ClearFocus() self._focused = false; if self._scripts.OnEditFocusLost then self._scripts.OnEditFocusLost(self) end end
 	function w:HasFocus() return self._focused == true end
+	function w:HighlightText() self._highlightedText = true end
 	function w:GetStringWidth() return #self._text * 6 end
 	function w:SetScrollChild(ch) self._scrollChild = ch end
 	function w:SetVerticalScroll(v) self._scroll = v end
@@ -130,6 +131,9 @@ _G.WorldMapFrame.SetMapID = function() end
 _G.WorldMapFrame:Hide()
 _G.AuctionHouseFrame = makeWidget("Frame", "AuctionHouseFrame", _G.UIParent); _G.AuctionHouseFrame:Hide()
 _G.AuctionHouseFrame.SelectBrowseResult = function() end
+_G.AuctionHouseFrame.SearchBar = { SearchBox = makeWidget("EditBox", "MockAHSearchBox", _G.AuctionHouseFrame) }
+local simShiftDown = false
+_G.IsShiftKeyDown = function() return simShiftDown end
 _G.CharacterFrame = makeWidget("Frame", "CharacterFrame", _G.UIParent); _G.CharacterFrame:Hide()
 _G.CharacterFrameCloseButton = makeWidget("Button", "CharacterFrameCloseButton", _G.CharacterFrame)
 _G.CharacterFrame.CloseButton = _G.CharacterFrameCloseButton
@@ -538,18 +542,61 @@ fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", { { itemKey = { itemID = 1475
 check(ns.PriceEngine.GetUnitPrice(14753) == 16200,
 	"Passive AUCTION_HOUSE_BROWSE_RESULTS_ADDED caches scrolled/paged AH prices cleanly")
 
--- Per-slot BOE scan button test when AH is open
+-- Per-slot BOE scan button + Right-Click AH direct search / Shift+Right-Click copy popup test!
 local beforeSlotScan = #sim.scanSent
 ns.MainWindow.OpenTab("gear")
 ns.MainWindow.SelectSlot(1)
 ns.MainWindow.SetSourceFilter("ah")
 check(_G.GearForgeMainWindow._modeBtn._label:GetText() == "扫本槽装绑",
 	"Slot Browser AH filter switches header button to 扫本槽装绑 when AH is open")
+-- Find first visible candidate card in scroll child
+local firstCand
+for _, ch in ipairs(_G.GearForgeMainWindow._child._children or {}) do
+	if ch._icBtn and ch._icBtn._itemID and ch:IsShown() then
+		firstCand = ch
+		break
+	end
+end
+check(firstCand ~= nil, "Slot Browser renders visible candidate cards for Right-Click test")
+if firstCand then
+	local expID, expName = firstCand._icBtn._itemID, firstCand._icBtn._itemName
+	-- Case 1: AH is OPEN -> Right-Click searches item directly in AH & fills SearchBox!
+	simShiftDown = false
+	firstCand:Click("RightButton")
+	check(ns.PriceEngine.GetSearchState().itemID == expID,
+		"Right-clicking a gear card while AH is open directly triggers AH search for that item")
+	check(_G.AuctionHouseFrame.SearchBar.SearchBox:GetText() == expName,
+		"Right-click AH search also fills Blizzard AuctionHouseFrame SearchBox with exact item name")
+	-- Case 2: AH is OPEN + Shift+Right-Click -> opens pre-selected Quick Copy Popup!
+	simShiftDown = true
+	firstCand:Click("RightButton")
+	simShiftDown = false
+	check(_G.GearForgeCopyPopup ~= nil and _G.GearForgeCopyPopup:IsShown()
+		and _G.GearForgeCopyBox:GetText() == expName and _G.GearForgeCopyBox._highlightedText == true,
+		"Shift+Right-Click while AH is open shows Quick Copy Popup with pre-highlighted item name")
+	_G.GearForgeCopyPopup:Hide()
+end
 _G.GearForgeMainWindow._modeBtn:Click("LeftButton")
 check(#sim.scanSent > beforeSlotScan, "Clicking 扫本槽装绑 scans visible BOEs in selected slot")
 ns.PriceEngine.CancelScan()
 ns.MainWindow.SetSourceFilter("all")
 ns.MainWindow.Hide()
+
+-- Case 3: AH is CLOSED -> Right-clicking a gear card directly opens Quick Copy Popup!
+_G.AuctionHouseFrame:Hide()
+ns.MainWindow.OpenTab("gear")
+ns.MainWindow.SelectSlot(1)
+ns.MainWindow.SetSourceFilter("ah")
+if firstCand then
+	firstCand:Click("RightButton")
+	check(_G.GearForgeCopyPopup ~= nil and _G.GearForgeCopyPopup:IsShown()
+		and _G.GearForgeCopyBox:GetText() == firstCand._icBtn._itemName,
+		"Right-clicking a gear card while AH is closed directly opens Quick Copy Popup")
+end
+ns.MainWindow.SetSourceFilter("all")
+ns.MainWindow.Hide()
+check(not (_G.GearForgeCopyPopup and _G.GearForgeCopyPopup:IsShown()), "Quick Copy Popup hides cleanly when MainWindow closes")
+_G.AuctionHouseFrame:Show()
 
 local beforeAlt = #sim.scanSent
 slash("scan alt")

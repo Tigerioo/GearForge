@@ -242,6 +242,13 @@ function PriceEngine.SearchItemInAH(itemID, itemName, desiredQty)
 	searchState = { itemID = itemID, status = "searching", name = resolvedName, stock = 0 }
 	ns.Fire("AH_SEARCH_STATE", searchState)
 
+	if resolvedName ~= "" then
+		local sb = _G.AuctionHouseFrame and _G.AuctionHouseFrame.SearchBar and _G.AuctionHouseFrame.SearchBar.SearchBox
+		if sb and sb.SetText then
+			pcall(sb.SetText, sb, resolvedName)
+		end
+	end
+
 	if openAHItemNative(itemID) then
 		return true
 	end

@@ -451,6 +451,10 @@ local function showItemTooltip(owner, itemID)
 	elseif GameTooltip.SetHyperlink then
 		pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(itemID))
 	end
+	if GameTooltip.AddLine then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("左键：在拍卖行搜索 | 右键：弹窗复制物品名称", 0.26, 0.83, 0.77, true)
+	end
 	GameTooltip:Show()
 end
 
@@ -460,6 +464,7 @@ local function acquireBOERow(idx, parent)
 		local T = ns.Theme
 		row = CreateFrame("Button", nil, parent)
 		row:SetSize(328, 56)
+		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(row, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.amber })
 
 		local icBtn = CreateFrame("Frame", nil, row)
@@ -520,6 +525,7 @@ local function acquireCartRow(idx, parent)
 		local T = ns.Theme
 		row = CreateFrame("Button", nil, parent)
 		row:SetSize(328, 56)
+		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(row, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.jade })
 
 		local icBtn = CreateFrame("Frame", nil, row)
@@ -805,8 +811,12 @@ local function renderCartMode(rep, sc, progOffset)
 			end)
 		end
 
-		row:SetScript("OnClick", function()
-			if not it.done then
+		row:SetScript("OnClick", function(_, btn)
+			if btn == "RightButton" then
+				if ns.MainWindow and ns.MainWindow.ShowCopyPopup then
+					ns.MainWindow.ShowCopyPopup(it.name, it.itemID)
+				end
+			elseif not it.done then
 				skippedCartKeys[it.key] = nil
 				ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
 			end
@@ -1002,8 +1012,14 @@ local function renderBOEMode(rep, sc, progOffset)
 			end
 		end)
 
-		row:SetScript("OnClick", function()
-			ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
+		row:SetScript("OnClick", function(_, btn)
+			if btn == "RightButton" then
+				if ns.MainWindow and ns.MainWindow.ShowCopyPopup then
+					ns.MainWindow.ShowCopyPopup(iName, iid)
+				end
+			else
+				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
+			end
 		end)
 		row:Show()
 		y = y + 61
@@ -1179,8 +1195,14 @@ local function renderFoodMode(rep, sc, progOffset)
 			end
 		end)
 
-		row:SetScript("OnClick", function()
-			ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
+		row:SetScript("OnClick", function(_, btn)
+			if btn == "RightButton" then
+				if ns.MainWindow and ns.MainWindow.ShowCopyPopup then
+					ns.MainWindow.ShowCopyPopup(iName, iid)
+				end
+			else
+				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
+			end
 		end)
 		row:Show()
 		y = y + 61

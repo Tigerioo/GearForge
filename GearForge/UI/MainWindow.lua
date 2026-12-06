@@ -29,6 +29,7 @@ local foodBuffBar
 local foodHeaderCard
 local heroCard
 local specMenu
+local copyPopup
 
 local selectedSlotID = nil     -- Currently selected Paperdoll slotID (auto-picks bestSlotID on open)
 local viewOverview = false     -- false = Per-Slot Candidate Browser, true = Cross-Slot Overview
@@ -132,12 +133,135 @@ end
 -- Pooled Generic Row (used by Overview, Enchant, Food, Camp tabs)
 ---------------------------------------------------------------------------
 
+local function ensureCopyPopup()
+	if copyPopup or type(CreateFrame) ~= "function" then return copyPopup end
+	local T = ns.Theme
+	copyPopup = CreateFrame("Frame", "GearForgeCopyPopup", UIParent)
+	copyPopup:SetSize(308, 88)
+	copyPopup:SetFrameStrata("DIALOG")
+	if copyPopup.SetToplevel then copyPopup:SetToplevel(true) end
+	copyPopup:SetClampedToScreen(true)
+	copyPopup:EnableMouse(true)
+	copyPopup:SetMovable(true)
+	copyPopup:RegisterForDrag("LeftButton")
+	copyPopup:SetScript("OnDragStart", function(self) self:StartMoving() end)
+	copyPopup:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+	T.StylePanel(copyPopup, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amberBright })
+	copyPopup:SetScale(ns.GetUIScale and ns.GetUIScale() or 1.0)
+	if type(UISpecialFrames) == "table" then
+		table.insert(UISpecialFrames, "GearForgeCopyPopup")
+	end
+
+	local hdr = T.CreateFontString(copyPopup, 11, T.Colors.amberBright, "LEFT")
+	hdr:SetPoint("TOPLEFT", copyPopup, "TOPLEFT", 12, -8)
+	hdr:SetText("复制物品名称（按 Ctrl+C / Cmd+C）")
+	copyPopup._hdr = hdr
+
+	local closeBtn = T.CreateIconButton(copyPopup, 18, "close", T.Colors.textSub, "关闭（ESC）")
+	closeBtn:SetPoint("TOPRIGHT", copyPopup, "TOPRIGHT", -7, -6)
+	closeBtn:SetScript("OnClick", function() copyPopup:Hide() end)
+
+	local boxWrap = CreateFrame("Frame", nil, copyPopup)
+	boxWrap:SetPoint("TOPLEFT", copyPopup, "TOPLEFT", 12, -30)
+	boxWrap:SetSize(210, 26)
+	T.StylePanel(boxWrap, T.Colors.bgInset, T.Colors.amberBright)
+
+	local eb = CreateFrame("EditBox", "GearForgeCopyBox", boxWrap)
+	eb:SetPoint("TOPLEFT", boxWrap, "TOPLEFT", 6, -2)
+	eb:SetPoint("BOTTOMRIGHT", boxWrap, "BOTTOMRIGHT", -6, 2)
+	if eb.SetAutoFocus then eb:SetAutoFocus(false) end
+	if eb.SetFont and STANDARD_TEXT_FONT then eb:SetFont(STANDARD_TEXT_FONT, 14, "") end
+	if eb.SetTextColor then eb:SetTextColor(T.Unpack(T.Colors.amberBright)) end
+	if eb.SetJustifyH then eb:SetJustifyH("LEFT") end
+	eb:SetScript("OnEscapePressed", function(self)
+		if self.ClearFocus then self:ClearFocus() end
+		copyPopup:Hide()
+	end)
+	eb:SetScript("OnEnterPressed", function(self)
+		if self.ClearFocus then self:ClearFocus() end
+		copyPopup:Hide()
+	end)
+	eb:SetScript("OnEditFocusGained", function(self)
+		if self.HighlightText then self:HighlightText() end
+	end)
+	copyPopup._box = eb
+
+	local actBtn = T.CreateGhostButton(copyPopup, 70, 26, "全选", T.Colors.jade, true)
+	actBtn:SetPoint("LEFT", boxWrap, "RIGHT", 6, 0)
+	copyPopup._actBtn = actBtn
+
+	local hint = T.CreateFontString(copyPopup, 10, T.Colors.textSub, "LEFT")
+	hint:SetPoint("BOTTOMLEFT", copyPopup, "BOTTOMLEFT", 12, 8)
+	hint:SetWidth(284)
+	hint:SetWordWrap(false)
+	hint:SetText("打开拍卖行时右键直搜 · Shift+右键随时复制")
+	copyPopup._hint = hint
+
+	copyPopup:Hide()
+	return copyPopup
+end
+
+function MainWindow.ShowCopyPopup(text, itemID)
+	local clean = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if clean == "" and itemID and ns.Compat and ns.Compat.GetItemName then
+		clean = ns.Compat.GetItemName(itemID) or ""
+	end
+	if clean == "" then return false end
+	local pop = ensureCopyPopup()
+	if not pop then return false end
+	pop:SetScale(ns.GetUIScale and ns.GetUIScale() or 1.0)
+	pop:ClearAllPoints()
+	if win and win:IsShown() then
+		pop:SetPoint("CENTER", win, "CENTER", 0, 24)
+	else
+		pop:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+	end
+	pop._itemID = itemID
+	pop._copyText = clean
+	local ahOpen = ns.PriceEngine and ns.PriceEngine.IsAHOpen and ns.PriceEngine.IsAHOpen()
+	if ahOpen and itemID then
+		pop._actBtn:SetLabel("搜拍卖行")
+		pop._actBtn:SetScript("OnClick", function()
+			ns.PriceEngine.SearchItemInAH(itemID, clean, 1)
+			pop:Hide()
+		end)
+		pop._hint:SetText("已全选 · 按 Ctrl+C/Cmd+C 复制，或点右侧直搜拍卖行")
+	else
+		pop._actBtn:SetLabel("全选")
+		pop._actBtn:SetScript("OnClick", function()
+			if pop._box.SetFocus then pop._box:SetFocus() end
+			if pop._box.HighlightText then pop._box:HighlightText() end
+		end)
+		pop._hint:SetText("已全选 · 按 Ctrl+C/Cmd+C 复制 · 打开拍卖行时右键直搜")
+	end
+	pop:Show()
+	if pop.Raise then pop:Raise() end
+	pop._box:SetText(clean)
+	if pop._box.SetFocus then pop._box:SetFocus() end
+	if pop._box.HighlightText then pop._box:HighlightText() end
+	return true
+end
+
+local function handleItemRightClick(itemID, itemName, qty)
+	local name = itemName or (itemID and ns.Compat and ns.Compat.GetItemName and ns.Compat.GetItemName(itemID)) or ""
+	if name == "" and not itemID then return false end
+	local forceCopy = (IsShiftKeyDown and IsShiftKeyDown()) == true
+	if not forceCopy and ns.PriceEngine and ns.PriceEngine.IsAHOpen and ns.PriceEngine.IsAHOpen() then
+		ns.PriceEngine.SearchItemInAH(itemID, name, qty or 1)
+		ns.Print(string.format("已在拍卖行搜索【%s】（Shift+右键可复制名称）", name))
+		return true
+	end
+	return MainWindow.ShowCopyPopup(name, itemID)
+end
+MainWindow.HandleItemRightClick = handleItemRightClick
+
 local function acquireRow(idx, parent)
 	local row = rowPool[idx]
 	if not row then
 		local T = ns.Theme
 		row = CreateFrame("Button", nil, parent)
 		row:SetSize(386, 54)
+		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(row, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.amber })
 
 		local glyph = T.CreateGlyph(row, "dot", 11, T.Colors.green)
@@ -182,12 +306,19 @@ local function acquireRow(idx, parent)
 			self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgSubCard))
 			if GameTooltip then GameTooltip:Hide() end
 		end)
-		row:SetScript("OnClick", function(self)
-			if self._onClick then self._onClick() end
+		row:SetScript("OnClick", function(self, btn)
+			if btn == "RightButton" and (self._itemID or self._itemName) then
+				handleItemRightClick(self._itemID, self._itemName, self._qty)
+			elseif self._onClick then
+				self._onClick()
+			end
 		end)
 
 		rowPool[idx] = row
 	end
+	row._itemID = nil
+	row._itemName = nil
+	row._qty = nil
 	row:SetParent(parent)
 	return row
 end
@@ -206,12 +337,14 @@ local function acquireCandCard(idx, parent)
 		local T = ns.Theme
 		card = CreateFrame("Button", nil, parent)
 		card:SetSize(386, 60)
+		card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(card, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.green })
 
 		-- Interactive 34x34 Item Icon (hover displays native WoW Item Tooltip!)
 		local icBtn = CreateFrame("Button", nil, card)
 		icBtn:SetSize(34, 34)
 		icBtn:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -12)
+		icBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(icBtn, T.Colors.bgInset, T.Colors.border)
 		local icTex = icBtn:CreateTexture(nil, "ARTWORK")
 		icTex:SetPoint("TOPLEFT", icBtn, "TOPLEFT", 2, -2)
@@ -226,12 +359,21 @@ local function acquireCandCard(idx, parent)
 				elseif GameTooltip.SetHyperlink then
 					pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(self._itemID))
 				end
+				if GameTooltip.AddLine then
+					local ahOpen = ns.PriceEngine and ns.PriceEngine.IsAHOpen and ns.PriceEngine.IsAHOpen()
+					GameTooltip:AddLine(" ")
+					GameTooltip:AddLine(ahOpen
+						and "左键：3D试穿 | 右键：直接在拍卖行搜索 | Shift+右键：复制名称"
+						or "左键：3D试穿 | 右键：弹窗复制物品名称", 0.26, 0.83, 0.77, true)
+				end
 				GameTooltip:Show()
 			end
 		end)
 		icBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-		icBtn:SetScript("OnClick", function(self)
-			if self._itemID and ns.PaperdollPanel then
+		icBtn:SetScript("OnClick", function(self, btn)
+			if btn == "RightButton" then
+				handleItemRightClick(self._itemID, self._itemName, 1)
+			elseif self._itemID and ns.PaperdollPanel then
 				ns.PaperdollPanel.TryOn(self._itemID, self._itemName)
 			end
 		end)
@@ -239,19 +381,19 @@ local function acquireCandCard(idx, parent)
 
 		local title = T.CreateFontString(card, 12, T.Colors.text, "LEFT")
 		title:SetPoint("TOPLEFT", icBtn, "TOPRIGHT", 8, 1)
-		title:SetWidth(240)
+		title:SetWidth(232)
 		title:SetWordWrap(false)
 		card._title = title
 
 		local gainTxt = T.CreateFontString(card, 12, T.Colors.green, "RIGHT")
 		gainTxt:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -10)
-		gainTxt:SetWidth(86)
+		gainTxt:SetWidth(82)
 		gainTxt:SetWordWrap(false)
 		card._gainTxt = gainTxt
 
 		local sub = T.CreateFontString(card, 10, T.Colors.textSub, "LEFT")
 		sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-		sub:SetWidth(232)
+		sub:SetWidth(226)
 		sub:SetWordWrap(false)
 		card._sub = sub
 
@@ -301,6 +443,13 @@ local function acquireCandCard(idx, parent)
 		end)
 		card:SetScript("OnLeave", function(self)
 			self._gfBg:SetVertexColor(T.Unpack(self._expanded and T.Colors.bgCard or T.Colors.bgSubCard))
+		end)
+		card:SetScript("OnClick", function(self, btn)
+			if btn == "RightButton" then
+				handleItemRightClick(self._icBtn._itemID, self._icBtn._itemName, 1)
+			elseif self._onLeftClick then
+				self._onLeftClick()
+			end
 		end)
 
 		candPool[idx] = card
@@ -370,6 +519,7 @@ local function acquireDungeonCard(idx, parent)
 			local dr = CreateFrame("Button", nil, drawer)
 			dr:SetSize(350, 21)
 			dr:SetPoint("TOPLEFT", drawer, "TOPLEFT", 8, -6 - (r - 1) * 22)
+			dr:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
 			local dl = T.CreateFontString(dr, 11, T.Colors.text, "LEFT")
 			dl:SetPoint("LEFT", dr, "LEFT", 2, 0)
@@ -395,8 +545,10 @@ local function acquireDungeonCard(idx, parent)
 				end
 			end)
 			dr:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-			dr:SetScript("OnClick", function(self)
-				if self._itemID and ns.PaperdollPanel then
+			dr:SetScript("OnClick", function(self, btn)
+				if btn == "RightButton" then
+					handleItemRightClick(self._itemID, self._itemName, 1)
+				elseif self._itemID and ns.PaperdollPanel then
 					ns.PaperdollPanel.TryOn(self._itemID, self._itemName)
 				end
 			end)
@@ -440,11 +592,13 @@ local function acquireCartRow(idx, parent)
 		local T = ns.Theme
 		row = CreateFrame("Button", nil, parent)
 		row:SetSize(386, 54)
+		row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(row, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.amber })
 
 		local icBtn = CreateFrame("Button", nil, row)
 		icBtn:SetSize(30, 30)
 		icBtn:SetPoint("LEFT", row, "LEFT", 10, 0)
+		icBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		T.StylePanel(icBtn, T.Colors.bgInset, T.Colors.border)
 		local icTex = icBtn:CreateTexture(nil, "ARTWORK")
 		icTex:SetPoint("TOPLEFT", icBtn, "TOPLEFT", 2, -2)
@@ -459,6 +613,11 @@ local function acquireCartRow(idx, parent)
 			end
 		end)
 		icBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		icBtn:SetScript("OnClick", function(self, btn)
+			if btn == "RightButton" then
+				handleItemRightClick(self._itemID, self._itemName, self._qty or 1)
+			end
+		end)
 		row._icBtn = icBtn
 
 		local title = T.CreateFontString(row, 12, T.Colors.text, "LEFT")
@@ -1386,7 +1545,7 @@ local function renderSlotBrowser(report, child)
 		win._baseCard._line2:SetText("附魔：|cff58C98F已附魔|r（" .. (ench.curEnchantName or "达标") .. "） · 点下方备选看获取路线")
 		win._baseCard._enchBtn:Hide()
 	else
-		win._baseCard._line2:SetText("悬停图标看完整属性 · 点击【试穿】看 3D 效果 · 点击卡片展开获取路线")
+		win._baseCard._line2:SetText("悬停图标看属性 · 点击卡片展路线 · 右键搜拍卖行/复制名")
 		win._baseCard._enchBtn:Hide()
 	end
 
@@ -1492,7 +1651,7 @@ local function renderSlotBrowser(report, child)
 		card._routeBtn:SetLabel(isExp and "收起" or "路线")
 		card._routeBtn:SetActive(isExp)
 		card._routeBtn:SetScript("OnClick", toggleExpand)
-		card:SetScript("OnClick", toggleExpand)
+		card._onLeftClick = toggleExpand
 
 		if isExp then
 			card:SetHeight(148)
@@ -1701,7 +1860,7 @@ local function renderSearchBrowser(report, child)
 		card._routeBtn:SetLabel(isExp and "收起" or "路线")
 		card._routeBtn:SetActive(isExp)
 		card._routeBtn:SetScript("OnClick", toggleExpand)
-		card:SetScript("OnClick", toggleExpand)
+		card._onLeftClick = toggleExpand
 
 		if isExp then
 			card:SetHeight(148)
@@ -2056,7 +2215,7 @@ local function renderQuestRouteTab(report, child)
 		card._routeBtn:SetLabel(isExp and "收起" or "路线")
 		card._routeBtn:SetActive(isExp)
 		card._routeBtn:SetScript("OnClick", toggleExp)
-		card:SetScript("OnClick", toggleExp)
+		card._onLeftClick = toggleExp
 
 		if isExp then
 			card:SetHeight(148)
@@ -2240,7 +2399,7 @@ local function renderAHRouteTab(report, child)
 		card._routeBtn:SetLabel(isExp and "收起" or "购买")
 		card._routeBtn:SetActive(isExp)
 		card._routeBtn:SetScript("OnClick", toggleExp)
-		card:SetScript("OnClick", toggleExp)
+		card._onLeftClick = toggleExp
 
 		if isExp then
 			card:SetHeight(148)
@@ -2497,6 +2656,8 @@ local function renderCartTab(report, child)
 		local barCol = it.done and T.Colors.green or ((it.kind == "enchant" and T.Colors.jade) or T.Colors.amber)
 		T.AddLeftAccentBar(row, barCol)
 		row._icBtn._itemID = it.itemID
+		row._icBtn._itemName = it.name
+		row._icBtn._qty = it.remaining
 		row._icBtn._tex:SetTexture(ns.Compat.GetItemIcon(it.itemID))
 
 		local statusTag = it.done and "|cff58C98F[已购]|r " or ""
@@ -2535,8 +2696,10 @@ local function renderCartTab(report, child)
 			ns.ShoppingList.Remove(it.key)
 			MainWindow.Refresh()
 		end)
-		row:SetScript("OnClick", function()
-			if ahOpen and not it.done then
+		row:SetScript("OnClick", function(_, btn)
+			if btn == "RightButton" then
+				handleItemRightClick(it.itemID, it.name, it.remaining)
+			elseif ahOpen and not it.done then
 				ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
 			else
 				ns.ShoppingList.ToggleBought(it.key)
@@ -2978,10 +3141,14 @@ local function renderFoodTab(report, child)
 		local buyQty = item.defaultBuyQty or 10
 		local queued = (not item.preferCraft and not item.bop and ns.ShoppingList and ns.ShoppingList.IsQueued(item.itemID))
 		row._rightSub:SetText(item.bop and "赞扎/诅咒兑换" or (item.preferCraft and "自制更省" or (ahOpen and "去搜拍卖行" or (queued and "已在清单" or ("加清单 x" .. tostring(buyQty))))))
+		row._itemID = item.itemID
+		row._itemName = item.name
+		row._qty = buyQty
 		row._tipTitle = string.format("#%d %s (%s · 需%d级)", idx, item.name or "", item.category or "食药", item.reqLv or 1)
 		row._tipText = (item.effect or "") .. "\n" .. (item.costNote or "")
 			.. (item.bop and "\n拾取绑定团本增益，不可拍卖行购买" or (item.grade and ("\n性价比评级：" .. item.grade .. " 级（结合属性提升与实时价格）") or "\n在拍卖行点击「一键扫描」即可自动排出性价比"))
-			.. "\n点击：" .. (item.bop and "在聊天框输出兑换说明" or (ahOpen and "立即在拍卖行搜索该物品" or (item.preferCraft and "打开专业自制" or ("加入跨角色购物清单 x" .. tostring(buyQty)))))
+			.. "\n左键：" .. (item.bop and "在聊天框输出兑换说明" or (ahOpen and "立即在拍卖行搜索该物品" or (item.preferCraft and "打开专业自制" or ("加入跨角色购物清单 x" .. tostring(buyQty)))))
+			.. " | 右键：" .. (ahOpen and "拍卖行直搜 / Shift+右键复制" or "弹窗复制名称")
 		row._onClick = function()
 			if item.bop then
 				ns.Print(string.format("【%s】%s（%s）", item.name or "", item.effect or "", item.costNote or "拾取绑定"))
@@ -3320,6 +3487,7 @@ function MainWindow.Hide()
 	if not win then return end
 	ns.GetDB().ui.shown = false
 	if specMenu then specMenu:Hide() end
+	if copyPopup then copyPopup:Hide() end
 	if win._searchBox and win._searchBox.ClearFocus then win._searchBox:ClearFocus() end
 	win:Hide()
 	if ns.HintBanner and ns.HintBanner.Refresh then ns.HintBanner.Refresh() end
@@ -3377,4 +3545,5 @@ ns.On("UI_SCALE_CHANGED", function(scale)
 			win._scaleBtn:SetLabel(string.format("缩放 %d%%", math.floor(s * 100 + 0.5)))
 		end
 	end
+	if copyPopup then copyPopup:SetScale(s) end
 end)
