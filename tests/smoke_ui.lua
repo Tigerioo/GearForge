@@ -539,11 +539,32 @@ check(not _G.GearForgeAHDockSwitcher:IsShown(), "Switcher hides cleanly on AUCTI
 _G.CraftForgeAuctionSidebar = nil
 _G.UIParent._right = 1920
 
--- 6. Exercise all remaining slash commands cleanly
-for _, cmd in ipairs({ "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
+-- 6. Typography scale upgrade + Unified UI Scale Switcher & /gf scale verification
+check(_G.GearForgeMainWindow._charTitle._gfFontSize == 14, "Typography upgrade maps size 12 titles cleanly to 14px")
+check(_G.GearForgeMainWindow._charSub._gfFontSize == 12, "Typography upgrade maps size 10 sublines cleanly to 12px")
+check(_G.GearForgeScaleBtn ~= nil and _G.GearForgeScaleBtn._label._gfFontSize == 12, "Footer scale switcher button exists with crisp 12px button label")
+_G.GearForgeScaleBtn:Click("LeftButton")
+check(math.abs(ns.GetUIScale() - 1.15) < 0.001, "Clicking footer 缩放 button cycles 100% -> 115%")
+check(math.abs(_G.GearForgeMainWindow._scale - 1.15) < 0.001
+	and math.abs(_G.GearForgeAHCompanion._scale - 1.15) < 0.001
+	and math.abs(_G.GearForgeHintBanner._scale - 1.15) < 0.001
+	and math.abs(_G.GearForgeArrowFrame._scale - 1.15) < 0.001,
+	"UI_SCALE_CHANGED synchronizes scale across MainWindow, AHCompanion, HintBanner, and Arrow")
+slash("scale 125")
+check(math.abs(ns.GetUIScale() - 1.25) < 0.001 and _G.GearForgeScaleBtn._label:GetText() == "缩放 125%",
+	"/gf scale 125 sets exact percentage scale and updates footer button label")
+slash("scale 200")
+check(math.abs(ns.GetUIScale() - 1.40) < 0.001, "/gf scale clamps maximum scale safely to 140%")
+slash("scale 50")
+check(math.abs(ns.GetUIScale() - 0.85) < 0.001, "/gf scale clamps minimum scale safely to 85%")
+
+-- 7. Exercise all remaining slash commands cleanly
+for _, cmd in ipairs({ "scale", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
 	slash(cmd)
 end
 check(ns.Navigator.IsNavActive() == false, "Post-reset navActive remains false")
+check(math.abs(ns.GetUIScale() - 1.0) < 0.001 and math.abs(_G.GearForgeMainWindow._scale - 1.0) < 0.001,
+	"/gf reset restores UI scale cleanly back to 100%")
 
 print(string.format("\n==> UI Smoke Test Summary: %d passed, %d failed (frames created: %d).", passed, failed, #createdFrames))
 if failed > 0 then os.exit(1) end

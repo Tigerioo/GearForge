@@ -59,7 +59,7 @@ local function applyMode()
 		frame._meta:SetPoint("LEFT", frame._dial, "RIGHT", 8, 0)
 		frame._meta:SetPoint("RIGHT", rightAnchor, "LEFT", -6, 0)
 	else
-		frame:SetSize(314, 64)
+		frame:SetSize(320, 68)
 		frame._title:Show()
 		frame._sub:Show()
 		frame._title:ClearAllPoints()
@@ -79,7 +79,7 @@ local function createFrame()
 	local T = ns.Theme
 
 	frame = CreateFrame("Frame", "GearForgeArrowFrame", UIParent)
-	frame:SetSize(314, 64)
+	frame:SetSize(320, 68)
 	frame:SetFrameStrata("HIGH")
 	if frame.SetToplevel then frame:SetToplevel(true) end
 	frame:SetClampedToScreen(true)
@@ -106,7 +106,7 @@ local function createFrame()
 	local db = ns.GetDB()
 	local p = db.ui.arrowPoint or { "TOP", "UIParent", "TOP", 0, -76 }
 	frame:SetPoint(p[1], _G[p[2]] or UIParent, p[3], p[4], p[5])
-	frame:SetScale(db.ui.arrowScale or 1.0)
+	frame:SetScale(ns.GetUIScale and ns.GetUIScale() or db.ui.arrowScale or 1.0)
 
 	local dial = CreateFrame("Frame", nil, frame)
 	dial:SetSize(42, 42)
@@ -138,7 +138,7 @@ local function createFrame()
 	end)
 	frame._stopBtn = stopBtn
 
-	local nextBtn = T.CreateGhostButton(frame, 44, 20, "下一步", T.Colors.amberBright, true)
+	local nextBtn = T.CreateGhostButton(frame, 48, 20, "下一步", T.Colors.amberBright, true)
 	nextBtn:SetPoint("RIGHT", stopBtn, "LEFT", -4, 0)
 	nextBtn:SetScript("OnClick", function()
 		if ns.NavBridge then
@@ -342,3 +342,6 @@ end
 ns.On("ADDON_READY", createFrame)
 ns.On("NAV_CHANGED", Arrow.Refresh)
 ns.On("PATH_COMPUTED", Arrow.Refresh)
+ns.On("UI_SCALE_CHANGED", function(scale)
+	if frame then frame:SetScale(scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0) end
+end)

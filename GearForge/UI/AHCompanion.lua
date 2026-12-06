@@ -97,6 +97,7 @@ local function createPanel()
 	end)
 	panel:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 	T.StylePanel(panel, T.Colors.bg, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amber })
+	panel:SetScale(ns.GetUIScale and ns.GetUIScale() or 1.0)
 	panel:Hide()
 
 	-- 1. Header Bar
@@ -370,7 +371,8 @@ local function hasSideBySideRoom(cf)
 		local cfW = (cf and cf.GetWidth and cf:GetWidth()) or 320
 		cfRight = ahRight + 6 + cfW
 	end
-	return (cfRight + 6 + PANEL_W) <= (uiRight - 8)
+	local scale = (ns.GetUIScale and ns.GetUIScale()) or 1.0
+	return (cfRight + 6 + PANEL_W * scale) <= (uiRight - 8)
 end
 
 local function ensureSwitcher()
@@ -381,6 +383,7 @@ local function ensureSwitcher()
 	switcher:SetFrameStrata("HIGH")
 	switcher:SetClampedToScreen(true)
 	T.StylePanel(switcher, T.Colors.bgHeader, T.Colors.borderAccent)
+	switcher:SetScale(ns.GetUIScale and ns.GetUIScale() or 1.0)
 
 	local cfBtn = T.CreateGhostButton(switcher, 172, 20, "匠途工坊 (专业材料)", T.Colors.jade, true)
 	cfBtn:SetPoint("LEFT", switcher, "LEFT", 5, 0)
@@ -1308,4 +1311,9 @@ ns.On("AH_LISTING_READY", function()
 end)
 ns.On("AH_SEARCH_STATE", function()
 	if panel and panel:IsShown() then AHCompanion.Refresh() end
+end)
+ns.On("UI_SCALE_CHANGED", function(scale)
+	local s = scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0
+	if panel then panel:SetScale(s) end
+	if switcher then switcher:SetScale(s) end
 end)

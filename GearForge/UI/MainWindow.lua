@@ -518,7 +518,7 @@ local function ensureFoodBuffBar(parent)
 	end
 	local T = ns.Theme
 	foodBuffBar = CreateFrame("Frame", "GearForgeFoodBuffBar", parent)
-	foodBuffBar:SetHeight(116)
+	foodBuffBar:SetHeight(122)
 	T.StylePanel(foodBuffBar, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.jade })
 
 	local title = T.CreateFontString(foodBuffBar, 11, T.Colors.amberBright, "LEFT")
@@ -534,7 +534,7 @@ local function ensureFoodBuffBar(parent)
 	foodBuffBar._slotBtns = {}
 	for i = 1, 16 do
 		local sb = CreateFrame("Button", "GearForgeBuffSimSlot" .. tostring(i), foodBuffBar)
-		sb:SetSize(26, 38)
+		sb:SetSize(26, 40)
 		sb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
 		local icBox = CreateFrame("Frame", nil, sb)
@@ -636,13 +636,13 @@ local function ensureFoodBuffBar(parent)
 	end
 
 	local statsLine = T.CreateFontString(foodBuffBar, 10, T.Colors.green, "LEFT")
-	statsLine:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -74)
+	statsLine:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -76)
 	statsLine:SetWidth(382)
 	statsLine:SetWordWrap(false)
 	foodBuffBar._statsLine = statsLine
 
 	local metaLine = T.CreateFontString(foodBuffBar, 10, T.Colors.textSub, "LEFT")
-	metaLine:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -92)
+	metaLine:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -96)
 	metaLine:SetWidth(382)
 	metaLine:SetWordWrap(false)
 	foodBuffBar._metaLine = metaLine
@@ -703,11 +703,11 @@ local function ensureAHSummaryCard(parent)
 	end
 	local T = ns.Theme
 	ahSummaryCard = CreateFrame("Frame", "GearForgeAHSummaryCard", parent)
-	ahSummaryCard:SetSize(386, 62)
+	ahSummaryCard:SetSize(386, 70)
 	T.StylePanel(ahSummaryCard, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amberBright })
 
 	local line1 = T.CreateFontString(ahSummaryCard, 13, T.Colors.amberBright, "LEFT")
-	line1:SetPoint("TOPLEFT", ahSummaryCard, "TOPLEFT", 12, -9)
+	line1:SetPoint("TOPLEFT", ahSummaryCard, "TOPLEFT", 12, -8)
 	line1:SetWidth(272)
 	line1:SetWordWrap(false)
 	ahSummaryCard._line1 = line1
@@ -745,7 +745,7 @@ local function ensureHeroCard(parent)
 	end
 	local T = ns.Theme
 	heroCard = CreateFrame("Frame", nil, parent)
-	heroCard:SetSize(386, 148)
+	heroCard:SetSize(386, 156)
 	T.StylePanel(heroCard, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.green })
 
 	local badge = T.CreateBadge(heroCard, "里程碑任务神装 · 强烈推荐", T.Colors.greenBg, T.Colors.green)
@@ -870,7 +870,7 @@ local function createWindow()
 
 	local p = db.ui.point or { "CENTER", "UIParent", "CENTER", 0, 20 }
 	win:SetPoint(p[1], _G[p[2]] or UIParent, p[3], p[4], p[5])
-	win:SetScale(db.ui.scale or 1.0)
+	win:SetScale(ns.GetUIScale and ns.GetUIScale() or db.ui.scale or 1.0)
 
 	-- 1. Header Bar (Logo + 5 Tabs + Cart + Nav Toggle + Close)
 	local header = CreateFrame("Frame", nil, win)
@@ -888,7 +888,7 @@ local function createWindow()
 
 	for i, def in ipairs(TABS) do
 		local tb = T.CreateGhostButton(header, 68, 24, def.label, T.Colors.textSub, true)
-		tb:SetPoint("LEFT", header, "LEFT", 176 + (i - 1) * 72, 0)
+		tb:SetPoint("LEFT", header, "LEFT", 184 + (i - 1) * 72, 0)
 		tb:SetScript("OnClick", function() MainWindow.OpenTab(def.key) end)
 		tabButtons[def.key] = tb
 	end
@@ -917,7 +917,7 @@ local function createWindow()
 	T.StylePanel(statusCard, T.Colors.bgCard, T.Colors.border)
 
 	local charTitle = T.CreateFontString(statusCard, 12, T.Colors.text, "LEFT")
-	charTitle:SetPoint("TOPLEFT", statusCard, "TOPLEFT", 10, -7)
+	charTitle:SetPoint("TOPLEFT", statusCard, "TOPLEFT", 10, -6)
 	charTitle:SetWidth(206)
 	charTitle:SetWordWrap(false)
 	win._charTitle = charTitle
@@ -930,7 +930,7 @@ local function createWindow()
 	win._specBtn = specBtn
 
 	local charSub = T.CreateFontString(statusCard, 10, T.Colors.textSub, "LEFT")
-	charSub:SetPoint("TOPLEFT", charTitle, "BOTTOMLEFT", 0, -5)
+	charSub:SetPoint("TOPLEFT", charTitle, "BOTTOMLEFT", 0, -4)
 	charSub:SetWidth(214)
 	charSub:SetWordWrap(false)
 	win._charSub = charSub
@@ -993,7 +993,7 @@ local function createWindow()
 	searchBox:SetPoint("BOTTOMRIGHT", searchWrap, "BOTTOMRIGHT", -42, 2)
 	if searchBox.SetAutoFocus then searchBox:SetAutoFocus(false) end
 	if searchBox.SetMaxLetters then searchBox:SetMaxLetters(48) end
-	if searchBox.SetFont and STANDARD_TEXT_FONT then searchBox:SetFont(STANDARD_TEXT_FONT, 11, "") end
+	if searchBox.SetFont and STANDARD_TEXT_FONT then searchBox:SetFont(STANDARD_TEXT_FONT, 13, "") end
 	if searchBox.SetTextColor then searchBox:SetTextColor(T.Unpack(T.Colors.text)) end
 	if searchBox.SetJustifyH then searchBox:SetJustifyH("LEFT") end
 	searchBox:SetScript("OnEditFocusGained", function()
@@ -1192,14 +1192,37 @@ local function createWindow()
 	divFoot:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -10, 28)
 
 	local footLeft = T.CreateFontString(win, 10, T.Colors.textDim, "LEFT")
-	footLeft:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 9)
-	footLeft:SetWidth(540)
+	footLeft:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 12, 8)
+	footLeft:SetWidth(468)
 	footLeft:SetWordWrap(false)
 	win._footLeft = footLeft
 
 	local footRight = T.CreateFontString(win, 10, T.Colors.textDim, "RIGHT")
-	footRight:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -12, 9)
+	footRight:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -12, 8)
 	footRight:SetText("/gf · 黑曜工坊")
+
+	local scaleBtn = T.CreateGhostButton(win, 76, 18, "缩放 100%", T.Colors.amberBright, true)
+	if _G and not _G.GearForgeScaleBtn then _G.GearForgeScaleBtn = scaleBtn end
+	scaleBtn:SetPoint("RIGHT", footRight, "LEFT", -8, 0)
+	scaleBtn:SetScript("OnClick", function()
+		if ns.CycleUIScale then
+			local s = ns.CycleUIScale()
+			if s then
+				ns.Print(string.format("全局界面缩放已切换为 %d%%（支持 /gf scale 85~140 精确调整）", math.floor(s * 100 + 0.5)))
+			end
+		end
+	end)
+	scaleBtn:HookScript("OnEnter", function(self)
+		if GameTooltip then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText("全局界面与字体缩放", T.Unpack(T.Colors.amberBright))
+			GameTooltip:AddLine("左键点击：在 100% / 115% / 130% / 90% 间循环切换", 0.92, 0.88, 0.84, true)
+			GameTooltip:AddLine("也可在聊天框输入 /gf scale 120 精确设置（85%~140%）", 0.56, 0.52, 0.48, true)
+			GameTooltip:Show()
+		end
+	end)
+	scaleBtn:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	win._scaleBtn = scaleBtn
 
 	if not db.ui.shown then win:Hide() end
 end
@@ -1809,7 +1832,7 @@ local function renderOverviewTab(report, child)
 			end)
 		end
 		hc:Show()
-		y = y + 156
+		y = y + 164
 	elseif heroCard then
 		heroCard:Hide()
 	end
@@ -2171,7 +2194,7 @@ local function renderAHRouteTab(report, child)
 		scard._line3:SetText("打开拍卖行点「替大号扫价」或「扫本号装绑」即可自动算出总花费")
 	end
 	scard:Show()
-	y = 68
+	y = 76
 
 	local usedC = 0
 	for _, it in ipairs(ar.items or {}) do
@@ -2768,7 +2791,7 @@ local function renderFoodTab(report, child)
 		local sl = slots[i]
 		if sl and i <= 16 then
 			sb._slotData = sl
-			sb:SetSize(cellW, 38)
+			sb:SetSize(cellW, 40)
 			sb._icBox:SetSize(iconSz, iconSz)
 			sb:ClearAllPoints()
 			sb:SetPoint("TOPLEFT", bbar, "TOPLEFT", x0 + (i - 1) * (cellW + gap), -28)
@@ -3268,6 +3291,10 @@ function MainWindow.Refresh()
 	end
 	win._scroll:SetContentHeight(contentH, false)
 
+	if win._scaleBtn then
+		local curScale = ns.GetUIScale and ns.GetUIScale() or 1.0
+		win._scaleBtn:SetLabel(string.format("缩放 %d%%", math.floor(curScale * 100 + 0.5)))
+	end
 	if navOn then
 		local wp = ns.Navigator.GetActiveTarget()
 		win._footLeft:SetText("正在导航：" .. (wp and wp.title or "目标点"))
@@ -3341,4 +3368,13 @@ ns.On("AH_LISTING_READY", function()
 end)
 ns.On("SCAN_PROGRESS", function()
 	if win and win:IsShown() and ns.GetDB().ui.activeTab == "food" then MainWindow.Refresh() end
+end)
+ns.On("UI_SCALE_CHANGED", function(scale)
+	local s = scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0
+	if win then
+		win:SetScale(s)
+		if win._scaleBtn then
+			win._scaleBtn:SetLabel(string.format("缩放 %d%%", math.floor(s * 100 + 0.5)))
+		end
+	end
 end)

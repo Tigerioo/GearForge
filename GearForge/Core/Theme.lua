@@ -182,11 +182,29 @@ function Theme.CreateDivider(parent, width)
 	return line
 end
 
-function Theme.CreateFontString(parent, size, color, justifyH)
-	local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	if fs.SetFont and STANDARD_TEXT_FONT then
-		fs:SetFont(STANDARD_TEXT_FONT, size or 12, "")
+local function resolveFontSize(size, exactSize)
+	size = size or 12
+	if exactSize then return size end
+	if size <= 9 then
+		return 10
+	elseif size == 10 then
+		return 12
+	elseif size == 11 then
+		return 13
+	elseif size == 12 then
+		return 14
+	else
+		return size + 2
 	end
+end
+
+function Theme.CreateFontString(parent, size, color, justifyH, exactSize)
+	local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	local finalSize = resolveFontSize(size, exactSize)
+	if fs.SetFont and STANDARD_TEXT_FONT then
+		fs:SetFont(STANDARD_TEXT_FONT, finalSize, "")
+	end
+	fs._gfFontSize = finalSize
 	local c = color or Theme.Colors.text
 	fs:SetTextColor(unpackColor(c))
 	if justifyH then fs:SetJustifyH(justifyH) end
@@ -360,7 +378,7 @@ function Theme.CreatePrimaryButton(parent, width, height, text)
 	bottomEdge:SetHeight(1)
 	bottomEdge:SetVertexColor(0.42, 0.22, 0.06, 0.72)
 
-	local label = Theme.CreateFontString(btn, 12, Theme.Colors.textDark, "CENTER")
+	local label = Theme.CreateFontString(btn, 13, Theme.Colors.textDark, "CENTER", true)
 	label:SetAllPoints(btn)
 	label:SetShadowOffset(0, 0)
 	label:SetText(text or "")
@@ -417,7 +435,7 @@ function Theme.CreateGhostButton(parent, width, height, text, textColor, bordere
 		btn._bg = bg
 	end
 
-	local label = Theme.CreateFontString(btn, 11, btn._textColor, "CENTER")
+	local label = Theme.CreateFontString(btn, 12, btn._textColor, "CENTER", true)
 	label:SetAllPoints(btn)
 	label:SetText(text or "")
 	btn._label = label
@@ -453,14 +471,14 @@ end
 
 function Theme.CreateBadge(parent, text, bgColor, textColor)
 	local f = CreateFrame("Frame", nil, parent)
-	f:SetHeight(16)
+	f:SetHeight(18)
 	local bg = f:CreateTexture(nil, "BACKGROUND")
 	bg:SetAllPoints(f)
 	bg:SetTexture(WHITE)
 	bg:SetVertexColor(unpackColor(bgColor or Theme.Colors.greenBg))
 	f._bg = bg
 
-	local lbl = Theme.CreateFontString(f, 10, textColor or Theme.Colors.green, "CENTER")
+	local lbl = Theme.CreateFontString(f, 11, textColor or Theme.Colors.green, "CENTER", true)
 	lbl:SetPoint("LEFT", f, "LEFT", 5, 0)
 	lbl:SetPoint("RIGHT", f, "RIGHT", -5, 0)
 	lbl:SetText(text or "")

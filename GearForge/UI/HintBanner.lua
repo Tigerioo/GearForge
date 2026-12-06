@@ -46,7 +46,7 @@ local function createBanner()
 	local db = ns.GetDB()
 
 	banner = CreateFrame("Frame", "GearForgeHintBanner", UIParent)
-	banner:SetSize(368, 58)
+	banner:SetSize(368, 66)
 	banner:SetFrameStrata("HIGH")
 	if banner.SetToplevel then banner:SetToplevel(true) end
 	banner:SetClampedToScreen(true)
@@ -65,6 +65,7 @@ local function createBanner()
 
 	local p = db.ui.hintPoint or { "TOP", "UIParent", "TOP", 0, -12 }
 	banner:SetPoint(p[1], _G[p[2]] or UIParent, p[3], p[4], p[5])
+	banner:SetScale(ns.GetUIScale and ns.GetUIScale() or 1.0)
 
 	local hdr = T.CreateFontString(banner, 10, T.Colors.textDim, "LEFT")
 	hdr:SetPoint("TOPLEFT", banner, "TOPLEFT", 12, -5)
@@ -85,21 +86,21 @@ local function createBanner()
 
 	for i = 1, 2 do
 		local r = CreateFrame("Frame", nil, banner)
-		r:SetSize(348, 18)
-		r:SetPoint("TOPLEFT", banner, "TOPLEFT", 12, -19 - (i - 1) * 19)
+		r:SetSize(348, 20)
+		r:SetPoint("TOPLEFT", banner, "TOPLEFT", 12, -21 - (i - 1) * 21)
 
 		local tag = T.CreateFontString(r, 11, T.Colors.amberBright, "LEFT")
 		tag:SetPoint("LEFT", r, "LEFT", 0, 0)
-		tag:SetWidth(36)
+		tag:SetWidth(42)
 		r._tag = tag
 
 		local txt = T.CreateFontString(r, 11, T.Colors.text, "LEFT")
 		txt:SetPoint("LEFT", tag, "RIGHT", 4, 0)
-		txt:SetWidth(248)
+		txt:SetWidth(240)
 		txt:SetWordWrap(false)
 		r._txt = txt
 
-		local actBtn = T.CreateGhostButton(r, 54, 17, "去获取", T.Colors.jade, false)
+		local actBtn = T.CreateGhostButton(r, 54, 18, "去获取", T.Colors.jade, false)
 		actBtn:SetPoint("RIGHT", r, "RIGHT", 0, 0)
 		r._actBtn = actBtn
 
@@ -162,10 +163,13 @@ function HintBanner.Refresh(report)
 		end
 	end
 
-	banner:SetHeight(22 + shownCount * 19)
+	banner:SetHeight(24 + shownCount * 21)
 	banner:Show()
 end
 
 ns.On("ADDON_READY", createBanner)
 ns.On("AUDIT_UPDATED", HintBanner.Refresh)
 ns.On("NAV_CHANGED", function() HintBanner.Refresh() end)
+ns.On("UI_SCALE_CHANGED", function(scale)
+	if banner then banner:SetScale(scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0) end
+end)

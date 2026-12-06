@@ -10,8 +10,8 @@ ns.Version = "1.0.0"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
-local type, pairs, ipairs, pcall, tostring = type, pairs, ipairs, pcall, tostring
-local tremove = table.remove
+local type, pairs, ipairs, pcall, tostring, tonumber = type, pairs, ipairs, pcall, tostring, tonumber
+local tremove, floor, max, min = table.remove, math.floor, math.max, math.min
 
 ---------------------------------------------------------------------------
 -- Default Settings (GUID-Keyed Character Storage + Opt-In Idle Default)
@@ -245,6 +245,56 @@ function ns.GetBudgetRatio()
 end
 
 ---------------------------------------------------------------------------
+-- Unified Whole-Addon UI & Typography Scale (85% ~ 140%)
+---------------------------------------------------------------------------
+
+ns.UI_SCALE_PRESETS = { 1.00, 1.15, 1.30, 0.90 }
+
+function ns.GetUIScale()
+	local db = ns.GetDB()
+	local s = tonumber(db and db.ui and db.ui.scale) or 1.0
+	return max(0.85, min(1.40, floor(s * 100 + 0.5) / 100))
+end
+
+function ns.ApplyUIScale(val)
+	local num = nil
+	if type(val) == "number" then
+		num = val
+	elseif type(val) == "string" then
+		local clean = val:gsub("%%", ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+		if clean == "default" or clean == "reset" then
+			num = 1.0
+		else
+			num = tonumber(clean)
+		end
+	end
+	if not num or num <= 0 then return nil end
+	if num >= 50 then num = num / 100 end
+	local clamped = max(0.85, min(1.40, floor(num * 100 + 0.5) / 100))
+	local db = ns.GetDB()
+	db.ui.scale = clamped
+	db.ui.arrowScale = clamped
+	ns.Fire("UI_SCALE_CHANGED", clamped)
+	return clamped
+end
+
+function ns.CycleUIScale()
+	local cur = ns.GetUIScale()
+	local presets = ns.UI_SCALE_PRESETS
+	local nextScale = presets[1]
+	for i = 1, #presets do
+		if math.abs(cur - presets[i]) < 0.03 then
+			nextScale = presets[(i % #presets) + 1]
+			break
+		end
+	end
+	if math.abs(cur - nextScale) < 0.03 then
+		nextScale = (cur < 1.10) and 1.15 or 1.00
+	end
+	return ns.ApplyUIScale(nextScale)
+end
+
+---------------------------------------------------------------------------
 -- Addon Compartment & Slash Commands (/gf & /gearforge)
 ---------------------------------------------------------------------------
 
@@ -402,6 +452,18 @@ local function handleSlash(msg)
 				ns.Print("未找到匹配专精：" .. rest .. "（输入 /gf spec 查看当前职业列表）")
 			end
 		end
+	elseif cmd == "scale" then
+		local applied
+		if rest == "" then
+			applied = ns.CycleUIScale()
+		else
+			applied = ns.ApplyUIScale(rest)
+		end
+		if applied then
+			ns.Print(string.format("全局界面缩放已设为 %d%%（支持 /gf scale 85~140 或点主窗口右下角「缩放」循环切换）", floor(applied * 100 + 0.5)))
+		else
+			ns.Print("用法：/gf scale [85~140 或 0.85~1.40]，例如 /gf scale 115 或 /gf scale 130（直接输入 /gf scale 循环切换）。")
+		end
 	elseif cmd == "reset" then
 		local db, charDB = ns.GetDB()
 		charDB.navActive = false
@@ -409,20 +471,23 @@ local function handleSlash(msg)
 		charDB.dismissedHints = {}
 		charDB.specOverride = nil
 		db.ui.showHintBanner = true
+		db.ui.scale = 1.0
+		db.ui.arrowScale = 1.0
 		db.ui.point = deepCopy(DEFAULT_ACCOUNT.ui.point)
 		db.ui.hintPoint = deepCopy(DEFAULT_ACCOUNT.ui.hintPoint)
 		db.ui.arrowPoint = deepCopy(DEFAULT_ACCOUNT.ui.arrowPoint)
+		ns.ApplyUIScale(1.0)
 		if ns.MainWindow and ns.MainWindow.ResetPosition then ns.MainWindow.ResetPosition() end
 		if ns.HintBanner and ns.HintBanner.ResetPosition then ns.HintBanner.ResetPosition() end
 		if ns.Arrow and ns.Arrow.ResetPosition then ns.Arrow.ResetPosition() end
 		ns.Fire("NAV_CHANGED")
 		ns.Fire("AUDIT_DIRTY", "reset")
-		ns.Print("已重置窗口位置、待机提示与导航状态。")
+		ns.Print("已重置窗口位置、缩放比例、待机提示与导航状态。")
 	elseif cmd == "debug" then
 		ns.debugMode = not ns.debugMode
 		ns.Print("调试日志：" .. (ns.debugMode and "开启" or "关闭"))
 	else
-		ns.Print("命令：/gf（开关战备工坊）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf routes（三路获取汇总：任务/买/副本）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（扫描AH装绑/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf reset（重置）")
+		ns.Print("命令：/gf（开关战备工坊）、/gf scale [85~140]（全局界面/字体缩放）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf routes（三路获取汇总：任务/买/副本）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（扫描AH装绑/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf reset（重置）")
 	end
 end
 
