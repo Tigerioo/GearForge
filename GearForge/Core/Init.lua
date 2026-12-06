@@ -6,7 +6,7 @@ local ADDON_NAME, ns = ...
 
 local GearForge = {}
 ns.AddonName = ADDON_NAME
-ns.Version = "1.0.0"
+ns.Version = "1.4.0"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
