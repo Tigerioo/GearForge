@@ -31,8 +31,9 @@ local scan = {
 
 local keyWaitItemID = nil
 local pendingSearchQty = {} -- [itemID] = desiredQty for auto-filling Commodities buy box
-local readyListing = nil    -- { itemID, isCommodity, auctionID, unitPrice, buyoutAmount, quantity, itemKey, readyAt }
+local readyListing = nil    -- { itemID, isCommodity, auctionID, unitPrice, buyoutAmount, quantity, listingCount, itemKey, readyAt }
 local pendingCommodityBuy = nil -- { itemID, qty, maxTotal } waiting on COMMODITY_PRICE_UPDATED
+local searchState = { itemID = nil, status = "idle", name = "", stock = 0 } -- "idle" | "searching" | "ready" | "empty"
 
 local function frameShown(f)
 	return type(f) == "table" and type(f.IsShown) == "function" and f:IsShown() and true or false
@@ -166,6 +167,14 @@ local function openAHItemNative(itemID)
 	if not (frameShown(F) and AH and AH.MakeItemKey and AH.GetItemKeyInfo and F.SelectBrowseResult) then
 		return false
 	end
+	-- Ensure Blizzard AH is on Buy mode if player was viewing Sell / Auctions tab
+	local DM = _G.AuctionHouseFrameDisplayMode
+	if DM and DM.Buy and F.GetDisplayMode and F.SetDisplayMode then
+		local okM, mode = pcall(F.GetDisplayMode, F)
+		if okM and mode ~= DM.Buy and mode ~= DM.CommoditiesBuy and mode ~= DM.ItemBuy then
+			pcall(F.SetDisplayMode, F, DM.Buy)
+		end
+	end
 	local key = AH.MakeItemKey(itemID)
 	local info = AH.GetItemKeyInfo(key)
 	if not info then
@@ -182,6 +191,10 @@ local function openAHItemNative(itemID)
 	return true
 end
 
+function PriceEngine.GetSearchState()
+	return searchState
+end
+
 function PriceEngine.SearchItemInAH(itemID, itemName, desiredQty)
 	if not PriceEngine.IsAHOpen() then
 		ns.Print("拍卖行未打开，已为你导航至最近拍卖师。")
@@ -193,19 +206,22 @@ function PriceEngine.SearchItemInAH(itemID, itemName, desiredQty)
 	if desiredQty and desiredQty > 0 then
 		pendingSearchQty[itemID] = floor(desiredQty)
 	end
+	local resolvedName = itemName or (ns.Compat and ns.Compat.GetItemName(itemID)) or ("物品 #" .. tostring(itemID))
 	readyListing = nil
+	searchState = { itemID = itemID, status = "searching", name = resolvedName, stock = 0 }
+	ns.Fire("AH_SEARCH_STATE", searchState)
+
 	if openAHItemNative(itemID) then
 		return true
 	end
 	local AH = _G.C_AuctionHouse
-	local name = itemName or (ns.Compat and ns.Compat.GetItemName(itemID)) or ""
-	if AH and AH.SendBrowseQuery and name ~= "" then
-		local ok = pcall(AH.SendBrowseQuery, { searchString = name, sorts = {}, filters = {} })
+	if AH and AH.SendBrowseQuery and resolvedName ~= "" then
+		local ok = pcall(AH.SendBrowseQuery, { searchString = resolvedName, sorts = {}, filters = {} })
 		if ok then return true end
 	end
 	local aApi = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
-	if aApi and aApi.MultiSearchAdvanced and name ~= "" then
-		pcall(aApi.MultiSearchAdvanced, "GearForge", { { searchString = name, isExact = true, quantity = desiredQty or 1 } })
+	if aApi and aApi.MultiSearchAdvanced and resolvedName ~= "" then
+		pcall(aApi.MultiSearchAdvanced, "GearForge", { { searchString = resolvedName, isExact = true, quantity = desiredQty or 1 } })
 		return true
 	end
 	return false
@@ -443,19 +459,33 @@ ns.RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED", function(_, itemID)
 	if not (type(itemID) == "number" and AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo) then return end
 	local n = ns.Compat.Readable(AH.GetNumCommoditySearchResults(itemID)) or 0
 	local best = nil
+	local totalStock = 0
 	for i = 1, n do
 		local info = AH.GetCommoditySearchResultInfo(itemID, i)
 		if type(info) == "table" and info.unitPrice and info.unitPrice > 0 then
 			if not best or info.unitPrice < best then best = info.unitPrice end
+			totalStock = totalStock + (tonumber(info.quantity) or 1)
 		end
 	end
 	if best then
 		PriceEngine.RecordPrice(itemID, best)
 		readyListing = {
 			itemID = itemID, isCommodity = true, unitPrice = best,
+			quantity = totalStock, listingCount = n,
 			readyAt = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0,
 		}
+		if not scan.running or searchState.itemID == itemID then
+			searchState = { itemID = itemID, status = "ready", name = (ns.Compat and ns.Compat.GetItemName(itemID)) or "", stock = totalStock }
+			ns.Fire("AH_SEARCH_STATE", searchState)
+		end
 		ns.Fire("AH_LISTING_READY", readyListing)
+	else
+		PriceEngine.RecordUnlisted(itemID)
+		if searchState.itemID == itemID then
+			readyListing = nil
+			searchState = { itemID = itemID, status = "empty", name = searchState.name or "", stock = 0 }
+			ns.Fire("AH_SEARCH_STATE", searchState)
+		end
 	end
 	-- Auto-fill quantity in Blizzard's Commodities Buy panel when triggered by Shopping List
 	local want = pendingSearchQty[itemID]
@@ -496,15 +526,19 @@ ns.RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED", function(_, itemKey)
 	if not (itemID and AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo) then return end
 	local n = ns.Compat.Readable(AH.GetNumItemSearchResults(itemKey)) or 0
 	local best, bestAuctionID, bestBuyout = nil, nil, nil
+	local validCount = 0
 	for i = 1, n do
 		local info = AH.GetItemSearchResultInfo(itemKey, i)
 		if type(info) == "table" then
 			local price = info.buyoutAmount or info.minBid
-			if price and price > 0 and (not best or price < best) then
-				best = price
-				if info.buyoutAmount and info.buyoutAmount > 0 and info.auctionID then
-					bestAuctionID = info.auctionID
-					bestBuyout = info.buyoutAmount
+			if price and price > 0 then
+				validCount = validCount + 1
+				if not best or price < best then
+					best = price
+					if info.buyoutAmount and info.buyoutAmount > 0 and info.auctionID then
+						bestAuctionID = info.auctionID
+						bestBuyout = info.buyoutAmount
+					end
 				end
 			end
 		end
@@ -514,10 +548,22 @@ ns.RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED", function(_, itemKey)
 		readyListing = {
 			itemID = itemID, isCommodity = false,
 			auctionID = bestAuctionID, buyoutAmount = bestBuyout or best, unitPrice = best,
+			quantity = validCount, listingCount = validCount,
 			itemKey = itemKey,
 			readyAt = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0,
 		}
+		if not scan.running or searchState.itemID == itemID then
+			searchState = { itemID = itemID, status = "ready", name = (ns.Compat and ns.Compat.GetItemName(itemID)) or "", stock = validCount }
+			ns.Fire("AH_SEARCH_STATE", searchState)
+		end
 		ns.Fire("AH_LISTING_READY", readyListing)
+	else
+		PriceEngine.RecordUnlisted(itemID)
+		if searchState.itemID == itemID then
+			readyListing = nil
+			searchState = { itemID = itemID, status = "empty", name = searchState.name or "", stock = 0 }
+			ns.Fire("AH_SEARCH_STATE", searchState)
+		end
 	end
 	pendingSearchQty[itemID] = nil
 	if scan.running and scan.inFlightItemID == itemID then
@@ -562,6 +608,7 @@ ns.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
 	readyListing = nil
 	pendingCommodityBuy = nil
 	pendingSearchQty = {}
+	searchState = { itemID = nil, status = "idle", name = "", stock = 0 }
 	if scan.running then
 		PriceEngine.CancelScan()
 	end

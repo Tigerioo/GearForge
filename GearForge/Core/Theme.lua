@@ -149,6 +149,14 @@ function Theme.StylePanel(frame, bgColor, borderColor, opts)
 	end
 end
 
+function Theme.SetBorderColor(frame, color)
+	if not frame or not frame._gfBorders then return end
+	local c = color or Theme.Colors.border
+	for i = 1, #frame._gfBorders do
+		frame._gfBorders[i]:SetVertexColor(unpackColor(c))
+	end
+end
+
 function Theme.AddLeftAccentBar(frame, color, insetY)
 	insetY = insetY or 1
 	if not frame._gfAccentBar then

@@ -1,37 +1,43 @@
 -- GearForge UI/AHCompanion.lua
--- Auction House Docked Companion Panel (Two Modes):
---   * Tab 1 (购物清单): Account-wide Cross-Character Shopping List for Bank Alts & Mains.
---       - 1-button sequential workflow: "一键搜索下一待购" -> auto-flips to "一键购买" on AH_LISTING_READY!
---       - Hardware-click safe PlaceBid (BOE gear) & Start/ConfirmCommoditiesPurchase (mats/consumables)
---       - Batch price scan ("扫描清单物价") + Auctionator shopping list export ("导出 Auctionator")
---   * Tab 2 (装绑排行): Current level-bracket BOE value ranking + cross-character alt proxy scan.
+-- Redesigned Obsidian Forge Auction House Companion Panel (360 x 504):
+--   * Tab 1 (购物清单): Cross-character account shopping list with live wallet/total strip,
+--       smart sequential Hero CTA ("一键搜索下一待购" -> "查询中..." -> "一键购买" / "无货 -> 跳过搜下一件"),
+--       32x32 quality-bordered icons with native GameTooltip hover, and 1-click scan/export/clear.
+--   * Tab 2 (装绑排行): Smart Bank-Alt vs Main scan controls, visual scan progress bar,
+--       quick filters ("全部" / "仅看有货" / "S/A高性价"), 32x32 tooltips, per-row 1-click Buy & "+单".
+--   * Automatic CraftForge co-existence (wide screen side-by-side / compact screen 2-tab switcher bar).
 
 local _, ns = ...
 
 local AHCompanion = {}
 ns.AHCompanion = AHCompanion
 
-local ipairs, floor = ipairs, math.floor
+local ipairs, floor, max, min, pcall = ipairs, math.floor, math.max, math.min, pcall
+
+local PANEL_W = 360
+local PANEL_H = 504
 
 local panel
 local switcher
 local boeRows = {}
 local cartRows = {}
-local activeMode = "boe" -- "cart" | "boe"
+local activeMode = "boe"     -- "cart" | "boe"
+local boeFilter = "all"      -- "all" | "priced" | "sa"
+local skippedCartKeys = {}   -- [cartKey] = true when player skipped an out-of-stock item this AH session
 local cfHooked = false
-local dockChoice = nil   -- nil (auto) | "gear" | "craft"
+local dockChoice = nil       -- nil (auto) | "gear" | "craft"
 local internalToggle = false
 
-function AHCompanion.GetFrame()
-	return panel
-end
+function AHCompanion.GetFrame() return panel end
+function AHCompanion.GetSwitcher() return switcher end
+function AHCompanion.GetMode() return activeMode end
+function AHCompanion.GetBOEFilter() return boeFilter end
 
-function AHCompanion.GetSwitcher()
-	return switcher
-end
-
-function AHCompanion.GetMode()
-	return activeMode
+function AHCompanion.SetBOEFilter(fk)
+	if fk == "all" or fk == "priced" or fk == "sa" then
+		boeFilter = fk
+		AHCompanion.Refresh()
+	end
 end
 
 function AHCompanion.OpenCart()
@@ -51,7 +57,7 @@ local function createPanel()
 	local T = ns.Theme
 
 	panel = CreateFrame("Frame", "GearForgeAHCompanion", UIParent)
-	panel:SetSize(336, 468)
+	panel:SetSize(PANEL_W, PANEL_H)
 	panel:SetFrameStrata("HIGH")
 	if panel.SetToplevel then panel:SetToplevel(true) end
 	panel:SetClampedToScreen(true)
@@ -66,20 +72,30 @@ local function createPanel()
 	T.StylePanel(panel, T.Colors.bg, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amber })
 	panel:Hide()
 
-	local title = T.CreateFontString(panel, 13, T.Colors.amberBright, "LEFT")
-	title:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -10)
+	-- 1. Header Bar
+	local hdr = CreateFrame("Frame", nil, panel)
+	hdr:SetHeight(34)
+	hdr:SetPoint("TOPLEFT", panel, "TOPLEFT", 1, -1)
+	hdr:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -1, -1)
+	T.StylePanel(hdr, T.Colors.bgHeader, T.Colors.divider)
+
+	local logo = T.CreateGlyph(hdr, "forge", 11, T.Colors.amber)
+	logo:SetPoint("LEFT", hdr, "LEFT", 10, 0)
+
+	local title = T.CreateFontString(hdr, 12, T.Colors.amberBright, "LEFT")
+	title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
 	title:SetText("战备工坊 · 拍卖行助手")
 	panel._title = title
 
-	local closeBtn = T.CreateIconButton(panel, 20, "close", T.Colors.textSub, "关闭拍卖行伴随面板")
-	closeBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, -7)
+	local closeBtn = T.CreateIconButton(hdr, 20, "close", T.Colors.textSub, "关闭拍卖行伴随面板")
+	closeBtn:SetPoint("RIGHT", hdr, "RIGHT", -7, 0)
 	closeBtn:SetScript("OnClick", function()
 		panel:Hide()
 		if switcher then switcher:Hide() end
 	end)
 
-	local budgetBtn = T.CreateGhostButton(panel, 74, 20, "预算 10金", T.Colors.jade, true)
-	budgetBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
+	local budgetBtn = T.CreateGhostButton(hdr, 84, 20, "预算 10金", T.Colors.jade, true)
+	budgetBtn:SetPoint("RIGHT", closeBtn, "LEFT", -5, 0)
 	budgetBtn:SetScript("OnClick", function()
 		local db = ns.GetDB()
 		local cur = ns.BUDGET_MODES[db.budget or "balanced"] or ns.BUDGET_MODES.balanced
@@ -90,16 +106,16 @@ local function createPanel()
 	end)
 	panel._budgetBtn = budgetBtn
 
-	-- Top 2-Mode Switch Tabs: 购物清单 (N) | 装绑排行
-	local cartTab = T.CreateGhostButton(panel, 152, 24, "购物清单", T.Colors.jade, true)
-	cartTab:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -34)
+	-- 2. Mode Tabs: 购物清单 (N) | 装绑排行
+	local cartTab = T.CreateGhostButton(panel, 164, 24, "购物清单", T.Colors.jade, true)
+	cartTab:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -41)
 	cartTab:SetScript("OnClick", function()
 		activeMode = "cart"
 		AHCompanion.Refresh()
 	end)
 	panel._cartTab = cartTab
 
-	local boeTab = T.CreateGhostButton(panel, 152, 24, "装绑排行", T.Colors.amberBright, true)
+	local boeTab = T.CreateGhostButton(panel, 164, 24, "装绑排行", T.Colors.amberBright, true)
 	boeTab:SetPoint("LEFT", cartTab, "RIGHT", 8, 0)
 	boeTab:SetScript("OnClick", function()
 		activeMode = "boe"
@@ -107,13 +123,58 @@ local function createPanel()
 	end)
 	panel._boeTab = boeTab
 
-	-- Cart Mode Controls (Primary sequential Search/Buy CTA + Scan/Export row)
-	local heroBuyBtn = T.CreatePrimaryButton(panel, 312, 28, "一键搜索下一待购")
-	heroBuyBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -64)
+	-- 3. Visual Batch Scan Progress Bar (shown cleanly ONLY while scanning!)
+	local progBar = CreateFrame("Frame", nil, panel)
+	progBar:SetSize(336, 26)
+	progBar:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -71)
+	T.StylePanel(progBar, T.Colors.bgInset, T.Colors.borderJade)
+
+	local progFill = progBar:CreateTexture(nil, "ARTWORK")
+	progFill:SetTexture(T.WHITE)
+	progFill:SetVertexColor(T.Unpack(T.Colors.jadeBg))
+	progFill:SetPoint("TOPLEFT", progBar, "TOPLEFT", 1, -1)
+	progFill:SetPoint("BOTTOMLEFT", progBar, "BOTTOMLEFT", 1, 1)
+	progFill:SetWidth(4)
+	progBar._fill = progFill
+
+	local progText = T.CreateFontString(progBar, 10, T.Colors.jade, "LEFT")
+	progText:SetPoint("LEFT", progBar, "LEFT", 8, 0)
+	progText:SetWidth(270)
+	progText:SetWordWrap(false)
+	progBar._text = progText
+
+	local cancelScanBtn = T.CreateGhostButton(progBar, 46, 18, "取消", T.Colors.red, true)
+	cancelScanBtn:SetPoint("RIGHT", progBar, "RIGHT", -4, 0)
+	cancelScanBtn:SetScript("OnClick", function()
+		ns.PriceEngine.CancelScan()
+		AHCompanion.Refresh()
+	end)
+	progBar:Hide()
+	panel._progBar = progBar
+
+	-- 4A. Cart Mode Action Deck
+	local cartDeck = CreateFrame("Frame", nil, panel)
+	cartDeck:SetSize(336, 82)
+	cartDeck:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -71)
+
+	local cartSummaryL = T.CreateFontString(cartDeck, 10, T.Colors.textSub, "LEFT")
+	cartSummaryL:SetPoint("TOPLEFT", cartDeck, "TOPLEFT", 2, -2)
+	cartSummaryL:SetWidth(204)
+	cartSummaryL:SetWordWrap(false)
+	cartDeck._sumL = cartSummaryL
+
+	local cartSummaryR = T.CreateFontString(cartDeck, 10, T.Colors.green, "RIGHT")
+	cartSummaryR:SetPoint("TOPRIGHT", cartDeck, "TOPRIGHT", -2, -2)
+	cartSummaryR:SetWidth(124)
+	cartSummaryR:SetWordWrap(false)
+	cartDeck._sumR = cartSummaryR
+
+	local heroBuyBtn = T.CreatePrimaryButton(cartDeck, 336, 30, "一键搜索下一待购")
+	heroBuyBtn:SetPoint("TOPLEFT", cartDeck, "TOPLEFT", 0, -20)
 	panel._heroBuyBtn = heroBuyBtn
 
-	local cartScanBtn = T.CreateGhostButton(panel, 152, 22, "扫描清单物价", T.Colors.jade, true)
-	cartScanBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -98)
+	local cartScanBtn = T.CreateGhostButton(cartDeck, 108, 22, "扫描清单物价", T.Colors.jade, true)
+	cartScanBtn:SetPoint("TOPLEFT", cartDeck, "TOPLEFT", 0, -56)
 	cartScanBtn:SetScript("OnClick", function()
 		if ns.PriceEngine.IsScanning() then
 			ns.PriceEngine.CancelScan()
@@ -124,16 +185,33 @@ local function createPanel()
 	end)
 	panel._cartScanBtn = cartScanBtn
 
-	local exportBtn = T.CreateGhostButton(panel, 152, 22, "导出 Auctionator", T.Colors.text, true)
-	exportBtn:SetPoint("LEFT", cartScanBtn, "RIGHT", 8, 0)
+	local exportBtn = T.CreateGhostButton(cartDeck, 118, 22, "导出 Auctionator", T.Colors.text, true)
+	exportBtn:SetPoint("LEFT", cartScanBtn, "RIGHT", 6, 0)
 	exportBtn:SetScript("OnClick", function()
 		if ns.ShoppingList then ns.ShoppingList.ExportToAuctionator() end
 	end)
 	panel._exportBtn = exportBtn
 
-	-- BOE Mode Controls (Current Char Funnel Scan + Cross-Char Alt Proxy Scan)
-	local scanBtn = T.CreateGhostButton(panel, 312, 26, "一键扫描当前等级段精选装绑", T.Colors.jade, true)
-	scanBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -64)
+	local clearDoneBtn = T.CreateGhostButton(cartDeck, 98, 22, "清空已购", T.Colors.textSub, true)
+	clearDoneBtn:SetPoint("LEFT", exportBtn, "RIGHT", 6, 0)
+	clearDoneBtn:SetScript("OnClick", function()
+		if ns.ShoppingList then
+			local n = ns.ShoppingList.ClearBought()
+			skippedCartKeys = {}
+			if n > 0 then ns.Print("已清理 " .. tostring(n) .. " 项已购记录。") end
+			AHCompanion.Refresh()
+		end
+	end)
+	panel._clearDoneBtn = clearDoneBtn
+	panel._cartDeck = cartDeck
+
+	-- 4B. BOE Mode Action Deck (Scan + Alt Proxy Scan + 3 Quick Filters)
+	local boeDeck = CreateFrame("Frame", nil, panel)
+	boeDeck:SetSize(336, 56)
+	boeDeck:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -71)
+
+	local scanBtn = T.CreateGhostButton(boeDeck, 336, 26, "一键扫描当前等级段精选装绑", T.Colors.jade, true)
+	scanBtn:SetPoint("TOPLEFT", boeDeck, "TOPLEFT", 0, 0)
 	scanBtn:SetScript("OnClick", function()
 		if ns.PriceEngine.IsScanning() then
 			ns.PriceEngine.CancelScan()
@@ -144,8 +222,8 @@ local function createPanel()
 	end)
 	panel._scanBtn = scanBtn
 
-	local altScanBtn = T.CreateGhostButton(panel, 312, 24, "替其他角色代扫战备物价", T.Colors.amberBright, true)
-	altScanBtn:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -95)
+	local altScanBtn = T.CreateGhostButton(boeDeck, 164, 26, "替大号扫价", T.Colors.amberBright, true)
+	altScanBtn:SetPoint("TOPRIGHT", boeDeck, "TOPRIGHT", 0, 0)
 	altScanBtn:SetScript("OnClick", function()
 		if ns.PriceEngine.IsScanning() then
 			ns.PriceEngine.CancelScan()
@@ -157,25 +235,41 @@ local function createPanel()
 	altScanBtn:Hide()
 	panel._altScanBtn = altScanBtn
 
+	local fAllBtn = T.CreateGhostButton(boeDeck, 108, 22, "全部候选", T.Colors.textSub, true)
+	fAllBtn:SetPoint("TOPLEFT", boeDeck, "TOPLEFT", 0, -32)
+	fAllBtn:SetScript("OnClick", function() AHCompanion.SetBOEFilter("all") end)
+
+	local fPricedBtn = T.CreateGhostButton(boeDeck, 108, 22, "仅看有货", T.Colors.jade, true)
+	fPricedBtn:SetPoint("LEFT", fAllBtn, "RIGHT", 6, 0)
+	fPricedBtn:SetScript("OnClick", function() AHCompanion.SetBOEFilter("priced") end)
+
+	local fSABtn = T.CreateGhostButton(boeDeck, 108, 22, "S/A 高性价", T.Colors.amberBright, true)
+	fSABtn:SetPoint("LEFT", fPricedBtn, "RIGHT", 6, 0)
+	fSABtn:SetScript("OnClick", function() AHCompanion.SetBOEFilter("sa") end)
+
+	boeDeck._filters = { all = fAllBtn, priced = fPricedBtn, sa = fSABtn }
+	panel._boeDeck = boeDeck
+
+	-- 5. Divider + Scroll Area + Footer
 	local div1 = T.CreateDivider(panel)
-	div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -126)
-	div1:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -126)
+	div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -158)
+	div1:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -158)
 	panel._div1 = div1
 
 	local scroll, child = T.CreateSmoothScroll(panel)
-	scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -132)
-	scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 44)
+	scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -164)
+	scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 38)
 	panel._scroll = scroll
 	panel._child = child
 
 	local div2 = T.CreateDivider(panel)
-	div2:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 10, 38)
-	div2:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 38)
+	div2:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 10, 32)
+	div2:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 32)
 
 	local foot = T.CreateFontString(panel, 10, T.Colors.textDim, "LEFT")
-	foot:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 8)
-	foot:SetWidth(312)
-	foot:SetWordWrap(true)
+	foot:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 9)
+	foot:SetWidth(336)
+	foot:SetWordWrap(false)
 	panel._foot = foot
 end
 
@@ -186,7 +280,6 @@ end
 local function isCraftForgeSidebarActive()
 	local cf = _G.CraftForgeAuctionSidebar
 	if not cf then return false end
-	-- Active if currently shown OR previously co-existing in this AH session (hidden only by our switcher)
 	return (cf.IsShown and cf:IsShown()) or (cf._gfWasCoexisting == true)
 end
 
@@ -195,26 +288,25 @@ local function hasSideBySideRoom(cf)
 		or (UIParent and UIParent.GetWidth and UIParent:GetWidth()) or 1600
 	local cfRight = cf and cf.GetRight and cf:GetRight()
 	if not cfRight or cfRight <= 0 then
-		-- Estimate from AH anchor if frame hasn't laid out its right edge yet
 		local ah = (_G.AuctionHouseFrame and _G.AuctionHouseFrame:IsShown() and _G.AuctionHouseFrame)
 			or (_G.AuctionFrame and _G.AuctionFrame:IsShown() and _G.AuctionFrame)
 		local ahRight = (ah and ah.GetRight and ah:GetRight()) or 840
 		local cfW = (cf and cf.GetWidth and cf:GetWidth()) or 320
 		cfRight = ahRight + 6 + cfW
 	end
-	return (cfRight + 6 + 336) <= (uiRight - 8)
+	return (cfRight + 6 + PANEL_W) <= (uiRight - 8)
 end
 
 local function ensureSwitcher()
 	if switcher or type(CreateFrame) ~= "function" then return end
 	local T = ns.Theme
 	switcher = CreateFrame("Frame", "GearForgeAHDockSwitcher", UIParent)
-	switcher:SetSize(336, 26)
+	switcher:SetSize(PANEL_W, 26)
 	switcher:SetFrameStrata("HIGH")
 	switcher:SetClampedToScreen(true)
 	T.StylePanel(switcher, T.Colors.bgHeader, T.Colors.borderAccent)
 
-	local cfBtn = T.CreateGhostButton(switcher, 160, 20, "匠途工坊 (专业材料)", T.Colors.jade, true)
+	local cfBtn = T.CreateGhostButton(switcher, 172, 20, "匠途工坊 (专业材料)", T.Colors.jade, true)
 	cfBtn:SetPoint("LEFT", switcher, "LEFT", 5, 0)
 	cfBtn:SetScript("OnClick", function()
 		dockChoice = "craft"
@@ -222,7 +314,7 @@ local function ensureSwitcher()
 	end)
 	switcher._cfBtn = cfBtn
 
-	local gfBtn = T.CreateGhostButton(switcher, 160, 20, "战备工坊 (清单/装绑)", T.Colors.amberBright, true)
+	local gfBtn = T.CreateGhostButton(switcher, 172, 20, "战备工坊 (清单/装绑)", T.Colors.amberBright, true)
 	gfBtn:SetPoint("LEFT", cfBtn, "RIGHT", 6, 0)
 	gfBtn:SetScript("OnClick", function()
 		dockChoice = "gear"
@@ -251,10 +343,24 @@ local function hookCraftForgeSidebar()
 			switcher:Hide()
 		end
 		if panel and panel:IsShown() and ns.PriceEngine and ns.PriceEngine.IsAHOpen() then
-			-- Re-dock cleanly next to AuctionHouseFrame when user closes CraftForge
 			AHCompanion.Refresh()
 		end
 	end)
+end
+
+---------------------------------------------------------------------------
+-- Pooled Rich Item Cards (32x32 Quality Icon + Native GameTooltip + Instant Buy)
+---------------------------------------------------------------------------
+
+local function showItemTooltip(owner, itemID)
+	if not (GameTooltip and itemID) then return end
+	GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+	if GameTooltip.SetItemByID then
+		pcall(GameTooltip.SetItemByID, GameTooltip, itemID)
+	elseif GameTooltip.SetHyperlink then
+		pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(itemID))
+	end
+	GameTooltip:Show()
 end
 
 local function acquireBOERow(idx, parent)
@@ -262,39 +368,53 @@ local function acquireBOERow(idx, parent)
 	if not row then
 		local T = ns.Theme
 		row = CreateFrame("Button", nil, parent)
-		row:SetSize(304, 52)
+		row:SetSize(328, 56)
 		T.StylePanel(row, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.amber })
 
-		local title = T.CreateFontString(row, 12, T.Colors.amberBright, "LEFT")
-		title:SetPoint("TOPLEFT", row, "TOPLEFT", 10, -8)
-		title:SetWidth(196)
+		local icBtn = CreateFrame("Frame", nil, row)
+		icBtn:SetSize(32, 32)
+		icBtn:SetPoint("LEFT", row, "LEFT", 10, 0)
+		T.StylePanel(icBtn, T.Colors.bgInset, T.Colors.border)
+		local icTex = icBtn:CreateTexture(nil, "ARTWORK")
+		icTex:SetPoint("TOPLEFT", icBtn, "TOPLEFT", 2, -2)
+		icTex:SetPoint("BOTTOMRIGHT", icBtn, "BOTTOMRIGHT", -2, 2)
+		icTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		icBtn._tex = icTex
+		row._icBtn = icBtn
+
+		local title = T.CreateFontString(row, 11, T.Colors.text, "LEFT")
+		title:SetPoint("TOPLEFT", icBtn, "TOPRIGHT", 7, 2)
+		title:SetWidth(174)
 		title:SetWordWrap(false)
 		row._title = title
 
 		local sub = T.CreateFontString(row, 10, T.Colors.textSub, "LEFT")
 		sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-		sub:SetWidth(196)
+		sub:SetWidth(174)
 		sub:SetWordWrap(false)
 		row._sub = sub
 
 		local rightTop = T.CreateFontString(row, 11, T.Colors.green, "RIGHT")
-		rightTop:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -8)
-		rightTop:SetWidth(92)
+		rightTop:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -7)
+		rightTop:SetWidth(94)
 		rightTop:SetWordWrap(false)
 		row._rightTop = rightTop
 
-		local rightSub = T.CreateFontString(row, 10, T.Colors.amberBright, "RIGHT")
-		rightSub:SetPoint("TOPRIGHT", rightTop, "BOTTOMRIGHT", 0, -4)
-		rightSub:SetWidth(92)
-		rightSub:SetWordWrap(false)
-		row._rightSub = rightSub
+		local addBtn = T.CreateGhostButton(row, 38, 19, "+单", T.Colors.jade, true)
+		addBtn:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -6, 6)
+		row._addBtn = addBtn
 
-		row:SetScript("OnEnter", function(self) self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover)) end)
-		row:SetScript("OnLeave", function(self) self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgSubCard)) end)
-		row:SetScript("OnClick", function(self)
-			if self._itemID then
-				ns.PriceEngine.SearchItemInAH(self._itemID, self._itemName)
-			end
+		local actBtn = T.CreateGhostButton(row, 52, 19, "查价", T.Colors.amberBright, true)
+		actBtn:SetPoint("RIGHT", addBtn, "LEFT", -4, 0)
+		row._actBtn = actBtn
+
+		row:SetScript("OnEnter", function(self)
+			if not self._highlighted then self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover)) end
+			showItemTooltip(self, self._itemID)
+		end)
+		row:SetScript("OnLeave", function(self)
+			self._gfBg:SetVertexColor(T.Unpack(self._highlighted and T.Colors.bgCard or T.Colors.bgSubCard))
+			if GameTooltip then GameTooltip:Hide() end
 		end)
 
 		boeRows[idx] = row
@@ -308,31 +428,48 @@ local function acquireCartRow(idx, parent)
 	if not row then
 		local T = ns.Theme
 		row = CreateFrame("Button", nil, parent)
-		row:SetSize(304, 54)
+		row:SetSize(328, 56)
 		T.StylePanel(row, T.Colors.bgSubCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.jade })
 
-		local title = T.CreateFontString(row, 12, T.Colors.text, "LEFT")
-		title:SetPoint("TOPLEFT", row, "TOPLEFT", 10, -8)
-		title:SetWidth(182)
+		local icBtn = CreateFrame("Frame", nil, row)
+		icBtn:SetSize(32, 32)
+		icBtn:SetPoint("LEFT", row, "LEFT", 10, 0)
+		T.StylePanel(icBtn, T.Colors.bgInset, T.Colors.border)
+		local icTex = icBtn:CreateTexture(nil, "ARTWORK")
+		icTex:SetPoint("TOPLEFT", icBtn, "TOPLEFT", 2, -2)
+		icTex:SetPoint("BOTTOMRIGHT", icBtn, "BOTTOMRIGHT", -2, 2)
+		icTex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		icBtn._tex = icTex
+		row._icBtn = icBtn
+
+		local title = T.CreateFontString(row, 11, T.Colors.text, "LEFT")
+		title:SetPoint("TOPLEFT", icBtn, "TOPRIGHT", 7, 2)
+		title:SetWidth(168)
 		title:SetWordWrap(false)
 		row._title = title
 
 		local sub = T.CreateFontString(row, 10, T.Colors.textSub, "LEFT")
 		sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-		sub:SetWidth(182)
+		sub:SetWidth(168)
 		sub:SetWordWrap(false)
 		row._sub = sub
 
-		local doneBtn = T.CreateGhostButton(row, 42, 22, "已购", T.Colors.textSub, true)
+		local doneBtn = T.CreateGhostButton(row, 38, 22, "已购", T.Colors.textSub, true)
 		doneBtn:SetPoint("RIGHT", row, "RIGHT", -6, 0)
 		row._doneBtn = doneBtn
 
-		local buyBtn = T.CreateGhostButton(row, 54, 22, "搜索", T.Colors.amberBright, true)
+		local buyBtn = T.CreateGhostButton(row, 56, 22, "搜索", T.Colors.amberBright, true)
 		buyBtn:SetPoint("RIGHT", doneBtn, "LEFT", -4, 0)
 		row._buyBtn = buyBtn
 
-		row:SetScript("OnEnter", function(self) self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover)) end)
-		row:SetScript("OnLeave", function(self) self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgSubCard)) end)
+		row:SetScript("OnEnter", function(self)
+			if not self._highlighted then self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover)) end
+			showItemTooltip(self, self._itemID)
+		end)
+		row:SetScript("OnLeave", function(self)
+			self._gfBg:SetVertexColor(T.Unpack(self._highlighted and T.Colors.bgCard or T.Colors.bgSubCard))
+			if GameTooltip then GameTooltip:Hide() end
+		end)
 
 		cartRows[idx] = row
 	end
@@ -344,36 +481,106 @@ local function hideRows(pool, fromIdx)
 	for i = fromIdx, #pool do pool[i]:Hide() end
 end
 
-local function renderCartMode(sc)
+local function getItemQualityColor(itemID)
 	local T = ns.Theme
-	panel._scanBtn:Hide()
-	panel._altScanBtn:Hide()
-	panel._heroBuyBtn:Show()
-	panel._cartScanBtn:Show()
-	panel._exportBtn:Show()
-	hideRows(boeRows, 1)
+	local it = ns.Items and ns.Items[itemID]
+	local q = it and it.q or 2
+	if q == 4 then return T.Colors.epic, T.QualityHex(4)
+	elseif q == 3 then return T.Colors.rare, T.QualityHex(3)
+	elseif q == 2 then return T.Colors.uncommon, T.QualityHex(2)
+	end
+	return T.Colors.border, "|cffFFFFFF"
+end
 
+local function getNextActivePending(items)
+	for _, it in ipairs(items) do
+		if not it.done and not skippedCartKeys[it.key] then
+			return it
+		end
+	end
+	return nil
+end
+
+local function updateScanProgressBar(sc)
+	if sc and sc.running then
+		local pct = (sc.total and sc.total > 0) and (sc.done / sc.total) or 0
+		panel._progBar._fill:SetWidth(max(4, floor(pct * 278)))
+		panel._progBar._text:SetText(string.format("扫价 %d/%d · 已出价 %d · %s",
+			sc.done or 0, sc.total or 0, sc.priced or 0, sc.currentName or "..."))
+		panel._progBar:Show()
+		return 32
+	end
+	panel._progBar:Hide()
+	return 0
+end
+
+local function layoutDeckAndScroll(deck, deckH, extraTop)
+	local deckY = -71 - (extraTop or 0)
+	deck:ClearAllPoints()
+	deck:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, deckY)
+	local divY = deckY - deckH - 5
 	panel._div1:ClearAllPoints()
-	panel._div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -126)
-	panel._div1:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -126)
+	panel._div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, divY)
+	panel._div1:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, divY)
 	panel._scroll:ClearAllPoints()
-	panel._scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -132)
-	panel._scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 44)
+	panel._scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, divY - 6)
+	panel._scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 38)
+end
+
+---------------------------------------------------------------------------
+-- Render Tab 1: Cross-Character Shopping List
+---------------------------------------------------------------------------
+
+local function renderCartMode(rep, sc, progOffset)
+	local T = ns.Theme
+	panel._boeDeck:Hide()
+	panel._cartDeck:Show()
+	hideRows(boeRows, 1)
+	layoutDeckAndScroll(panel._cartDeck, 82, progOffset)
 
 	local items, pendingCnt, estTotal = ns.ShoppingList.GetItems()
-	local nextItem = ns.ShoppingList.GetNextPending()
+	local money = (rep.snapshot and rep.snapshot.money) or (ns.Compat and ns.Compat.GetMoney and ns.Compat.GetMoney()) or 0
+	local ss = ns.PriceEngine.GetSearchState and ns.PriceEngine.GetSearchState() or {}
+	local nextItem = getNextActivePending(items)
 
-	-- Configure Sequential Hero CTA (Search -> auto-flips to 1-Click Buy when AH_LISTING_READY!)
+	-- Summary strip: Pending count + Est Total vs Current Alt Wallet
+	local estStr = (estTotal and estTotal > 0) and ("估价 " .. ns.Compat.FormatMoneyPlain(estTotal)) or "待扫价"
+	panel._cartDeck._sumL:SetText(string.format("待购 %d 项 · %s", pendingCnt or 0, estStr))
+	if estTotal and estTotal > 0 and money < estTotal then
+		panel._cartDeck._sumR:SetText("钱包 " .. ns.Compat.FormatMoneyPlain(money) .. " (不足)")
+		panel._cartDeck._sumR:SetTextColor(T.Unpack(T.Colors.red))
+	else
+		panel._cartDeck._sumR:SetText("钱包 " .. ns.Compat.FormatMoneyPlain(money))
+		panel._cartDeck._sumR:SetTextColor(T.Unpack(T.Colors.green))
+	end
+
+	-- Sequential Hero CTA: Search -> Searching... -> 1-Click Buy / Out-of-Stock Auto-Skip!
 	if nextItem then
 		local ready = ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(nextItem.itemID)
+		local isSearching = (ss.itemID == nextItem.itemID and ss.status == "searching")
+		local isEmpty = (ss.itemID == nextItem.itemID and ss.status == "empty") or ns.PriceEngine.IsOutOfStock(nextItem.itemID)
 		if ready then
 			local cost = ready.isCommodity
 				and ((ready.unitPrice or 0) * nextItem.remaining)
 				or (ready.buyoutAmount or 0)
-			panel._heroBuyBtn:SetLabel(string.format("一键购买：%s x%d (%s)",
-				nextItem.name or "物品", nextItem.remaining, ns.Compat.FormatMoneyPlain(cost)))
+			local stk = (ready.quantity and ready.quantity > 0) and (" 余" .. tostring(ready.quantity)) or ""
+			panel._heroBuyBtn:SetLabel(string.format("一键购买：%s x%d (%s%s)",
+				nextItem.name or "物品", nextItem.remaining, ns.Compat.FormatMoneyPlain(cost), stk))
 			panel._heroBuyBtn:SetScript("OnClick", function()
 				ns.PriceEngine.QuickBuyReady(nextItem.itemID, nextItem.remaining)
+			end)
+		elseif isSearching then
+			panel._heroBuyBtn:SetLabel("正在拍卖行查询：" .. (nextItem.name or "物品") .. "...")
+			panel._heroBuyBtn:SetScript("OnClick", nil)
+		elseif isEmpty then
+			panel._heroBuyBtn:SetLabel(string.format("%s 暂无货 -> 跳过搜下一件", nextItem.name or "物品"))
+			panel._heroBuyBtn:SetScript("OnClick", function()
+				skippedCartKeys[nextItem.key] = true
+				local nxt = getNextActivePending(items)
+				if nxt then
+					ns.PriceEngine.SearchItemInAH(nxt.itemID, nxt.name, nxt.remaining)
+				end
+				AHCompanion.Refresh()
 			end)
 		else
 			panel._heroBuyBtn:SetLabel(string.format("一键搜索下一待购：%s x%d (剩%d)",
@@ -382,23 +589,27 @@ local function renderCartMode(sc)
 				ns.PriceEngine.SearchItemInAH(nextItem.itemID, nextItem.name, nextItem.remaining)
 			end)
 		end
+	elseif pendingCnt > 0 then
+		panel._heroBuyBtn:SetLabel(string.format("其余 %d 项暂无货 · 点击全部重查", pendingCnt))
+		panel._heroBuyBtn:SetScript("OnClick", function()
+			skippedCartKeys = {}
+			local nxt = getNextActivePending(items)
+			if nxt then ns.PriceEngine.SearchItemInAH(nxt.itemID, nxt.name, nxt.remaining) end
+			AHCompanion.Refresh()
+		end)
 	else
-		panel._heroBuyBtn:SetLabel(#items > 0 and "已全部买齐 · 点击清理已购" or "购物清单为空 · 请在大号界面加清单")
+		panel._heroBuyBtn:SetLabel(#items > 0 and "已全部买齐 · 点击清理已购" or "购物清单为空 · 在大号界面点加清单")
 		panel._heroBuyBtn:SetScript("OnClick", function()
 			if #items > 0 then
 				ns.ShoppingList.ClearBought()
+				skippedCartKeys = {}
 				AHCompanion.Refresh()
 			end
 		end)
 	end
 
-	if sc.running then
-		panel._cartScanBtn:SetLabel(string.format("扫价中 %d/%d (取消)", sc.done, sc.total))
-		panel._cartScanBtn:SetActive(true)
-	else
-		panel._cartScanBtn:SetLabel("扫描清单物价")
-		panel._cartScanBtn:SetActive(false)
-	end
+	panel._cartScanBtn:SetLabel(sc.running and "停止扫价" or "扫描清单物价")
+	panel._cartScanBtn:SetActive(sc.running == true)
 
 	local y = 0
 	local used = 0
@@ -409,17 +620,42 @@ local function renderCartMode(sc)
 		row:SetPoint("TOPLEFT", panel._child, "TOPLEFT", 0, -y)
 
 		local ready = (not it.done) and ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(it.itemID)
-		local barCol = it.done and T.Colors.green or (ready and T.Colors.amberBright or T.Colors.jade)
+		local isSearching = (not it.done) and (ss.itemID == it.itemID and ss.status == "searching")
+		local isOut = (not it.done) and ((ss.itemID == it.itemID and ss.status == "empty") or ns.PriceEngine.IsOutOfStock(it.itemID))
+		local isActive = (ready ~= nil or isSearching)
+		row._highlighted = isActive
+		row._itemID = it.itemID
+
+		local barCol = it.done and T.Colors.green
+			or (ready and T.Colors.amberBright)
+			or (isOut and T.Colors.red)
+			or (isSearching and T.Colors.jade)
+			or T.Colors.borderAccent
 		T.AddLeftAccentBar(row, barCol)
+		row._gfBg:SetVertexColor(T.Unpack(isActive and T.Colors.bgCard or T.Colors.bgSubCard))
+
+		local qBorder, qHex = getItemQualityColor(it.itemID)
+		row._icBtn._itemID = it.itemID
+		row._icBtn._tex:SetTexture(ns.Compat.GetItemIcon(it.itemID))
+		T.SetBorderColor(row._icBtn, qBorder)
 
 		local prefix = it.done and "|cff58C98F[已购]|r " or ""
 		local qtyTxt = it.done and string.format("%d/%d", it.bought, it.qty) or ("x" .. tostring(it.remaining))
-		row._title:SetText(string.format("%s【%s】 %s", prefix, it.name or "物品", qtyTxt))
+		row._title:SetText(string.format("%s%s%s|r %s", prefix, qHex, it.name or "物品", qtyTxt))
 
-		local priceTxt = (it.lineTotal and it.lineTotal > 0)
-			and ns.Compat.FormatMoneyPlain(it.lineTotal)
-			or "待扫价"
-		row._sub:SetText(string.format("为 %s(Lv.%d) · %s", it.forChar or "角色", it.forLevel or 1, priceTxt))
+		local statusDetail
+		if ready then
+			local cost = ready.isCommodity and ((ready.unitPrice or 0) * it.remaining) or (ready.buyoutAmount or 0)
+			statusDetail = string.format("|cff58C98F实价 %s|r · 为%s", ns.Compat.FormatMoneyPlain(cost), it.forChar or "")
+		elseif isSearching then
+			statusDetail = "|cff42D4C4正在拍卖行查询...|r"
+		elseif isOut then
+			statusDetail = string.format("|cffE8635D当前无货|r · 为%s", it.forChar or "")
+		else
+			local pTxt = (it.lineTotal and it.lineTotal > 0) and ns.Compat.FormatMoneyPlain(it.lineTotal) or "待扫价"
+			statusDetail = string.format("为 %s(Lv.%d) · %s", it.forChar or "角色", it.forLevel or 1, pTxt)
+		end
+		row._sub:SetText(statusDetail)
 
 		if it.done then
 			row._buyBtn:SetLabel("重购")
@@ -434,9 +670,21 @@ local function renderCartMode(sc)
 				AHCompanion.Refresh()
 			end)
 		else
-			row._buyBtn:SetLabel(ready and "一键买" or "搜索")
-			row._buyBtn:SetActive(ready ~= nil)
+			if ready then
+				row._buyBtn:SetLabel("一键买")
+				row._buyBtn:SetActive(true)
+			elseif isSearching then
+				row._buyBtn:SetLabel("查询中")
+				row._buyBtn:SetActive(true)
+			elseif isOut then
+				row._buyBtn:SetLabel("重查")
+				row._buyBtn:SetActive(false)
+			else
+				row._buyBtn:SetLabel("搜索")
+				row._buyBtn:SetActive(false)
+			end
 			row._buyBtn:SetScript("OnClick", function()
+				skippedCartKeys[it.key] = nil
 				if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(it.itemID) then
 					ns.PriceEngine.QuickBuyReady(it.itemID, it.remaining)
 				else
@@ -452,143 +700,224 @@ local function renderCartMode(sc)
 
 		row:SetScript("OnClick", function()
 			if not it.done then
+				skippedCartKeys[it.key] = nil
 				ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
 			end
 		end)
 		row:Show()
-		y = y + 60
+		y = y + 61
 	end
 	hideRows(cartRows, used + 1)
-	panel._scroll:SetContentHeight(math.max(60, y + 6), false)
+	panel._scroll:SetContentHeight(max(60, y + 6), false)
 
-	local estStr = (estTotal and estTotal > 0) and (" · 预估总价 " .. ns.Compat.FormatMoneyPlain(estTotal)) or ""
-	panel._foot:SetText(string.format("小号采购：连点顶部主按钮「搜价 -> 一键购买」，购入自动勾除%s。", estStr))
+	panel._foot:SetText("悬停图标看属性 · 连点顶部按钮「搜价 -> 一键购买」，无货自动跳过。")
 end
 
-local function renderBOEMode(rep, sc)
+---------------------------------------------------------------------------
+-- Render Tab 2: BOE Value Ranking & Alt Proxy Scan
+---------------------------------------------------------------------------
+
+local function renderBOEMode(rep, sc, progOffset)
 	local T = ns.Theme
 	local ah = rep.ah
 	local snap = rep.snapshot
+	local ss = ns.PriceEngine.GetSearchState and ns.PriceEngine.GetSearchState() or {}
 
-	panel._heroBuyBtn:Hide()
-	panel._cartScanBtn:Hide()
-	panel._exportBtn:Hide()
-	panel._scanBtn:Show()
+	panel._cartDeck:Hide()
+	panel._boeDeck:Show()
 	hideRows(cartRows, 1)
+	layoutDeckAndScroll(panel._boeDeck, 56, progOffset)
 
-	if sc.running then
-		panel._scanBtn:SetLabel(string.format("扫价中 %d/%d · %s（点此取消）", sc.done, sc.total, sc.currentName or ""))
-		panel._scanBtn:SetActive(true)
-	else
-		panel._scanBtn:SetLabel(string.format("一键扫描 %d-%d 级%s精选装绑（%d 件候选）",
-			ah.levelMin or 1, ah.levelMax or snap.level or 1, snap.className or "", #(ah.funnel or {})))
-		panel._scanBtn:SetActive(false)
-	end
-
-	-- Cross-character proxy scan button (e.g. Lv.1 Bank Alt scanning for Lv.39 Main!)
+	-- Smart Scan Bar: on low-level Bank Alt (<=10) with Main watchlist, highlight Alt Proxy Scan prominently!
 	local altChars, altIDs = ns.AHUpgradeScanner.GetOtherCharsWatchlist()
-	if #altChars > 0 and #altIDs > 0 then
-		if sc.running then
-			panel._altScanBtn:SetLabel("扫价进行中 · 点此取消")
-			panel._altScanBtn:SetActive(true)
-		elseif #altChars == 1 then
-			panel._altScanBtn:SetLabel(string.format("替大号扫价：%s (Lv.%d · %d项)",
-				altChars[1].name, altChars[1].level or 1, #altIDs))
-			panel._altScanBtn:SetActive(false)
+	local hasAlt = (#altChars > 0 and #altIDs > 0)
+	local isBankAlt = ((snap.level or 1) <= 10) and hasAlt
+
+	if hasAlt then
+		panel._scanBtn:SetWidth(164)
+		panel._altScanBtn:SetWidth(164)
+		panel._scanBtn:ClearAllPoints()
+		panel._altScanBtn:ClearAllPoints()
+		if isBankAlt then
+			-- Bank Alt: put "替大号扫价" on the primary LEFT slot!
+			panel._altScanBtn:SetPoint("TOPLEFT", panel._boeDeck, "TOPLEFT", 0, 0)
+			panel._scanBtn:SetPoint("LEFT", panel._altScanBtn, "RIGHT", 8, 0)
 		else
-			panel._altScanBtn:SetLabel(string.format("替其他角色代扫：%s等%d人 (%d项)",
-				altChars[1].name, #altChars, #altIDs))
-			panel._altScanBtn:SetActive(false)
+			panel._scanBtn:SetPoint("TOPLEFT", panel._boeDeck, "TOPLEFT", 0, 0)
+			panel._altScanBtn:SetPoint("LEFT", panel._scanBtn, "RIGHT", 8, 0)
 		end
+		panel._scanBtn:SetLabel(sc.running and "停止扫价" or string.format("扫本号装绑(%d)", #(ah.funnel or {})))
+		panel._scanBtn:SetActive(sc.running == true)
+		if #altChars == 1 then
+			panel._altScanBtn:SetLabel(string.format("替%s扫价(%d)", altChars[1].name, #altIDs))
+		else
+			panel._altScanBtn:SetLabel(string.format("替大号扫价(%d人·%d)", #altChars, #altIDs))
+		end
+		panel._altScanBtn:SetActive(isBankAlt and not sc.running)
 		panel._altScanBtn:Show()
-		panel._div1:ClearAllPoints()
-		panel._div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -124)
-		panel._div1:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -124)
-		panel._scroll:ClearAllPoints()
-		panel._scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -130)
-		panel._scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 44)
 	else
 		panel._altScanBtn:Hide()
-		panel._div1:ClearAllPoints()
-		panel._div1:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -96)
-		panel._div1:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -96)
-		panel._scroll:ClearAllPoints()
-		panel._scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -102)
-		panel._scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 44)
+		panel._scanBtn:ClearAllPoints()
+		panel._scanBtn:SetPoint("TOPLEFT", panel._boeDeck, "TOPLEFT", 0, 0)
+		panel._scanBtn:SetWidth(336)
+		panel._scanBtn:SetLabel(sc.running and "扫价中 · 点击取消" or string.format("一键扫描 %d-%d 级%s精选装绑（%d 件）",
+			ah.levelMin or 1, ah.levelMax or snap.level or 1, snap.className or "", #(ah.funnel or {})))
+		panel._scanBtn:SetActive(sc.running == true)
+	end
+
+	-- Update quick filter counts & active states
+	local pricedN = #(ah.affordable or {})
+	local saN = 0
+	for _, it in ipairs(ah.affordable or {}) do
+		if it.grade == "S" or it.grade == "A" then saN = saN + 1 end
+	end
+	local allN = pricedN + min(10, #(ah.unpriced or {}))
+	local fl = panel._boeDeck._filters
+	fl.all:SetLabel(string.format("全部 (%d)", allN))
+	fl.priced:SetLabel(string.format("仅看有货 (%d)", pricedN))
+	fl.sa:SetLabel(string.format("S/A高性价 (%d)", saN))
+	for k, b in pairs(fl) do b:SetActive(k == boeFilter) end
+
+	-- Build filtered display entries
+	local entries = {}
+	for _, item in ipairs(ah.affordable or {}) do
+		if boeFilter ~= "sa" or item.grade == "S" or item.grade == "A" then
+			entries[#entries + 1] = { kind = "priced", data = item }
+		end
+	end
+	if boeFilter == "all" then
+		local maxU = max(0, 12 - #entries)
+		for i = 1, min(maxU, #(ah.unpriced or {})) do
+			entries[#entries + 1] = { kind = "unpriced", data = ah.unpriced[i] }
+		end
+		for _, cb in ipairs((rep.consumables and rep.consumables.items) or {}) do
+			if cb.status == "missing" and not cb.preferCraft then
+				entries[#entries + 1] = { kind = "consumable", data = cb }
+			end
+		end
 	end
 
 	local y = 0
 	local used = 0
-
-	for _, item in ipairs(ah.affordable or {}) do
+	for _, ent in ipairs(entries) do
 		used = used + 1
 		local row = acquireBOERow(used, panel._child)
 		row:ClearAllPoints()
 		row:SetPoint("TOPLEFT", panel._child, "TOPLEFT", 0, -y)
 
-		local barCol = (item.grade == "S" and T.Colors.amberBright) or (item.grade == "A" and T.Colors.jade) or T.Colors.textSub
+		local d = ent.data
+		local iid = d.itemID
+		local iName = d.itemName or d.name or "物品"
+		local ready = ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(iid)
+		local isSearching = (ss.itemID == iid and ss.status == "searching")
+		local isOut = (ss.itemID == iid and ss.status == "empty") or ns.PriceEngine.IsOutOfStock(iid)
+		local isActive = (ready ~= nil or isSearching)
+		row._highlighted = isActive
+		row._itemID = iid
+
+		local qBorder, qHex = getItemQualityColor(iid)
+		row._icBtn._itemID = iid
+		row._icBtn._tex:SetTexture(ns.Compat.GetItemIcon(iid))
+		T.SetBorderColor(row._icBtn, qBorder)
+
+		local barCol
+		if ready then barCol = T.Colors.amberBright
+		elseif isOut then barCol = T.Colors.red
+		elseif ent.kind == "priced" then barCol = (d.grade == "S" and T.Colors.amberBright) or (d.grade == "A" and T.Colors.jade) or T.Colors.textSub
+		elseif ent.kind == "consumable" then barCol = T.Colors.green
+		else barCol = T.Colors.border end
 		T.AddLeftAccentBar(row, barCol)
-		row._title:SetText(string.format("【%s】· %s替换", item.itemName, item.slotName))
-		row._sub:SetText(string.format("%s · 性价比 %s%s",
-			item.statsSummary ~= "" and item.statsSummary or ("需" .. tostring(item.reqLv) .. "级"),
-			item.grade or "B",
-			item.questConflict and " · 有免费任务替代" or ""))
-		row._rightTop:SetText(string.format("+%d%% 提升", item.gainPct or 0))
-		row._rightTop:SetTextColor(T.Unpack(T.Colors.green))
-		row._rightSub:SetText(ns.Compat.FormatMoneyPlain(item.price) .. " · 跳转")
-		row._itemID = item.itemID
-		row._itemName = item.itemName
-		row:Show()
-		y = y + 58
-	end
+		row._gfBg:SetVertexColor(T.Unpack(isActive and T.Colors.bgCard or T.Colors.bgSubCard))
 
-	local maxUnpriced = math.max(0, 10 - used)
-	for i = 1, math.min(maxUnpriced, #(ah.unpriced or {})) do
-		local item = ah.unpriced[i]
-		used = used + 1
-		local row = acquireBOERow(used, panel._child)
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", panel._child, "TOPLEFT", 0, -y)
-
-		T.AddLeftAccentBar(row, T.Colors.border)
-		row._title:SetText(string.format("【%s】· %s", item.itemName, item.slotName))
-		row._sub:SetText((item.statsSummary ~= "" and item.statsSummary or ("需" .. tostring(item.reqLv) .. "级")) .. " · 待扫价")
-		row._rightTop:SetText(string.format("+%d%% 提升", item.gainPct or 0))
-		row._rightTop:SetTextColor(T.Unpack(T.Colors.jade))
-		row._rightSub:SetText("点击查价")
-		row._itemID = item.itemID
-		row._itemName = item.itemName
-		row:Show()
-		y = y + 58
-	end
-
-	for _, cb in ipairs((rep.consumables and rep.consumables.items) or {}) do
-		if cb.status == "missing" and not cb.preferCraft then
-			used = used + 1
-			local row = acquireBOERow(used, panel._child)
-			row:ClearAllPoints()
-			row:SetPoint("TOPLEFT", panel._child, "TOPLEFT", 0, -y)
-
-			T.AddLeftAccentBar(row, T.Colors.green)
-			row._title:SetText(string.format("【%s】· %s", cb.name, cb.category))
-			row._sub:SetText(cb.effect or "战斗补给")
+		if ent.kind == "consumable" then
+			row._title:SetText(string.format("%s%s|r · %s", qHex, iName, d.category or "补给"))
+			row._sub:SetText(isOut and "|cffE8635D当前无货|r" or (d.ahUnitPrice and (ns.Compat.FormatMoneyPlain(d.ahUnitPrice) .. " | " .. (d.effect or "")) or (d.effect or "战斗补给")))
 			row._rightTop:SetText("未携带")
 			row._rightTop:SetTextColor(T.Unpack(T.Colors.orange))
-			row._rightSub:SetText((cb.ahUnitPrice and (ns.Compat.FormatMoneyPlain(cb.ahUnitPrice) .. " · 跳转")) or "点击搜索")
-			row._itemID = cb.itemID
-			row._itemName = cb.name
-			row:Show()
-			y = y + 58
+		else
+			row._title:SetText(string.format("[%s] %s%s|r", d.slotName or "装", qHex, iName))
+			if ready then
+				row._sub:SetText(string.format("|cff58C98F一口价 %s|r%s",
+					ns.Compat.FormatMoneyPlain(ready.buyoutAmount or ready.unitPrice or 0),
+					d.questConflict and " · 有免费任务" or ""))
+			elseif isSearching then
+				row._sub:SetText("|cff42D4C4正在查询拍卖行...|r")
+			elseif isOut then
+				row._sub:SetText("|cffE8635D当前暂无挂单|r · 需" .. tostring(d.reqLv or 1) .. "级")
+			elseif ent.kind == "priced" then
+				row._sub:SetText(string.format("%s · %s级%s",
+					ns.Compat.FormatMoneyPlain(d.price), d.grade or "B",
+					d.questConflict and " · 有任务替代" or (d.statsSummary ~= "" and (" | " .. d.statsSummary) or "")))
+			else
+				row._sub:SetText(string.format("待扫价 · 需%d级%s",
+					d.reqLv or 1, d.statsSummary ~= "" and (" | " .. d.statsSummary) or ""))
+			end
+			row._rightTop:SetText(string.format("+%d%%", d.gainPct or 0))
+			row._rightTop:SetTextColor(T.Unpack(ent.kind == "priced" and T.Colors.green or T.Colors.jade))
 		end
+
+		-- Action pill: 查价 -> 查询中 -> 一键买!
+		local buyQty = (ent.kind == "consumable") and 5 or 1
+		if ready then
+			row._actBtn:SetLabel("一键买")
+			row._actBtn:SetActive(true)
+		elseif isSearching then
+			row._actBtn:SetLabel("查询中")
+			row._actBtn:SetActive(true)
+		elseif isOut then
+			row._actBtn:SetLabel("无货")
+			row._actBtn:SetActive(false)
+		else
+			row._actBtn:SetLabel("查价")
+			row._actBtn:SetActive(false)
+		end
+		row._actBtn:SetScript("OnClick", function()
+			if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(iid) then
+				ns.PriceEngine.QuickBuyReady(iid, buyQty)
+			else
+				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
+			end
+		end)
+
+		-- "+单" quick queue to cross-character ShoppingList
+		local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(iid)
+		row._addBtn:SetLabel(queued and "已加" or "+单")
+		row._addBtn:SetActive(queued ~= nil)
+		row._addBtn:SetScript("OnClick", function()
+			if not ns.ShoppingList then return end
+			if ns.ShoppingList.IsQueued(iid) then
+				AHCompanion.OpenCart()
+			else
+				ns.ShoppingList.Add({
+					itemID = iid,
+					name = iName,
+					qty = buyQty,
+					kind = (ent.kind == "consumable") and "food" or "ah",
+					slotName = d.slotName or d.category or "装绑",
+					note = (ent.kind == "consumable") and (d.category or "补给") or string.format("装绑 +%d%%", d.gainPct or 0),
+				})
+				AHCompanion.Refresh()
+			end
+		end)
+
+		row:SetScript("OnClick", function()
+			ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
+		end)
+		row:Show()
+		y = y + 61
 	end
 
 	hideRows(boeRows, used + 1)
-	panel._scroll:SetContentHeight(math.max(60, y + 6), false)
+	panel._scroll:SetContentHeight(max(60, y + 6), false)
 
 	local ratioPct = floor((ah.budgetRatio or 0.4) * 100)
-	panel._foot:SetText(string.format("注：已自动过滤超钱包 %d%% 装绑（跳过 %d 件），免费任务可替代部位已降权提醒（%d 件）。",
-		ratioPct, ah.overBudgetCount or 0, ah.questSkippedCount or 0))
+	panel._foot:SetText(string.format("已滤超钱包 %d%% 装绑(%d件) · 悬停图标看属性 · 点行直搜",
+		ratioPct, ah.overBudgetCount or 0))
 end
+
+---------------------------------------------------------------------------
+-- Main Refresh & Smart CraftForge Docking
+---------------------------------------------------------------------------
 
 function AHCompanion.Refresh()
 	createPanel()
@@ -609,16 +938,19 @@ function AHCompanion.Refresh()
 	local rep = ns.UpgradeAggregator.GetReport()
 	local sc = ns.PriceEngine.GetScanStatus()
 	local pendingCnt = (ns.ShoppingList and ns.ShoppingList.GetPendingCount()) or 0
+	local pricedN = (rep.ah and rep.ah.affordable and #rep.ah.affordable) or 0
 
 	panel._budgetBtn:SetLabel("预算 " .. ns.Compat.FormatMoneyPlain((rep.ah and rep.ah.maxBudget) or 0))
 	panel._cartTab:SetLabel(pendingCnt > 0 and ("购物清单 (" .. tostring(pendingCnt) .. ")") or "购物清单")
+	panel._boeTab:SetLabel(pricedN > 0 and ("装绑排行 (" .. tostring(pricedN) .. ")") or "装绑排行")
 	panel._cartTab:SetActive(activeMode == "cart")
 	panel._boeTab:SetActive(activeMode == "boe")
 
+	local progOffset = updateScanProgressBar(sc)
 	if activeMode == "cart" then
-		renderCartMode(sc)
+		renderCartMode(rep, sc, progOffset)
 	else
-		renderBOEMode(rep, sc)
+		renderBOEMode(rep, sc, progOffset)
 	end
 
 	-- Smart Co-Existence Docking with CraftForgeAuctionSidebar (ZERO overlap!)
@@ -631,7 +963,6 @@ function AHCompanion.Refresh()
 	if cf and cfActive then
 		cf._gfWasCoexisting = true
 		if hasSideBySideRoom(cf) then
-			-- Wide screen: place GearForge cleanly side-by-side right of CraftForge!
 			if switcher then switcher:Hide() end
 			internalToggle = true
 			if not cf:IsShown() then cf:Show() end
@@ -640,7 +971,6 @@ function AHCompanion.Refresh()
 			panel:SetPoint("TOPLEFT", cf, "TOPRIGHT", 6, 0)
 			panel:Show()
 		else
-			-- Compact screen: dock sleek 2-tab Switcher Bar above sidebar so ONLY ONE is shown at a time!
 			ensureSwitcher()
 			if not dockChoice then
 				dockChoice = (pendingCnt > 0) and "gear" or "craft"
@@ -685,6 +1015,7 @@ end
 
 ns.RegisterEvent("AUCTION_HOUSE_SHOW", function()
 	dockChoice = nil
+	skippedCartKeys = {}
 	if panel then panel._userDragged = false end
 	ns.After(0.15, function()
 		if ns.ShoppingList and ns.ShoppingList.GetPendingCount() > 0 then
@@ -694,7 +1025,6 @@ ns.RegisterEvent("AUCTION_HOUSE_SHOW", function()
 		end
 		ns.UpgradeAggregator.RunAudit()
 		AHCompanion.Refresh()
-		-- Second pass after 0.2s in case CraftForgeAuctionSidebar mounts slightly later
 		ns.After(0.2, function()
 			if ns.PriceEngine and ns.PriceEngine.IsAHOpen() then
 				AHCompanion.Refresh()
@@ -705,6 +1035,7 @@ end)
 
 ns.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
 	dockChoice = nil
+	skippedCartKeys = {}
 	if panel then panel:Hide() end
 	if switcher then switcher:Hide() end
 	local cf = _G.CraftForgeAuctionSidebar
@@ -721,5 +1052,8 @@ ns.On("SHOPPING_LIST_UPDATED", function()
 	if (panel and panel:IsShown()) or (switcher and switcher:IsShown()) then AHCompanion.Refresh() end
 end)
 ns.On("AH_LISTING_READY", function()
-	if panel and panel:IsShown() and activeMode == "cart" then AHCompanion.Refresh() end
+	if panel and panel:IsShown() then AHCompanion.Refresh() end
+end)
+ns.On("AH_SEARCH_STATE", function()
+	if panel and panel:IsShown() then AHCompanion.Refresh() end
 end)

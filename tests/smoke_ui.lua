@@ -134,6 +134,8 @@ local sim = {
 	ahOpen = false,
 	scanSent = {},
 	bidsPlaced = 0,
+	ahResultCount = 1,
+	pendingTimers = {},
 }
 
 _G.GetRealmName = function() return "" end
@@ -196,11 +198,19 @@ _G.C_AuctionHouse = {
 	MakeItemKey = function(iid) return { itemID = iid } end,
 	GetItemKeyInfo = function(k) return { itemID = k.itemID, isCommodity = false } end,
 	SendSearchQuery = function(key) sim.scanSent[#sim.scanSent + 1] = key.itemID end,
-	GetNumItemSearchResults = function() return 1 end,
+	GetNumItemSearchResults = function() return sim.ahResultCount end,
 	GetItemSearchResultInfo = function() return { auctionID = 7777, buyoutAmount = 32000 } end,
 	PlaceBid = function(aid, amt) if aid == 7777 and amt == 32000 then sim.bidsPlaced = sim.bidsPlaced + 1 end end,
 }
-_G.C_Timer = { After = function(_, fn) fn() end }
+_G.C_Timer = {
+	After = function(delay, fn)
+		if (delay or 0) >= 2.0 then
+			sim.pendingTimers[#sim.pendingTimers + 1] = fn
+		else
+			fn()
+		end
+	end,
+}
 _G.GearForgeDB = nil
 
 local function fireWowEvent(ev, ...)
@@ -329,28 +339,42 @@ ns.GetDB().sharedWatchlist["Player-0-OTHERMAIN"] = {
 }
 ns.ShoppingList.ClearAll()
 ns.ShoppingList.Add({ itemID = 3840, name = "强击护手", qty = 1, kind = "ah", slotName = "手部" })
+ns.ShoppingList.Add({ itemID = 3841, name = "绿铁护腕", qty = 1, kind = "ah", slotName = "手腕" })
 fireWowEvent("AUCTION_HOUSE_SHOW")
 check(_G.GearForgeAHCompanion ~= nil and _G.GearForgeAHCompanion:IsShown(), "AHCompanion docks and shows on AUCTION_HOUSE_SHOW")
 check(ns.AHCompanion.GetMode() == "cart", "AHCompanion auto-opens in Shopping List (cart) mode when items are pending")
 
--- Click sequential hero button -> Search -> ITEM_SEARCH_RESULTS_UPDATED -> flips to 1-Click Buy -> Click buys!
+-- Test live searching state + out-of-stock auto-skip!
 _G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
+check(_G.GearForgeAHCompanion._heroBuyBtn._label:GetText():find("正在拍卖行查询", 1, true) ~= nil, "Hero CTA shows searching state immediately on click")
+sim.ahResultCount = 0
 fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+check(_G.GearForgeAHCompanion._heroBuyBtn._label:GetText():find("暂无货", 1, true) ~= nil, "Hero CTA flips to out-of-stock skip prompt when AH has 0 listings")
+-- Click skip -> jumps cleanly to next queued item (3841), receives listing, and 1-click buys!
+sim.ahResultCount = 1
+_G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
+fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3841 })
 check(_G.GearForgeAHCompanion._heroBuyBtn._label:GetText():find("一键购买", 1, true) ~= nil, "Hero CTA flips to 一键购买 on AH_LISTING_READY")
 _G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
-check(sim.bidsPlaced == 1 and ns.ShoppingList.GetPendingCount() == 0, "Clicking 一键购买 places bid and marks shopping item bought")
+check(sim.bidsPlaced == 1 and ns.ShoppingList.GetPendingCount() == 1, "Clicking 一键购买 places bid and marks bought cleanly")
 
--- Switch to BOE mode and verify cross-character proxy scan button & /gf scan
+-- Switch to BOE mode, test quick filters & visual scan progress bar
 ns.AHCompanion.OpenBOE()
 check(_G.GearForgeAHCompanion._altScanBtn:IsShown(), "AHCompanion BOE mode displays cross-character proxy scan button")
+for _, fk in ipairs({ "priced", "sa", "all" }) do
+	ns.AHCompanion.SetBOEFilter(fk)
+	check(ns.AHCompanion.GetBOEFilter() == fk, "AHCompanion BOE filter switches cleanly to " .. fk)
+end
 
 slash("scan")
 check(#sim.scanSent > 0, "/gf scan triggers C_AuctionHouse.SendSearchQuery for BOE funnel")
+check(_G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar displays during batch AH scan")
 -- Simulate receiving item search result
 local firstSent = sim.scanSent[#sim.scanSent]
 fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = firstSent })
 check(ns.PriceEngine.GetUnitPrice(firstSent) == 32000, "ITEM_SEARCH_RESULTS_UPDATED caches buyout price")
 ns.PriceEngine.CancelScan()
+check(not _G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar hides on scan cancel")
 local beforeAlt = #sim.scanSent
 slash("scan alt")
 check(#sim.scanSent > beforeAlt, "/gf scan alt triggers cross-character proxy scan")
