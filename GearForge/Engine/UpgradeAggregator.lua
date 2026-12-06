@@ -30,10 +30,16 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 		and ns.DungeonAdvisor.SummarizeAH(snapshot, ahReport)
 		or { items = {}, totalSlots = 0, pricedCount = 0, unpricedCount = 0, estimatedCost = 0, totalGainPct = 0 }
 
-	-- 1. Select Hero Upgrade (top #1 quest milestone or top quest/affordable AH gear)
-	local hero = questList[1]
+	-- 1. Select Hero Upgrade (prefer immediately actionable non-raid quest or affordable AH gear; fallback to raid quest)
+	local hero = nil
+	for _, q in ipairs(questList) do
+		if not q.raid then hero = q; break end
+	end
 	if not hero and ahReport.affordable[1] then
 		hero = ahReport.affordable[1]
+	end
+	if not hero then
+		hero = questList[1]
 	end
 
 	-- 2. Build Unified High-Value Action List (across all 4 dimensions)
@@ -59,24 +65,26 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 		end
 	end
 
-	-- Add next top quest upgrades (skipping hero #1)
-	local startQ = (hero and hero.kind == "quest") and 2 or 1
-	for i = startQ, math.min(startQ + 2, #questList) do
-		local q = questList[i]
-		topActions[#topActions + 1] = {
-			id = "quest_" .. tostring(q.questID),
-			kind = "quest",
-			accent = "green",
-			title = string.format("%s · 【%s】（%s）", q.slotName, q.itemName, q.solo and "单人任务" or "副本任务"),
-			sub = string.format("任务【%s】· %s可接", q.questName, q.zoneName or ""),
-			badgeTop = "+" .. tostring(q.gainPct) .. "%",
-			badgeSub = "任务奖励",
-			itemID = q.itemID,
-			questID = q.questID,
-			navTarget = q.navTarget,
-			priority = q.priority,
-			actionKind = "nav",
-		}
+	-- Add next top quest upgrades (skipping hero)
+	local addedQ = 0
+	for _, q in ipairs(questList) do
+		if (not hero or q.itemID ~= hero.itemID) and addedQ < 3 then
+			addedQ = addedQ + 1
+			topActions[#topActions + 1] = {
+				id = "quest_" .. tostring(q.questID),
+				kind = "quest",
+				accent = q.raid and "epic" or "green",
+				title = string.format("%s · 【%s】（%s）", q.slotName, q.itemName, q.raid and "团本任务" or (q.solo and "单人任务" or "副本任务")),
+				sub = string.format("任务【%s】· %s可接", q.questName, q.zoneName or ""),
+				badgeTop = "+" .. tostring(q.gainPct) .. "%",
+				badgeSub = q.raid and "团本兑换" or "任务奖励",
+				itemID = q.itemID,
+				questID = q.questID,
+				navTarget = q.navTarget,
+				priority = q.priority,
+				actionKind = "nav",
+			}
+		end
 	end
 
 	-- Add #1 missing enchant (non-skip)

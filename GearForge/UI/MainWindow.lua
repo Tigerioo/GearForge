@@ -31,8 +31,9 @@ local specMenu
 
 local selectedSlotID = nil     -- Currently selected Paperdoll slotID (auto-picks bestSlotID on open)
 local viewOverview = false     -- false = Per-Slot Candidate Browser, true = Cross-Slot Overview
-local sourceFilter = "all"     -- "all" | "quest" | "ah" | "dungeon"
+local sourceFilter = "all"     -- "all" | "quest" | "ah" | "dungeon" | "raid"
 local includeUpcoming = true   -- Show Lv+1..Lv+5 upcoming preview gear
+local includeEndgame = true    -- Show Lv.60 Raids, Reputation & Own-Faction PvP Rank gear
 local expandedItemID = nil     -- Accordion: itemID whose Acquisition Route drawer is currently expanded
 local expandedDungeonKey = nil -- Accordion: dungeon key expanded in 下副本 view
 local expandedZoneKey = nil    -- Accordion: quest zone key expanded in 做任务(按地区) view
@@ -52,10 +53,11 @@ local TABS = {
 }
 
 local SOURCE_FILTERS = {
-	{ key = "all",     label = "全部" },
-	{ key = "quest",   label = "任务" },
-	{ key = "ah",      label = "AH装绑" },
-	{ key = "dungeon", label = "5人本" },
+	{ key = "all",     label = "全部",   w = 44 },
+	{ key = "quest",   label = "任务",   w = 44 },
+	{ key = "ah",      label = "AH装绑", w = 58 },
+	{ key = "dungeon", label = "5人本",  w = 52 },
+	{ key = "raid",    label = "团本",   w = 44 },
 }
 
 local function savePosition()
@@ -875,23 +877,26 @@ local function createWindow()
 	baseCard._enchBtn = bEnchBtn
 	win._baseCard = baseCard
 
-	-- Source Filter Bar (全部 / 任务 / AH装绑 / 5人本 + 含+3级前瞻)
+	-- Source Filter Bar (全部 / 任务 / AH装绑 / 5人本 / 团本 + 自适应右开关)
 	local filterBar = CreateFrame("Frame", nil, rightPane)
 	filterBar:SetHeight(24)
 	filterBar:SetPoint("TOPLEFT", baseCard, "BOTTOMLEFT", 0, -6)
 	filterBar:SetPoint("TOPRIGHT", baseCard, "BOTTOMRIGHT", 0, -6)
 
-	for i, fd in ipairs(SOURCE_FILTERS) do
-		local fb = T.CreateGhostButton(filterBar, 58, 22, fd.label, T.Colors.textSub, true)
-		fb:SetPoint("LEFT", filterBar, "LEFT", (i - 1) * 63, 0)
+	local fx = 0
+	for _, fd in ipairs(SOURCE_FILTERS) do
+		local fw = fd.w or 48
+		local fb = T.CreateGhostButton(filterBar, fw, 22, fd.label, T.Colors.textSub, true)
+		fb:SetPoint("LEFT", filterBar, "LEFT", fx, 0)
 		fb:SetScript("OnClick", function()
 			sourceFilter = fd.key
 			MainWindow.Refresh()
 		end)
 		filterButtons[fd.key] = fb
+		fx = fx + fw + 4
 	end
 
-	local upBtn = T.CreateGhostButton(filterBar, 92, 22, "含+5级前瞻", T.Colors.textSub, true)
+	local upBtn = T.CreateGhostButton(filterBar, 102, 22, "含+5级前瞻", T.Colors.textSub, true)
 	upBtn:SetPoint("RIGHT", filterBar, "RIGHT", 0, 0)
 	upBtn:SetScript("OnClick", function()
 		includeUpcoming = not includeUpcoming
@@ -1001,9 +1006,11 @@ local function renderSlotBrowser(report, child)
 	setRightHeaderChrome(true)
 
 	selectedSlotID = selectedSlotID or report.bestSlotID or 16
+	local playerLv = (report.snapshot and report.snapshot.level) or 1
 	local cat = ns.SlotCatalog.GetSlotCandidates(selectedSlotID, report, {
 		sourceFilter = sourceFilter,
 		includeUpcoming = includeUpcoming,
+		includeEndgame = includeEndgame,
 	})
 
 	win._rTitle:SetText(string.format("%s · 可替换备选（%d 件）", cat.slotName, #cat.candidates))
@@ -1023,9 +1030,23 @@ local function renderSlotBrowser(report, child)
 	end
 	win._modeBtn:Show()
 
-	-- Update Filter Pill active states
+	-- Update Filter Pill active states (at Lv.60, right toggle switches Raid/Rep/PvP Endgame visibility)
 	for k, fb in pairs(filterButtons) do fb:SetActive(k == sourceFilter) end
-	win._upBtn:SetActive(includeUpcoming)
+	if playerLv >= 60 then
+		win._upBtn:SetLabel("含团本/军衔")
+		win._upBtn:SetActive(includeEndgame)
+		win._upBtn:SetScript("OnClick", function()
+			includeEndgame = not includeEndgame
+			MainWindow.Refresh()
+		end)
+	else
+		win._upBtn:SetLabel("含+5级前瞻")
+		win._upBtn:SetActive(includeUpcoming)
+		win._upBtn:SetScript("OnClick", function()
+			includeUpcoming = not includeUpcoming
+			MainWindow.Refresh()
+		end)
+	end
 
 	-- Update Baseline Card (Currently Equipped + Slot Enchant Summary)
 	local eq = cat.equipped
@@ -1076,7 +1097,9 @@ local function renderSlotBrowser(report, child)
 		row._title:ClearAllPoints()
 		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
 		row._title:SetText("当前孔位在本筛选条件下已是顶配")
-		row._sub:SetText("可切换顶部「全部 / 含+5级前瞻」查看其他来源或未来 5 级规划。")
+		row._sub:SetText(playerLv >= 60
+			and "可切换顶部「全部 / 团本」或点亮右上「含团本/军衔」查看团本、声望与本阵营军衔装。"
+			or "可切换顶部「全部 / 含+5级前瞻」查看其他来源或未来 5 级规划。")
 		row._rightTop:SetText("已达标")
 		row._rightTop:SetTextColor(T.Unpack(T.Colors.green))
 		row._rightSub:SetText("")
@@ -1094,8 +1117,11 @@ local function renderSlotBrowser(report, child)
 		local isExp = (expandedItemID == c.itemID)
 		card._expanded = isExp
 
-		local barCol = (c.kind == "quest" and T.Colors.green)
+		local barCol = (c.kind == "quest" and (c.raid and T.Colors.epic or T.Colors.green))
 			or (c.kind == "dungeon" and T.Colors.jade)
+			or (c.kind == "raid" and T.Colors.epic)
+			or (c.kind == "rep" and T.Colors.rare)
+			or (c.kind == "pvp" and T.Colors.orange)
 			or (c.outOfStock and T.Colors.red)
 			or T.Colors.amber
 		T.AddLeftAccentBar(card, barCol)
@@ -1127,6 +1153,10 @@ local function renderSlotBrowser(report, child)
 			srcDetail = string.format("%s · %s", c.milestone and "里程碑神装" or c.sourceTag, c.zoneName or "")
 		elseif c.kind == "dungeon" then
 			srcDetail = string.format("5人本 · %s (%s)", c.dungeonName or "", c.bossName or "")
+		elseif c.kind == "raid" then
+			srcDetail = string.format("%s · %s (%s)", c.sourceTag or "团本", c.raidName or "", c.bossName or "")
+		elseif c.kind == "rep" or c.kind == "pvp" then
+			srcDetail = string.format("%s · %s", c.sourceTag or "", c.specialLabel or "")
 		else
 			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price)
 				or (c.outOfStock and "|cffE8635D当前无货|r" or "待扫价")
@@ -1169,8 +1199,10 @@ local function renderSlotBrowser(report, child)
 			dr._ctaBtn:SetScript("OnClick", function()
 				if c.kind == "ah" then
 					executeAction("ah", c)
-				else
+				elseif c.navTarget then
 					executeAction("nav", c)
+				else
+					ns.Print(string.format("【%s】%s · %s", c.itemName or "", c.routeSummary or "", c.routeNote or ""))
 				end
 			end)
 			if c.kind == "quest" then
@@ -1295,6 +1327,7 @@ local function renderOverviewTab(report, child)
 
 		local barCol = (act.accent == "green" and T.Colors.green)
 			or (act.accent == "jade" and T.Colors.jade)
+			or (act.accent == "epic" and T.Colors.epic)
 			or T.Colors.amber
 		T.AddLeftAccentBar(row, barCol)
 		row._glyph:Hide()
@@ -1403,6 +1436,7 @@ local function renderQuestRouteTab(report, child)
 			if (z.milestoneCount or 0) > 0 then parts[#parts + 1] = string.format("含%d里程碑", z.milestoneCount) end
 			if (z.soloCount or 0) > 0 then parts[#parts + 1] = string.format("单人%d", z.soloCount) end
 			if (z.dungeonCount or 0) > 0 then parts[#parts + 1] = string.format("副本任务%d", z.dungeonCount) end
+			if (z.raidCount or 0) > 0 then parts[#parts + 1] = string.format("团本任务%d", z.raidCount) end
 			parts[#parts + 1] = string.format("覆盖%d槽", z.slotsCovered or 1)
 			card._sub:SetText(table.concat(parts, " · "))
 
@@ -1423,7 +1457,9 @@ local function renderQuestRouteTab(report, child)
 					if q and r <= showN then
 						drow._itemID = q.itemID
 						drow._itemName = q.itemName
-						local qTag = q.milestone and "|cffF2AA61[里程碑]|r " or (q.solo and "" or "|cff42D4C4[副本]|r ")
+						local qTag = q.milestone and "|cffF2AA61[里程碑]|r "
+							or (q.raid and "|cffB86BFA[团本]|r "
+							or (q.solo and "" or "|cff42D4C4[副本]|r "))
 						drow._left:SetText(string.format("[%s] %s%s【%s】|r",
 							q.slotName or "装", qTag, T.QualityHex(q.quality), q.itemName or ""))
 						drow._right:SetText(string.format("|cff58C98F+%d%%|r · %s", q.gainPct or 0, q.questName or ""))
@@ -1476,7 +1512,7 @@ local function renderQuestRouteTab(report, child)
 
 		local isExp = (expandedRouteItemID == q.itemID)
 		card._expanded = isExp
-		T.AddLeftAccentBar(card, q.milestone and T.Colors.amberBright or T.Colors.green)
+		T.AddLeftAccentBar(card, q.milestone and T.Colors.amberBright or (q.raid and T.Colors.epic or T.Colors.green))
 		card._gfBg:SetVertexColor(T.Unpack(isExp and T.Colors.bgCard or T.Colors.bgSubCard))
 
 		card._icBtn._itemID = q.itemID
@@ -1489,7 +1525,7 @@ local function renderQuestRouteTab(report, child)
 		card._gainTxt:SetText(string.format("+%d%%", q.gainPct or 0))
 		card._gainTxt:SetTextColor(T.Unpack(T.Colors.green))
 		card._sub:SetText(string.format("%s · %s · 任务【%s】",
-			q.solo and "单人任务" or "副本任务", q.zoneName or "", q.questName or ""))
+			q.raid and "团本任务" or (q.solo and "单人任务" or "副本任务"), q.zoneName or "", q.questName or ""))
 
 		card._tryBtn:SetScript("OnClick", function()
 			if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(q.itemID, q.itemName) end
@@ -2362,6 +2398,12 @@ end
 
 function MainWindow.SetSourceFilter(filterKey)
 	sourceFilter = filterKey or "all"
+	expandedItemID = nil
+	MainWindow.Refresh()
+end
+
+function MainWindow.SetIncludeEndgame(flag)
+	includeEndgame = (flag ~= false)
 	expandedItemID = nil
 	MainWindow.Refresh()
 end

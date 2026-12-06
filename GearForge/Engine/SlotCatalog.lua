@@ -131,14 +131,20 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 	local milestones = ns.Milestones or {}
 	local dungDrops = ns.DungeonDrops or {}
 	local dungEnts = ns.DungeonEntrances or {}
+	local raidDrops = ns.RaidDrops or {}
+	local raidEnts = ns.RaidEntrances or {}
+	local specialSources = ns.SpecialSources or {}
 	local boeByInv = ns.BOEByInv or {}
 	local dungByInv = ns.DungeonByInv or {}
+	local raidByInv = ns.RaidByInv or {}
+	local specialByInv = ns.SpecialByInv or {}
 
 	local level = snap.level or 1
 	local faction = snap.faction or "Alliance"
 	local classBit = snap.classBit or 1
-	local sourceFilter = opts.sourceFilter or "all" -- "all" | "quest" | "ah" | "dungeon"
+	local sourceFilter = opts.sourceFilter or "all" -- "all" | "quest" | "ah" | "dungeon" | "raid"
 	local includeUpcoming = (opts.includeUpcoming ~= false)
+	local includeEndgame = (opts.includeEndgame ~= false)
 	local onlyUpgrades = (opts.onlyUpgrades == true)
 	local maxReqLv = includeUpcoming and min(60, level + 5) or level
 	local minReqLv = max(1, level - 9)
@@ -182,8 +188,8 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 		end
 		local existing = byItemID[entry.itemID]
 		if existing then
-			-- Prefer quest > dungeon > ah if an item appears in multiple tables
-			local ord = { quest = 1, dungeon = 2, ah = 3 }
+			-- Prefer quest > dungeon > ah > rep/pvp > raid if an item appears in multiple tables
+			local ord = { quest = 1, dungeon = 2, ah = 3, rep = 4, pvp = 5, raid = 6 }
 			if (ord[entry.kind] or 9) < (ord[existing.kind] or 9) then
 				for i = 1, #list do
 					if list[i] == existing then list[i] = entry; break end
@@ -196,10 +202,15 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 		list[#list + 1] = entry
 	end
 
-	-- 1. Quest Rewards for this slot
-	if sourceFilter == "all" or sourceFilter == "quest" then
+	-- 1. Quest Rewards for this slot (Solo + 5-Man Dungeon + Raid Token Quests)
+	if sourceFilter == "all" or sourceFilter == "quest" or sourceFilter == "raid" then
 		for qid, q in pairs(quests) do
-			if matchesSide(q.side, faction)
+			local isRaidQ = (q.raid == true)
+			local allowByFilter = (sourceFilter == "raid" and isRaidQ)
+				or (sourceFilter == "quest" and (not isRaidQ or includeEndgame))
+				or (sourceFilter == "all" and (not isRaidQ or (includeEndgame and level >= 55)))
+			if allowByFilter
+				and matchesSide(q.side, faction)
 				and (not q.reqClass or q.reqClass == 0 or bitAnd(q.reqClass, classBit) ~= 0)
 				and not isCompletedFn(qid)
 			then
@@ -214,12 +225,14 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 								local ms = milestones[iid]
 								local nav = ns.QuestUpgradeEngine.ResolveChainStart(qid, faction, playerMapID, isCompletedFn)
 								local zName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
-								local isSolo = (ms and ms.solo ~= nil) and ms.solo or (not q.dungeon)
+								local isSolo = (not isRaidQ) and ((ms and ms.solo ~= nil) and ms.solo or (not q.dungeon))
 								local upcoming = reqLv > level
+								local srcTag = isRaidQ and "团本任务" or (isSolo and "单人任务" or "副本任务")
 
 								registerCandidate({
 									kind = "quest",
-									sourceTag = isSolo and "单人任务" or "副本任务",
+									raid = isRaidQ,
+									sourceTag = srcTag,
 									itemID = iid,
 									itemName = it.name,
 									quality = it.q or 2,
@@ -242,9 +255,13 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 									milestone = ms,
 									zoneName = zName,
 									nav = nav,
-									routeSummary = string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点"),
-									routeNote = ms and ms.note or string.format("需要 %d 级 · %s · 免费获取", reqLv, isSolo and "单人可完成" or "建议 5 人小队"),
-									actionLabel = "带我去接任务 (" .. zName .. ")",
+									routeSummary = isRaidQ
+										and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "团本内")
+										or string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点"),
+									routeNote = ms and ms.note or (isRaidQ
+										and string.format("需要 %d 级 · 团本兑换任务（%s）", reqLv, zName)
+										or string.format("需要 %d 级 · %s · 免费获取", reqLv, isSolo and "单人可完成" or "建议 5 人小队")),
+									actionLabel = isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")"),
 									navTarget = (nav.mapID and nav.mapID > 0) and {
 										mapID = nav.mapID, x = nav.x, y = nav.y,
 										title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
@@ -373,14 +390,112 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 		end
 	end
 
+	-- 4. Lv.60 Endgame Raid Boss Drops (MC / ONY / BWL / ZG / AQ20 / AQ40 / Naxx)
+	if (sourceFilter == "raid" or (sourceFilter == "all" and includeEndgame and level >= 55)) then
+		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
+			for _, iid in ipairs(raidByInv[inv] or {}) do
+				local it = items[iid]
+				local rr = raidDrops[iid]
+				if it and rr and (it.req or 60) <= maxReqLv then
+					local ev = evaluateForSlot(slotID, iid, it, snap)
+					if passesSlotFilter(it, ev) then
+						local ent = raidEnts[rr.key]
+						local entZone = ent and ent.mapID and C.GetMapName(ent.mapID) or rr.raid
+						registerCandidate({
+							kind = "raid",
+							raid = true,
+							sourceTag = string.format("%d人团本", rr.size or 40),
+							itemID = iid,
+							itemName = C.GetItemName(iid, it.name),
+							quality = it.q or 4,
+							ilvl = it.ilvl or 60,
+							reqLv = it.req or 60,
+							upcoming = (it.req or 60) > level,
+							slotID = slotID,
+							curItem = ev.curItem,
+							curScore = ev.curScore,
+							newScore = ev.newScore,
+							delta = ev.delta,
+							gainPct = ev.gainPct,
+							isEmptySlot = ev.isEmptySlot,
+							replacesBothHands = ev.replacesBothHands,
+							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
+							raidName = rr.raid,
+							bossName = rr.boss,
+							zoneName = entZone,
+							routeSummary = string.format("%d人团本 · %s (%s)", rr.size or 40, rr.raid or "", rr.boss or "首领"),
+							routeNote = string.format("团队副本掉落 · 入口位于 %s", entZone),
+							actionLabel = "带我去团本入口 (" .. entZone .. ")",
+							navTarget = (ent and ent.mapID and ent.mapID > 0) and {
+								mapID = ent.mapID, x = ent.x, y = ent.y,
+								title = "团本入口：" .. (rr.raid or ""),
+								subtitle = string.format("%s · %s 掉落【%s】", entZone, rr.boss or "首领", it.name),
+								kind = "dungeon", itemID = iid,
+							} or nil,
+						})
+					end
+				end
+			end
+		end
+	end
+
+	-- 5. Faction Reputation & Own-Faction PvP Rank Gear (strictly filtered to player's faction!)
+	if (sourceFilter == "raid" or (sourceFilter == "all" and includeEndgame and level >= 55)) then
+		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
+			for _, iid in ipairs(specialByInv[inv] or {}) do
+				local it = items[iid]
+				local sp = specialSources[iid]
+				if it and sp and matchesSide(sp.side, faction) and (it.req or 0) <= maxReqLv and (it.req or 0) >= max(1, level - 12) then
+					local ev = evaluateForSlot(slotID, iid, it, snap)
+					if passesSlotFilter(it, ev) then
+						local isPvp = (sp.kind == "pvp")
+						registerCandidate({
+							kind = sp.kind,
+							raid = true,
+							sourceTag = isPvp and "PvP军衔" or "声望军需",
+							itemID = iid,
+							itemName = C.GetItemName(iid, it.name),
+							quality = it.q or 3,
+							ilvl = it.ilvl or 60,
+							reqLv = it.req or 60,
+							upcoming = (it.req or 0) > level,
+							slotID = slotID,
+							curItem = ev.curItem,
+							curScore = ev.curScore,
+							newScore = ev.newScore,
+							delta = ev.delta,
+							gainPct = ev.gainPct,
+							isEmptySlot = ev.isEmptySlot,
+							replacesBothHands = ev.replacesBothHands,
+							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
+							specialLabel = sp.label or (isPvp and "PvP军衔" or "声望奖励"),
+							routeSummary = isPvp
+								and string.format("本阵营荣誉军衔装备 · %s", sp.label or "PvP军衔")
+								or string.format("阵营声望军需官兑换 · %s", sp.label or "声望奖励"),
+							routeNote = isPvp
+								and "通过战场与荣誉击杀提升军衔后于主城军需官处兑换（拾取绑定，非拍卖行装绑）"
+								or string.format("提升【%s】声望至%s后于对应军需官处购买", sp.faction or "对应阵营", sp.standing or "要求等级"),
+							actionLabel = isPvp and "打开荣誉军衔说明" or "查看声望来源",
+						})
+					end
+				end
+			end
+		end
+	end
+
 	-- Sort: Positive upgrades strictly above non-upgrade peers; usable now > upcoming; milestone & BiS boost
 	local function rankKey(c)
 		local isUp = (c.isEmptySlot or (c.gainPct and c.gainPct > 0))
 		local upGroup = isUp and 500 or 0
 		local usableBonus = c.upcoming and -110 or 0
-		local msBonus = (isUp and c.milestone) and 55 or 0
+		local msBonus = (isUp and c.milestone) and 75 or 0
 		local bisBonus = c.bisTag and ((c.bisTag.tier == 1) and 38 or 16) or 0
-		local kindBonus = (c.kind == "quest" and 18) or (c.kind == "dungeon" and 10) or (c.overBudget and -25 or (c.outOfStock and -22 or 6))
+		local kindBonus = (c.kind == "quest" and (c.raid and -12 or 22))
+			or (c.kind == "dungeon" and 12)
+			or (c.kind == "ah" and (c.overBudget and -25 or (c.outOfStock and -22 or 8)))
+			or (c.kind == "rep" and 0)
+			or (c.kind == "pvp" and -6)
+			or -10 -- raid drops: still high when gainPct is huge, while Pre-BiS quests/milestones stay accessible!
 		return upGroup + usableBonus + msBonus + bisBonus + kindBonus + (c.gainPct or 0)
 	end
 
@@ -392,7 +507,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 	end)
 
 	local trimmed = {}
-	for i = 1, min(36, #list) do
+	for i = 1, min(60, #list) do
 		trimmed[i] = list[i]
 	end
 
@@ -436,11 +551,24 @@ function SlotCatalog.BuildSlotSummaries(report, opts)
 		local cat = SlotCatalog.GetSlotCandidates(sid, report, {
 			sourceFilter = "all",
 			includeUpcoming = false,
+			includeEndgame = false, -- Left Paperdoll prioritizes immediately actionable Pre-BiS / leveling upgrades
 			onlyUpgrades = true,
 			isCompletedFn = opts and opts.isCompletedFn,
 			getPriceFn = opts and opts.getPriceFn,
 			playerMapID = opts and opts.playerMapID,
 		})
+		if not cat.candidates[1] and (snap.level or 1) >= 58 then
+			-- Geared Lv.60 slot with no Pre-BiS upgrades left -> surface Raid/Rep/PvP Endgame upgrade!
+			cat = SlotCatalog.GetSlotCandidates(sid, report, {
+				sourceFilter = "all",
+				includeUpcoming = false,
+				includeEndgame = true,
+				onlyUpgrades = true,
+				isCompletedFn = opts and opts.isCompletedFn,
+				getPriceFn = opts and opts.getPriceFn,
+				playerMapID = opts and opts.playerMapID,
+			})
+		end
 		local top = cat.candidates[1]
 		local eq = snap.slots and snap.slots[sid]
 		local ench = enchBySlot[sid]

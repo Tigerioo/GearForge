@@ -14,8 +14,10 @@ Generates deterministic, self-contained, Zero-Tofu Lua runtime tables:
   - GearForge/Data/NpcCoords.lua
 """
 
+import json
 import os
 import re
+import subprocess
 import sys
 from collections import defaultdict
 
@@ -41,66 +43,152 @@ EQUIP_INV_TYPES = {
     13, 14, 15, 16, 17, 20, 21, 22, 23, 25, 26, 28,
 }
 
-# Known Classic / Forever dungeon uiMapIDs or AreaTableIDs + dungeon keywords
+# Known Classic / Forever 5-man dungeon uiMapIDs / AreaTableIDs
 DUNGEON_MAP_IDS = {
+    33, 34, 36, 43, 47, 48, 70, 90, 109, 129, 189, 209, 229, 230, 289, 329, 349, 389, 429,
     1459, 1460, 1461, 1463, 1464, 1465, 1466, 1467, 1468, 1469, 1470, 1471,
     1472, 1473, 1474, 1475, 1476, 1477, 1478, 1479, 1480, 1481, 1482, 1483,
     1484, 1485, 1486, 1487, 1488, 1489, 1490, 1491, 1492, 1493, 1494, 1495,
     1496, 1497, 1498, 1499, 1500,
+    2959, 2970, 2974, 2994, 2998, 2999, 3001, 3039, 3065,
 }
+
+# Raid zone / map IDs (quests inside these are Raid Token / Raid Quests, NEVER solo!)
+RAID_MAP_IDS = { 249, 309, 320, 409, 469, 509, 531, 533 }
 
 DUNGEON_KEYWORDS_EN = (
     "scarlet monastery", "deadmines", "wailing caverns", "shadowfang",
     "blackfathom", "gnomeregan", "razorfen", "uldaman", "zul'farrak",
     "maraudon", "sunken temple", "atal'hakkar", "blackrock depths",
     "blackrock spire", "stratholme", "scholomance", "dire maul",
-    "stockade", "ragefire", "onyxia", "molten core", "zul'gurub",
-    "ahn'qiraj", "naxxramas", "drakkisath", "baron rivendare", "van cleef",
+    "stockade", "ragefire", "drakkisath", "baron rivendare", "van cleef",
     "vancleef", "arugal", "thermaplugg", "amnennar", "princess theradras",
-    "celebras", "hakkar", "gandling", "barov",
+    "celebras", "gandling", "barov", "blackmaw", "shaper's terrace", "alcaz prison",
 )
-
 DUNGEON_KEYWORDS_ZH = (
     "血色修道院", "死亡矿井", "哀嚎洞穴", "影牙城堡", "黑暗深渊",
     "诺莫瑞根", "剃刀沼泽", "剃刀高地", "奥达曼", "祖尔法拉克",
     "玛拉顿", "神庙", "阿塔哈卡", "黑石深渊", "黑石塔",
     "斯坦索姆", "通灵学院", "厄运之槌", "暴风城监狱", "怒焰裂谷",
-    "奥妮克希亚", "熔火之心", "祖尔格拉布", "安其拉", "纳克萨玛斯",
     "达基萨斯", "范克里夫", "阿鲁高", "瑟玛普拉格", "瑟莱德丝",
+    "黑喉要塞", "造物者平台", "奥卡兹监狱", "沉没之城", "洛丹伦废墟",
 )
 
-# Verified 5-man Dungeon metadata & entrance coordinates (Classic + Forever 1.60.1)
+RAID_QUEST_KEYWORDS_EN = (
+    "ahn'qiraj", "naxxramas", "molten core", "blackwing lair", "zul'gurub",
+    "onyxia", "nefarian", "cthun", "c'thun", "hakkar", "kel'thuzad",
+    "ragnaros", "broodlord", "chromaggus", "vaelastrasz", "ossirian",
+)
+RAID_QUEST_KEYWORDS_ZH = (
+    "奥妮克希亚", "熔火之心", "黑翼之巢", "祖尔格拉布", "安其拉", "纳克萨玛斯",
+    "奈法利安", "克苏恩", "拉格纳罗斯", "哈卡", "克尔苏加德",
+)
+
+# Chinese names for Forever 1.60.1 custom quests missing from Polestar_zhCN
+FOREVER_QUEST_ZH = {
+    89228: "边境冬日渔讯",
+    91610: "边境冬日渔讯",
+    89015: "致命捕捞",
+    91611: "致命捕捞",
+}
+
+# Verified 5-man Dungeon metadata & entrance coordinates (Classic + ALL 9 Forever 1.60.1 custom dungeons!)
 DUNGEON_CATALOG = {
-    "怒焰裂谷":          ("RFC",  13, 18, 1454, 52.8, 49.0),
-    "哀嚎洞穴":          ("WC",   15, 25, 1413, 46.1, 35.7),
-    "死亡矿井":          ("DM",   17, 26, 1436, 42.6, 71.7),
-    "影牙城堡":          ("SFK",  22, 30, 1421, 44.8, 67.8),
-    "暴风城监狱":        ("STK",  22, 30, 1453, 50.6, 66.8),
-    "黑暗深渊":          ("BFD",  24, 32, 1440, 14.5, 13.8),
-    "诺莫瑞根":          ("GNOM", 29, 38, 1426, 24.3, 39.8),
-    "剃刀沼泽":          ("RFK",  29, 38, 1413, 42.1, 90.0),
-    "血色修道院 - 墓地":  ("SM_GY",  28, 36, 1420, 85.3, 32.2),
-    "血色修道院 - 图书馆":("SM_LIB", 32, 39, 1420, 85.3, 32.2),
-    "血色修道院 - 军械库":("SM_ARM", 34, 42, 1420, 85.3, 32.2),
-    "血色修道院 - 大教堂":("SM_CAT", 36, 44, 1420, 85.3, 32.2),
-    "剃刀高地":          ("RFD",  37, 46, 1413, 49.0, 94.0),
-    "奥达曼":            ("ULD",  41, 51, 1418, 42.7, 13.4),
-    "祖尔法拉克":        ("ZF",   44, 54, 1446, 38.7, 20.0),
-    "玛拉顿":            ("MARA", 46, 55, 1443, 29.1, 62.5),
-    "沉没的神庙":        ("ST",   50, 56, 1435, 69.9, 53.6),
-    "黑石深渊":          ("BRD",  52, 60, 1428, 29.4, 38.3),
-    "黑石塔下层":        ("LBRS", 55, 60, 1428, 29.4, 38.3),
-    "黑石塔上层":        ("UBRS", 58, 60, 1428, 29.4, 38.3),
-    "厄运之槌 - 东":     ("DM_E", 55, 60, 1444, 59.0, 45.0),
-    "厄运之槌 - 西":     ("DM_W", 57, 60, 1444, 59.0, 45.0),
-    "厄运之槌 - 北":     ("DM_N", 57, 60, 1444, 59.0, 45.0),
-    "通灵学院":          ("SCHO", 58, 60, 1422, 69.0, 72.9),
-    "斯坦索姆（主门）":  ("STRAT",58, 60, 1423, 31.3, 15.7),
-    "斯坦索姆（后门）":  ("STRAT_UD",58, 60, 1423, 48.0, 21.8),
-    # WoW: Forever 1.60.1 Custom 5-man dungeons
-    "达拉然城":          ("DAL",  32, 42, 1416, 20.0, 84.0),
-    "洛丹伦废墟":        ("LORD", 55, 60, 1420, 61.5, 69.0),
-    "领主大厅":          ("HALL", 56, 60, 1422, 46.0, 52.0),
+    "怒焰裂谷":          ("RFC",      13, 18, 1454, 52.0, 49.5),
+    "领主之厅":          ("HALL",     13, 19, 1455, 28.3, 47.6),
+    "洛丹伦废墟":        ("LORD",     15, 22, 1458, 72.8, 11.5),
+    "哀嚎洞穴":          ("WC",       15, 25, 1413, 46.6, 35.7),
+    "死亡矿井":          ("DM",       17, 26, 1436, 41.9, 72.8),
+    "影牙城堡":          ("SFK",      22, 30, 1421, 45.0, 67.9),
+    "暴风城监狱":        ("STK",      22, 30, 1453, 50.8, 67.0),
+    "黑暗深渊":          ("BFD",      24, 32, 1440, 15.1, 13.2),
+    "湿地挖掘场":        ("EXCV",     26, 33, 1437, 50.7, 61.1),
+    "达拉然城":          ("DAL",      28, 36, 1416, 14.7, 63.0),
+    "诺莫瑞根":          ("GNOM",     29, 38, 1426, 22.0, 38.7),
+    "剃刀沼泽":          ("RFK",      29, 38, 1413, 42.5, 90.0),
+    "血色修道院 - 墓地":  ("SM_GY",   28, 36, 1420, 85.2, 31.3),
+    "血色修道院 - 图书馆":("SM_LIB",  32, 39, 1420, 85.2, 31.3),
+    "血色修道院 - 军械库":("SM_ARM",  34, 42, 1420, 85.2, 31.3),
+    "血色修道院 - 大教堂":("SM_CAT",  36, 44, 1420, 85.2, 31.3),
+    "血色修道院":        ("SM",       28, 44, 1420, 85.2, 31.3),
+    "沉没之城":          ("DROWN",    35, 42, 1434, 21.6, 27.7),
+    "剃刀高地":          ("RFD",      37, 46, 1413, 49.8, 93.0),
+    "克罗多克要塞":      ("KROL",     40, 48, 2548, 37.5, 38.2),
+    "奥达曼":            ("ULD",      41, 51, 1418, 67.8, 44.4),
+    "祖尔法拉克":        ("ZF",       44, 54, 1446, 39.8, 21.8),
+    "玛拉顿":            ("MARA",     46, 55, 1443, 31.0, 60.8),
+    "奥卡兹监狱":        ("ALCAZ",    48, 55, 1445, 75.4, 13.9),
+    "沉没的神庙":        ("ST",       50, 56, 1435, 69.9, 53.5),
+    "黑石深渊":          ("BRD",      52, 60, 1427, 34.8, 85.3),
+    "黑喉要塞":          ("BMAW",     55, 60, 1447, 35.0, 23.5),
+    "黑石塔下层":        ("LBRS",     55, 60, 1427, 34.8, 85.3),
+    "黑石塔上层":        ("UBRS",     58, 60, 1427, 34.8, 85.3),
+    "厄运之槌 - 东":     ("DM_E",     55, 60, 1444, 62.3, 25.5),
+    "厄运之槌 - 西":     ("DM_W",     57, 60, 1444, 62.3, 25.5),
+    "厄运之槌 - 北":     ("DM_N",     57, 60, 1444, 62.3, 25.5),
+    "厄运之槌":          ("DM_ALL",   55, 60, 1444, 62.3, 25.5),
+    "通灵学院":          ("SCHO",     58, 60, 1422, 69.9, 74.0),
+    "斯坦索姆（主门）":  ("STRAT",    58, 60, 1423, 26.3, 18.3),
+    "斯坦索姆（后门）":  ("STRAT_UD", 58, 60, 1423, 48.0, 21.8),
+    "造物者平台":        ("SHAPER",   58, 60, 1449, 48.2, 5.5),
+}
+
+# Map Polestar_Codex 5-man instance slug -> Chinese name in DUNGEON_CATALOG
+CODEX_DUNG_ZH = {
+    "ragefire-chasm":           "怒焰裂谷",
+    "the-hall-of-thanes":       "领主之厅",
+    "ruins-of-lordaeron":       "洛丹伦废墟",
+    "wailing-caverns":          "哀嚎洞穴",
+    "deadmines":                "死亡矿井",
+    "shadowfang-keep":          "影牙城堡",
+    "stormwind-stockade":       "暴风城监狱",
+    "blackfathom-deeps":        "黑暗深渊",
+    "excavation-site-wetlands": "湿地挖掘场",
+    "city-of-dalaran":          "达拉然城",
+    "gnomeregan":               "诺莫瑞根",
+    "razorfen-kraul":           "剃刀沼泽",
+    "scarlet-monastery":        "血色修道院",
+    "the-drowned-city":         "沉没之城",
+    "razorfen-downs":           "剃刀高地",
+    "kroldok-stronghold":       "克罗多克要塞",
+    "uldaman":                  "奥达曼",
+    "zulfarrak":                "祖尔法拉克",
+    "maraudon":                 "玛拉顿",
+    "alcaz-prison":             "奥卡兹监狱",
+    "sunken-temple":            "沉没的神庙",
+    "blackrock-depths":         "黑石深渊",
+    "blackmaw-hold":            "黑喉要塞",
+    "blackrock-spire":          "黑石塔下层",
+    "dire-maul":                "厄运之槌",
+    "scholomance":              "通灵学院",
+    "stratholme":               "斯坦索姆（主门）",
+    "the-shapers-terrace":      "造物者平台",
+}
+
+# Verified Classic Raids (Lv.60 Endgame)
+RAID_CATALOG = {
+    "zulgurub":          ("ZG",   "祖尔格拉布",       20, 1434, 53.9, 17.6),
+    "ruins-of-ahnqiraj": ("AQ20", "安其拉废墟",       20, 1451, 28.6, 92.3),
+    "molten-core":       ("MC",   "熔火之心",         40, 1427, 34.8, 85.3),
+    "onyxias-lair":      ("ONY",  "奥妮克希亚的巢穴", 40, 1445, 52.6, 76.8),
+    "blackwing-lair":    ("BWL",  "黑翼之巢",         40, 1428, 29.4, 38.3),
+    "ahnqiraj-temple":   ("AQ40", "安其拉神殿",       40, 1451, 28.6, 92.3),
+    "naxxramas":         ("NAXX", "纳克萨玛斯",       40, 1423, 34.3, 19.5),
+}
+
+STANDING_ZH = { 4: "中立", 5: "友善", 6: "尊敬", 7: "崇敬", 8: "崇拜" }
+
+# Alliance vs Horde PvP Rank title prefixes (prevents Horde PvP gear ever showing to Alliance & vice-versa!)
+ALLIANCE_PVP_PREFIXES = (
+    "骑士", "少校", "司令", "元帅", "大元帅", "中尉", "护卫骑士", "士官长", "下士", "中士的",
+)
+HORDE_PVP_PREFIXES = (
+    "军团士兵", "百夫长", "勇士", "血卫士", "石头守卫", "督军", "高阶督军", "将军", "斥候", "步兵",
+)
+
+# Known BoP crafted class-specific epics (never sold on AH)
+BOP_CRAFTED_IDS = {
+    14152, 14153, 14154, # Robe of the Archmage / Void / Truefaith Vestments
 }
 
 # Curated high-impact milestone quest rewards (verified against Forever.lua at compile time)
@@ -215,6 +303,15 @@ CURATED_MILESTONES = {
     7746: {
         "keepUntil": 50, "solo": False, "tag": "任务项链",
         "note": "奥达曼任务奖励耐精项链，中期项链槽位稀缺时的免费稳健升级。",
+    },
+    # Forever 1.60.1 Pre-BiS Solo Quest Gems (Lv.50-60)
+    260212: {
+        "keepUntil": 60, "solo": True, "tag": "治疗/暗牧神帽",
+        "note": "无限服艾萨拉两步单人任务【边境冬日渔讯 -> 致命捕捞】必拿神帽，+17智+17精+37治疗+23暗伤，带10条冬鱿鱼即可轻松拿到！",
+    },
+    16058: {
+        "keepUntil": 60, "solo": False, "tag": "治疗准毕业戒",
+        "note": "东瘟疫之地经典任务链【爱与家庭】终章奖励，治疗职业团本准毕业戒指。",
     },
     4197: {
         "keepUntil": 48, "solo": False, "tag": "法系肩甲",
@@ -489,7 +586,35 @@ def parse_points_db(rel_path: str, chunk_kind: str):
     return out
 
 
-def is_dungeon_quest(en_title: str, zh_title: str, map_id: int, rewards: list) -> bool:
+def is_raid_quest(qid: int, en_title: str, zh_title: str, map_id: int, rewards: list, all_items: dict, cq: dict, codex_npcs: dict) -> bool:
+    if map_id in RAID_MAP_IDS:
+        return True
+    if cq:
+        if cq.get("zone") in RAID_MAP_IDS:
+            return True
+        if cq.get("repFaction") == 910: # Brood of Nozdormu (AQ40 T2.5)
+            return True
+        for nid in cq.get("startNpcs") or []:
+            nrec = codex_npcs.get(str(nid))
+            if nrec and nrec.get("instance") in RAID_CATALOG:
+                return True
+    low = (en_title or "").lower()
+    for kw in RAID_QUEST_KEYWORDS_EN:
+        if kw in low:
+            return True
+    for kw in RAID_QUEST_KEYWORDS_ZH:
+        if kw in (zh_title or ""):
+            return True
+    # Naxx T3 / AQ40 T2.5 / AQ20 / ZG epic token turn-ins (ilvl >= 71 epic quest rewards)
+    if rewards and all(
+        (iid in all_items and all_items[iid]["q"] >= 4 and all_items[iid]["ilvl"] >= 71)
+        for iid in rewards
+    ):
+        return True
+    return False
+
+
+def is_dungeon_quest(en_title: str, zh_title: str, map_id: int, rewards: list, cq: dict = None, codex_npcs: dict = None) -> bool:
     for r in rewards:
         if r in CURATED_MILESTONES and CURATED_MILESTONES[r]["solo"] is False:
             return True
@@ -497,6 +622,11 @@ def is_dungeon_quest(en_title: str, zh_title: str, map_id: int, rewards: list) -
             return False
     if map_id in DUNGEON_MAP_IDS:
         return True
+    if cq and codex_npcs:
+        for nid in cq.get("startNpcs") or []:
+            nrec = codex_npcs.get(str(nid))
+            if nrec and nrec.get("instance") in CODEX_DUNG_ZH:
+                return True
     low = (en_title or "").lower()
     for kw in DUNGEON_KEYWORDS_EN:
         if kw in low:
@@ -507,35 +637,65 @@ def is_dungeon_quest(en_title: str, zh_title: str, map_id: int, rewards: list) -
     return False
 
 
-def is_boe_candidate(iid: int, item: dict, src_map: dict, gear_src: dict) -> bool:
+def infer_pvp_side(name: str, fallback_side: int) -> int:
+    if fallback_side in (1, 2):
+        return fallback_side
+    for p in ALLIANCE_PVP_PREFIXES:
+        if p in name:
+            return 1
+    for p in HORDE_PVP_PREFIXES:
+        if p in name:
+            return 2
+    return fallback_side or 3
+
+
+def is_boe_candidate(iid: int, item: dict, src_map: dict, gear_src: dict, citem: dict) -> bool:
     if item["inv"] not in EQUIP_INV_TYPES:
         return False
     if item["q"] < 2 or item["q"] > 4:
         return False
+    if iid in BOP_CRAFTED_IDS:
+        return False
     # Never treat quest rewards as AH BOE
     if iid in src_map and src_map[iid].startswith("q"):
         return False
-    # Require either level requirement > 0 or explicit crafted/world drop tag
+
+    # Use authoritative Polestar_Codex source truth table first (eliminates ALL PvP/Rep/Raid/Nosource pollution!)
+    if citem is not None:
+        if citem.get("status") in ("retired", "nosource"):
+            return False
+        if citem.get("pvp") or citem.get("rep") or citem.get("quest") or citem.get("raidInst") or citem.get("dungInst"):
+            return False
+        if citem.get("world"):
+            return True
+        if citem.get("craft"):
+            # Crafted class-locked BoP epics (e.g. Robe of the Archmage) are excluded
+            if item["q"] >= 4 and item["clsM"] > 0 and item["uniq"]:
+                return False
+            return True
+        if citem.get("vendor"):
+            return False
+
+    # Secondary check from DungeonsForeverGear
     gsrc = gear_src.get(iid, "")
     if gsrc:
         prefix = gsrc.split("|")[0]
         if prefix.startswith(("世界掉落", "锻造", "制皮", "裁缝", "工程学", "炼金", "附魔")):
-            # Exclude a few BoP crafted epics (req>=55 & q==4 & uniq)
             if item["q"] >= 4 and item["uniq"] and not prefix.startswith("世界掉落"):
                 return False
             return True
-        if prefix.startswith(("任务奖励", "首领掉落", "多个首领", "Tribute")):
+        if prefix.startswith(("任务奖励", "首领掉落", "多个首领", "Tribute", "商人", "声望", "荣誉")):
             return False
         if prefix in ("瑞文戴尔男爵", "达基萨斯将军", "黑暗院长加丁", "稀有掉落"):
             return False
-        # Some outdoor mob drops are BOE greens/blues if req > 0 and not uniq
         if prefix.startswith("怪物掉落") and item["req"] > 0 and item["q"] <= 3 and not item["uniq"]:
             return True
         return False
-    # Fallback if DungeonsForeverGear not present
-    if item["req"] <= 0:
+
+    # Strict fallback: only non-unique items with explicit req level and no Codex entry
+    if citem is not None:
         return False
-    if item["q"] == 4 and item["uniq"]:
+    if item["req"] <= 0 or (item["q"] == 4 and item["uniq"]):
         return False
     return True
 
@@ -571,8 +731,21 @@ def format_stats_lua(st: dict) -> str:
     return "{" + ",".join(parts) + "}"
 
 
+def load_codex_export():
+    script = os.path.join(ROOT, "tools", "export_codex.lua")
+    raw = subprocess.check_output(["luajit", script])
+    return json.loads(raw)
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
+    print("[build_gear_db] Exporting authoritative Forever 1.60.1 Polestar_Codex...")
+    codex = load_codex_export()
+    codex_quests = codex.get("quests", {})
+    codex_items = codex.get("items", {})
+    codex_npcs = codex.get("npcs", {})
+    codex_objs = codex.get("objs", {})
+
     print("[build_gear_db] Parsing Polestar_zhCN/Names.lua...")
     zh_names = parse_names_zhcn()
 
@@ -594,74 +767,132 @@ def main():
         return sanitize(n)
 
     def quest_zh_name(qid: int, fallback: str = "") -> str:
-        return sanitize(zh_names["quest"].get(qid) or fallback or f"任务 #{qid}")
+        return sanitize(FOREVER_QUEST_ZH.get(qid) or zh_names["quest"].get(qid) or fallback or f"任务 #{qid}")
 
     def resolve_starter(eid: int):
-        """Return (name, mapID, x, y) for NPC (eid > 0) or Object (eid < 0)."""
+        """Return (name, mapID, x, y) for NPC (eid > 0) or Object (eid < 0), checking QuestDB AND Codex."""
         if eid > 0:
             rec = npcs.get(eid)
-            zh = zh_names["npc"].get(eid) or (rec["name"] if rec else f"NPC #{eid}")
+            crec = codex_npcs.get(str(eid))
+            zh = zh_names["npc"].get(eid) or (crec["name"] if crec and crec.get("name") else None) or (rec["name"] if rec else f"NPC #{eid}")
+            if rec and rec["pts"]:
+                map_id, _frame, x, y = rec["pts"][0]
+                return sanitize(zh), map_id, round(x, 1), round(y, 1)
+            if crec and crec.get("map", 0) > 0:
+                return sanitize(zh), int(crec["map"]), round(float(crec.get("x", 0)), 1), round(float(crec.get("y", 0)), 1)
+            return sanitize(zh), 0, 0.0, 0.0
         else:
             oid = -eid
             rec = objs.get(oid)
-            zh = zh_names["object"].get(oid) or (rec["name"] if rec else f"目标物件 #{oid}")
-        if rec and rec["pts"]:
-            map_id, _frame, x, y = rec["pts"][0]
-            return sanitize(zh), map_id, round(x, 1), round(y, 1)
-        return sanitize(zh), 0, 0.0, 0.0
+            crec = codex_objs.get(str(oid))
+            zh = zh_names["object"].get(oid) or (crec["name"] if crec and crec.get("name") else None) or (rec["name"] if rec else f"目标物件 #{oid}")
+            if rec and rec["pts"]:
+                map_id, _frame, x, y = rec["pts"][0]
+                return sanitize(zh), map_id, round(x, 1), round(y, 1)
+            if crec and crec.get("map", 0) > 0:
+                return sanitize(zh), int(crec["map"]), round(float(crec.get("x", 0)), 1), round(float(crec.get("y", 0)), 1)
+            return sanitize(zh), 0, 0.0, 0.0
 
-    # 1. Determine all quests with valid equippable rewards & referenced items
+    # 1. Merge ALL quests from Polestar_Codex (6,196 quests incl. ALL 499 Forever custom quests!) + Forever.lua RegisterLeveling
+    all_quest_ids = sorted(set(leveling_quests.keys()) | {int(k) for k in codex_quests.keys()})
     quest_reward_ids = set()
     kept_quests = {}
     referenced_starters = set()
 
-    for qid, lq in sorted(leveling_quests.items()):
+    for qid in all_quest_ids:
+        lq = leveling_quests.get(qid)
+        cq = codex_quests.get(str(qid))
+        qmeta = qdb.get(qid, {})
+
+        # Union reward choices & fixed rewards from Codex + RegisterLeveling
+        choices = list((cq.get("choices") if cq else []) or (lq["choices"] if lq else []))
+        fixed = list((cq.get("rewards") if cq else []) or (lq["fixed"] if lq else []))
+        if lq:
+            for x in lq["choices"]:
+                if x not in choices:
+                    choices.append(x)
+            for x in lq["fixed"]:
+                if x not in fixed:
+                    fixed.append(x)
+
         raw_rewards = []
         seen_r = set()
-        for iid in lq["choices"] + lq["fixed"]:
+        for iid in choices + fixed:
             if iid not in seen_r and iid in all_items and all_items[iid]["inv"] in EQUIP_INV_TYPES:
-                seen_r.add(iid)
-                raw_rewards.append(iid)
+                if has_meaningful_stats(all_items[iid]):
+                    seen_r.add(iid)
+                    raw_rewards.append(iid)
         if not raw_rewards:
             continue
 
-        qmeta = qdb.get(qid, {})
-        starts = qmeta.get("starts", [])
+        # Build unified starter list (NPCs positive, Objects negative)
+        starts = []
+        for s in (qmeta.get("starts") or []):
+            if s not in starts:
+                starts.append(s)
+        if cq:
+            for nid in (cq.get("startNpcs") or []):
+                if nid not in starts:
+                    starts.append(nid)
+            for oid in (cq.get("startObjs") or []):
+                if -oid not in starts:
+                    starts.append(-oid)
+
         start_npc = starts[0] if starts else 0
         map_id, x, y = 0, 0.0, 0.0
-        # Prefer a starter that actually has known coordinates
         for s_id in starts:
             _nm, sm, sx, sy = resolve_starter(s_id)
             referenced_starters.add(s_id)
             if map_id == 0 and sm > 0:
                 start_npc, map_id, x, y = s_id, sm, sx, sy
 
+        if map_id == 0 and cq and cq.get("zone", 0) > 0:
+            map_id = int(cq["zone"])
         if map_id == 0 and qmeta.get("zone", 0) > 0:
-            map_id = qmeta["zone"]
+            map_id = int(qmeta["zone"])
 
-        zh_title = quest_zh_name(qid, lq["enTitle"])
-        dungeon = lq["dungeon"] or is_dungeon_quest(lq["enTitle"], zh_title, map_id, raw_rewards)
-        pre_list = qmeta.get("preAll") or qmeta.get("pre") or []
+        en_title = (cq and cq.get("enTitle")) or (lq and lq["enTitle"]) or qmeta.get("title", "")
+        zh_title = quest_zh_name(qid, en_title)
+
+        raid_q = is_raid_quest(qid, en_title, zh_title, map_id, raw_rewards, all_items, cq, codex_npcs)
+        dungeon_q = (not raid_q) and (
+            bool(lq and lq["dungeon"]) or is_dungeon_quest(en_title, zh_title, map_id, raw_rewards, cq, codex_npcs)
+        )
+
+        # Merge prerequisite list (Codex pre -> QuestDB preAll/pre -> Codex preAny)
+        pre_list = []
+        for src_p in ((cq.get("pre") if cq else None), qmeta.get("preAll"), qmeta.get("pre"), (cq.get("preAny") if cq else None)):
+            if src_p:
+                pre_list = list(src_p)
+                break
+
+        lvl = (cq and cq.get("lvl")) or (lq and lq["lvl"]) or qmeta.get("lvl", 0)
+        req = (cq and cq.get("req")) or (lq and lq["req"]) or qmeta.get("req", 0)
+        side = (cq and cq.get("side")) if (cq and cq.get("side") in (1, 2)) else (
+            (lq and lq["side"]) if (lq and lq["side"] in (1, 2)) else qmeta.get("side", 3)
+        )
+        req_cls = (cq and cq.get("classes")) or (lq and lq["reqClass"]) or qmeta.get("classes", 0)
 
         kept_quests[qid] = {
             "name": zh_title,
-            "lvl": lq["lvl"] or qmeta.get("lvl", 0),
-            "req": lq["req"] or qmeta.get("req", 0),
-            "side": lq["side"] if lq["side"] in (1, 2, 3) else qmeta.get("side", 3),
-            "reqClass": lq["reqClass"] or qmeta.get("classes", 0),
-            "dungeon": dungeon,
+            "lvl": int(lvl or 0),
+            "req": int(req or 0),
+            "side": int(side or 3),
+            "reqClass": int(req_cls or 0),
+            "dungeon": bool(dungeon_q),
+            "raid": bool(raid_q),
             "startNpc": start_npc,
             "startNpcs": starts[:6],
-            "mapID": map_id,
+            "mapID": int(map_id or 0),
             "x": x,
             "y": y,
             "pre": pre_list[:4],
             "rewards": raw_rewards,
-            "choice": len(lq["choices"]) > 0,
+            "choice": len(choices) > 0,
         }
         quest_reward_ids.update(raw_rewards)
 
-    # 2. Recursively collect prerequisite quests (up to depth 8) so runtime can walk chains
+    # 2. Recursively collect prerequisite quests (from BOTH QuestDB & Polestar_Codex, depth 8)
     prereq_quests = {}
     frontier = []
     for q in kept_quests.values():
@@ -675,9 +906,21 @@ def main():
             continue
         visited_pre.add(pq)
         qmeta = qdb.get(pq)
-        if not qmeta:
+        cq = codex_quests.get(str(pq))
+        if not qmeta and not cq:
             continue
-        starts = qmeta.get("starts", [])
+        starts = []
+        for s in ((qmeta.get("starts") if qmeta else None) or []):
+            if s not in starts:
+                starts.append(s)
+        if cq:
+            for nid in (cq.get("startNpcs") or []):
+                if nid not in starts:
+                    starts.append(nid)
+            for oid in (cq.get("startObjs") or []):
+                if -oid not in starts:
+                    starts.append(-oid)
+
         start_npc = starts[0] if starts else 0
         map_id, x, y = 0, 0.0, 0.0
         for s_id in starts:
@@ -685,16 +928,26 @@ def main():
             referenced_starters.add(s_id)
             if map_id == 0 and sm > 0:
                 start_npc, map_id, x, y = s_id, sm, sx, sy
-        if map_id == 0 and qmeta.get("zone", 0) > 0:
-            map_id = qmeta["zone"]
-        sub_pre = qmeta.get("preAll") or qmeta.get("pre") or []
+        if map_id == 0 and cq and cq.get("zone", 0) > 0:
+            map_id = int(cq["zone"])
+        if map_id == 0 and qmeta and qmeta.get("zone", 0) > 0:
+            map_id = int(qmeta["zone"])
+
+        sub_pre = []
+        for src_p in ((cq.get("pre") if cq else None), (qmeta.get("preAll") if qmeta else None), (qmeta.get("pre") if qmeta else None)):
+            if src_p:
+                sub_pre = list(src_p)
+                break
+        en_t = (cq and cq.get("enTitle")) or (qmeta and qmeta.get("title", "")) or ""
+        side = (cq and cq.get("side")) if (cq and cq.get("side") in (1, 2)) else (qmeta.get("side", 3) if qmeta else 3)
+        req = (cq and cq.get("req")) or (qmeta.get("req", 0) if qmeta else 0)
         prereq_quests[pq] = {
-            "name": quest_zh_name(pq, qmeta["title"]),
-            "req": qmeta["req"],
-            "side": qmeta["side"],
+            "name": quest_zh_name(pq, en_t),
+            "req": int(req or 0),
+            "side": int(side or 3),
             "startNpc": start_npc,
             "startNpcs": starts[:6],
-            "mapID": map_id,
+            "mapID": int(map_id or 0),
             "x": x,
             "y": y,
             "pre": sub_pre[:4],
@@ -703,40 +956,74 @@ def main():
             if next_pq not in visited_pre:
                 frontier.append((next_pq, depth + 1))
 
-    # 3. Build unified Items table: all quest rewards + milestones + curated BOE pool + 5-man dungeon drops
+    # 3. Build unified Items + 28 5-Man Dungeons + 7 Raids + Rep/PvP Special Sources + Clean AH BOE!
     selected_items = {}
     boe_by_inv = defaultdict(list)
     dungeon_drops = {}
     dungeon_by_inv = defaultdict(list)
+    raid_drops = {}
+    raid_by_inv = defaultdict(list)
+    special_sources = {}
+    special_by_inv = defaultdict(list)
 
     for iid, item in sorted(all_items.items()):
+        citem = codex_items.get(str(iid))
         is_quest_rew = (iid in quest_reward_ids) or (iid in CURATED_MILESTONES)
-        is_boe = is_boe_candidate(iid, item, src_map, gear_src) and has_meaningful_stats(item)
-
-        # Check 5-man dungeon boss/mob drops from DungeonsForeverGear
-        dung_rec = None
-        gsrc = gear_src.get(iid, "")
-        if "|" in gsrc and item["inv"] in EQUIP_INV_TYPES and item["q"] >= 2 and has_meaningful_stats(item):
-            boss, dzone = gsrc.split("|", 1)
-            if dzone in DUNGEON_CATALOG and not boss.startswith(("任务奖励", "商人", "世界掉落")):
-                dkey, dmin, dmax, dmap, dx, dy = DUNGEON_CATALOG[dzone]
-                dung_rec = {
-                    "dungeon": dzone,
-                    "boss": sanitize(boss),
-                    "key": dkey,
-                    "minLv": dmin,
-                    "maxLv": dmax,
-                }
-
-        if not is_quest_rew and not is_boe and not dung_rec:
-            continue
+        meaningful = has_meaningful_stats(item)
         name = item_zh_name(iid)
-        # Skip obvious placeholder/debug items
+
+        # Skip retired / nosource items unless explicitly awarded by an active quest
+        if not is_quest_rew and citem and citem.get("status") in ("retired", "nosource"):
+            continue
         if not is_quest_rew and (name.startswith("装备 #") or "TEST" in name.upper() or "PH " in name.upper()):
             continue
+
+        # 3a. 5-Man Dungeon Boss Drops (prefer wing-specific DungeonsForeverGear label, enriched with ALL Codex 28 dungeons!)
+        dung_rec = None
+        if item["inv"] in EQUIP_INV_TYPES and item["q"] >= 2 and meaningful:
+            gsrc = gear_src.get(iid, "")
+            if "|" in gsrc:
+                boss, dzone = gsrc.split("|", 1)
+                if dzone in DUNGEON_CATALOG and not boss.startswith(("任务奖励", "商人", "世界掉落")):
+                    dkey, dmin, dmax, dmap, dx, dy = DUNGEON_CATALOG[dzone]
+                    dung_rec = { "dungeon": dzone, "boss": sanitize(boss), "key": dkey, "minLv": dmin, "maxLv": dmax }
+            if not dung_rec and citem and citem.get("dungInst") in CODEX_DUNG_ZH:
+                dzone = CODEX_DUNG_ZH[citem["dungInst"]]
+                dkey, dmin, dmax, dmap, dx, dy = DUNGEON_CATALOG[dzone]
+                dung_rec = { "dungeon": dzone, "boss": sanitize(citem.get("dungBoss") or "副本首领"), "key": dkey, "minLv": dmin, "maxLv": dmax }
+
+        # 3b. 7 Classic Raid Boss Drops (Lv.60 Endgame)
+        raid_rec = None
+        if not dung_rec and item["inv"] in EQUIP_INV_TYPES and item["q"] >= 3 and meaningful:
+            if citem and citem.get("raidInst") in RAID_CATALOG:
+                rkey, rname, rsize, rmap, rx, ry = RAID_CATALOG[citem["raidInst"]]
+                raid_rec = { "raid": rname, "boss": sanitize(citem.get("raidBoss") or "团本首领"), "key": rkey, "size": rsize }
+
+        # 3c. Reputation & Own-Faction PvP Rank Gear (NEVER mixed into AH BOE!)
+        spec_rec = None
+        if not is_quest_rew and not dung_rec and not raid_rec and item["inv"] in EQUIP_INV_TYPES and item["q"] >= 2 and meaningful:
+            if citem and citem.get("pvp"):
+                pinfo = citem["pvp"]
+                side = infer_pvp_side(name, int(pinfo.get("side") or 3))
+                rk = int(pinfo.get("rank") or 0)
+                lbl = f"PvP 军衔{rk}" if rk > 0 else "PvP 荣誉军衔"
+                spec_rec = { "kind": "pvp", "side": side, "rank": rk, "label": lbl }
+            elif citem and citem.get("rep") and not citem.get("craft"):
+                rinfo = citem["rep"]
+                st_zh = STANDING_ZH.get(int(rinfo.get("standing") or 5), "友善")
+                fname = sanitize(rinfo.get("name") or "阵营声望")
+                spec_rec = { "kind": "rep", "side": int(rinfo.get("side") or 3), "faction": fname, "standing": st_zh, "label": f"{fname} · {st_zh}" }
+
+        # 3d. Clean AH BOE check (zero PvP/Rep/Raid/Quest/Nosource pollution!)
+        is_boe = (not is_quest_rew) and (not dung_rec) and (not raid_rec) and (not spec_rec) and meaningful and is_boe_candidate(iid, item, src_map, gear_src, citem)
+
+        if not is_quest_rew and not is_boe and not dung_rec and not raid_rec and not spec_rec:
+            continue
+
         rec = dict(item)
-        rec["boe"] = bool(is_boe and not is_quest_rew)
+        rec["boe"] = bool(is_boe)
         rec["dung"] = bool(dung_rec)
+        rec["raid"] = bool(raid_rec)
         rec["name"] = name
         selected_items[iid] = rec
         if rec["boe"]:
@@ -744,40 +1031,43 @@ def main():
         if dung_rec:
             dungeon_drops[iid] = dung_rec
             dungeon_by_inv[rec["inv"]].append((dung_rec["minLv"], rec["ilvl"], iid))
+        if raid_rec:
+            raid_drops[iid] = raid_rec
+            raid_by_inv[rec["inv"]].append((rec["ilvl"], iid))
+        if spec_rec:
+            special_sources[iid] = spec_rec
+            special_by_inv[rec["inv"]].append((rec["ilvl"], iid))
 
     for inv in boe_by_inv:
         boe_by_inv[inv].sort()
     for inv in dungeon_by_inv:
         dungeon_by_inv[inv].sort()
+    for inv in raid_by_inv:
+        raid_by_inv[inv].sort(reverse=True)
+    for inv in special_by_inv:
+        special_by_inv[inv].sort(reverse=True)
 
     # 4. Write GearForge/Data/Items.lua
     items_path = os.path.join(OUT_DIR, "Items.lua")
     with open(items_path, "w", encoding="utf-8") as f:
-        f.write("-- Auto-generated by tools/build_gear_db.py from WoW: Forever 1.60.1 local sources.\n")
+        f.write("-- Auto-generated by tools/build_gear_db.py from WoW: Forever 1.60.1 local sources + Polestar_Codex.\n")
         f.write("-- Do not hand-edit; run `python3 tools/build_gear_db.py` to rebuild.\n\n")
         f.write("local _, ns = ...\n")
         f.write("local I = {}\n")
         f.write("ns.Items = I\n\n")
-        boe_cnt = 0
-        q_cnt = 0
-        d_cnt = 0
+        boe_cnt = q_cnt = d_cnt = r_cnt = 0
         for iid in sorted(selected_items.keys()):
             it = selected_items[iid]
-            if it["boe"]:
-                boe_cnt += 1
-            if iid in quest_reward_ids:
-                q_cnt += 1
-            if it.get("dung"):
-                d_cnt += 1
+            if it["boe"]: boe_cnt += 1
+            if iid in quest_reward_ids: q_cnt += 1
+            if it.get("dung"): d_cnt += 1
+            if it.get("raid"): r_cnt += 1
             extra = []
-            if it["clsM"]:
-                extra.append(f"clsM={it['clsM']}")
-            if it["uniq"]:
-                extra.append("uniq=true")
-            if it["boe"]:
-                extra.append("boe=true")
-            if it.get("dung"):
-                extra.append("dung=true")
+            if it["clsM"]: extra.append(f"clsM={it['clsM']}")
+            if it["uniq"]: extra.append("uniq=true")
+            if it["boe"]: extra.append("boe=true")
+            if it.get("dung"): extra.append("dung=true")
+            if it.get("raid"): extra.append("raid=true")
             extra_s = ("," + ",".join(extra)) if extra else ""
             f.write(
                 f"I[{iid}]={{inv={it['inv']},ilvl={it['ilvl']},req={it['req']},q={it['q']},"
@@ -790,14 +1080,14 @@ def main():
             f.write(f"\t[{inv}] = {{{ids_str}}},\n")
         f.write("}\n\n")
         f.write(
-            f"ns.ItemsMeta = {{ total = {len(selected_items)}, questItems = {q_cnt}, boeItems = {boe_cnt}, dungeonItems = {d_cnt} }}\n"
+            f"ns.ItemsMeta = {{ total = {len(selected_items)}, questItems = {q_cnt}, boeItems = {boe_cnt}, dungeonItems = {d_cnt}, raidItems = {r_cnt}, specialItems = {len(special_sources)} }}\n"
         )
-    print(f"[build_gear_db] Wrote Items.lua: {len(selected_items)} items (quest={q_cnt}, boe={boe_cnt}, dungeon={d_cnt})")
+    print(f"[build_gear_db] Wrote Items.lua: {len(selected_items)} items (quest={q_cnt}, boe={boe_cnt}, dungeon={d_cnt}, raid={r_cnt}, rep/pvp={len(special_sources)})")
 
-    # 4.5 Write GearForge/Data/DungeonDrops.lua
+    # 4.5 Write GearForge/Data/DungeonDrops.lua (5-Man Dungeons + 7 Raids + Rep/PvP Sources, zero .toc change!)
     dung_path = os.path.join(OUT_DIR, "DungeonDrops.lua")
     with open(dung_path, "w", encoding="utf-8") as f:
-        f.write("-- Auto-generated by tools/build_gear_db.py (Classic & Forever 1.60.1 5-man dungeon drops).\n\n")
+        f.write("-- Auto-generated by tools/build_gear_db.py (Classic & Forever 1.60.1 5-Man Dungeons, Raids, Rep & PvP).\n\n")
         f.write("local _, ns = ...\n")
         f.write("ns.DungeonEntrances = {\n")
         for dzone, (dkey, dmin, dmax, dmap, dx, dy) in sorted(DUNGEON_CATALOG.items(), key=lambda kv: kv[1][0]):
@@ -818,31 +1108,69 @@ def main():
             ids_str = ",".join(str(t[2]) for t in dungeon_by_inv[inv])
             f.write(f"\t[{inv}] = {{{ids_str}}},\n")
         f.write("}\n\n")
-        f.write(f"ns.DungeonDropsMeta = {{ count = {len(dungeon_drops)}, dungeons = {len(DUNGEON_CATALOG)} }}\n")
-    print(f"[build_gear_db] Wrote DungeonDrops.lua: {len(dungeon_drops)} drops across {len(DUNGEON_CATALOG)} 5-man dungeons")
+
+        # Raids (7 Classic Raids)
+        f.write("ns.RaidEntrances = {\n")
+        for _slug, (rkey, rname, rsize, rmap, rx, ry) in sorted(RAID_CATALOG.items(), key=lambda kv: kv[1][0]):
+            f.write(
+                f"\t[{lua_str(rkey)}] = {{name={lua_str(rname)},size={rsize},mapID={rmap},x={rx},y={ry}}},\n"
+            )
+        f.write("}\n\n")
+        f.write("local R = {}\n")
+        f.write("ns.RaidDrops = R\n\n")
+        for iid in sorted(raid_drops.keys()):
+            rr = raid_drops[iid]
+            f.write(
+                f"R[{iid}]={{raid={lua_str(rr['raid'])},boss={lua_str(rr['boss'])},key={lua_str(rr['key'])},size={rr['size']}}}\n"
+            )
+        f.write("\nns.RaidByInv = {\n")
+        for inv in sorted(raid_by_inv.keys()):
+            ids_str = ",".join(str(t[1]) for t in raid_by_inv[inv])
+            f.write(f"\t[{inv}] = {{{ids_str}}},\n")
+        f.write("}\n\n")
+
+        # Reputation & PvP Rank Gear (strictly faction-tagged!)
+        f.write("local S = {}\n")
+        f.write("ns.SpecialSources = S\n\n")
+        for iid in sorted(special_sources.keys()):
+            sp = special_sources[iid]
+            if sp["kind"] == "pvp":
+                f.write(f"S[{iid}]={{kind=\"pvp\",side={sp['side']},rank={sp['rank']},label={lua_str(sp['label'])}}}\n")
+            else:
+                f.write(f"S[{iid}]={{kind=\"rep\",side={sp['side']},faction={lua_str(sp['faction'])},standing={lua_str(sp['standing'])},label={lua_str(sp['label'])}}}\n")
+        f.write("\nns.SpecialByInv = {\n")
+        for inv in sorted(special_by_inv.keys()):
+            ids_str = ",".join(str(t[1]) for t in special_by_inv[inv])
+            f.write(f"\t[{inv}] = {{{ids_str}}},\n")
+        f.write("}\n\n")
+
+        f.write(
+            f"ns.DungeonDropsMeta = {{ count = {len(dungeon_drops)}, dungeons = {len(DUNGEON_CATALOG)}, raids = {len(raid_drops)}, special = {len(special_sources)} }}\n"
+        )
+    print(f"[build_gear_db] Wrote DungeonDrops.lua: {len(dungeon_drops)} 5-man drops ({len(DUNGEON_CATALOG)} wings), {len(raid_drops)} raid drops, {len(special_sources)} rep/pvp items")
 
     # 5. Write GearForge/Data/QuestUpgrades.lua
     quests_path = os.path.join(OUT_DIR, "QuestUpgrades.lua")
     with open(quests_path, "w", encoding="utf-8") as f:
-        f.write("-- Auto-generated by tools/build_gear_db.py from WoW: Forever 1.60.1 local sources.\n\n")
+        f.write("-- Auto-generated by tools/build_gear_db.py from WoW: Forever 1.60.1 local sources + Polestar_Codex.\n\n")
         f.write("local _, ns = ...\n")
         f.write("local Q = {}\n")
         f.write("ns.QuestUpgrades = Q\n\n")
+        raid_q_cnt = 0
         for qid in sorted(kept_quests.keys()):
             q = kept_quests[qid]
             rew_s = "{" + ",".join(str(r) for r in q["rewards"]) + "}"
             pre_s = "{" + ",".join(str(p) for p in q["pre"]) + "}"
             extras = []
-            if q["reqClass"]:
-                extras.append(f"reqClass={q['reqClass']}")
-            if q["dungeon"]:
-                extras.append("dungeon=true")
-            if q["choice"]:
-                extras.append("choice=true")
+            if q["reqClass"]: extras.append(f"reqClass={q['reqClass']}")
+            if q["raid"]:
+                extras.append("raid=true")
+                raid_q_cnt += 1
+            if q["dungeon"]: extras.append("dungeon=true")
+            if q["choice"]: extras.append("choice=true")
             if len(q["startNpcs"]) > 1:
                 extras.append("startNpcs={" + ",".join(str(s) for s in q["startNpcs"]) + "}")
-            if q["pre"]:
-                extras.append(f"pre={pre_s}")
+            if q["pre"]: extras.append(f"pre={pre_s}")
             extra_s = ("," + ",".join(extras)) if extras else ""
             f.write(
                 f"Q[{qid}]={{name={lua_str(q['name'])},lvl={q['lvl']},req={q['req']},side={q['side']},"
@@ -863,8 +1191,8 @@ def main():
                 f"P[{pq}]={{name={lua_str(p['name'])},req={p['req']},side={p['side']},"
                 f"startNpc={p['startNpc']},mapID={p['mapID']},x={p['x']},y={p['y']}{extra_s}}}\n"
             )
-        f.write(f"\nns.QuestUpgradesMeta = {{ count = {len(kept_quests)}, prereqs = {len(prereq_quests)} }}\n")
-    print(f"[build_gear_db] Wrote QuestUpgrades.lua: {len(kept_quests)} quests, {len(prereq_quests)} prereqs")
+        f.write(f"\nns.QuestUpgradesMeta = {{ count = {len(kept_quests)}, prereqs = {len(prereq_quests)}, raidQuests = {raid_q_cnt} }}\n")
+    print(f"[build_gear_db] Wrote QuestUpgrades.lua: {len(kept_quests)} quests ({raid_q_cnt} raid quests), {len(prereq_quests)} prereqs")
 
     # 6. Write GearForge/Data/Milestones.lua
     item_to_quests = defaultdict(list)

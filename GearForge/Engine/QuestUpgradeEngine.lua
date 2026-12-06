@@ -178,8 +178,8 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 				if bestEval then
 					local qualifies = bestEval.isEmptySlot or (bestEval.gainPct >= minGainPct) or (bestMs ~= nil and bestEval.gainPct >= 8)
 					if qualifies then
-						-- Track covered slots for AHUpgradeScanner anti-waste guard (solo or milestone quests!)
-						if not q.dungeon or bestMs then
+						-- Track covered slots for AHUpgradeScanner anti-waste guard (solo or milestone quests ONLY — NEVER 40-man raid token quests!)
+						if not q.raid and (not q.dungeon or bestMs) then
 							local prevCov = coveredSlots[bestEval.slotID]
 							if not prevCov or bestEval.gainPct > prevCov.gainPct then
 								coveredSlots[bestEval.slotID] = {
@@ -197,13 +197,14 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 						if acceptableNow then
 							local nav = QuestUpgradeEngine.ResolveChainStart(qid, faction, playerMapID, isCompletedFn)
 							local msBonus = bestMs and 0.90 or 0
-							local soloMult = (not q.dungeon) and 1.25 or 0.90
+							local isRaidQ = (q.raid == true)
+							local soloMult = isRaidQ and 0.55 or ((not q.dungeon) and 1.25 or 0.90)
 							local weapMult = (bestEval.slotID == 16 or (snapshot.classFile == "HUNTER" and bestEval.slotID == 18)) and 1.28 or 1.0
 							local emptyBoost = bestEval.isEmptySlot and 10 or 0
 							local priority = (bestEval.gainPct + emptyBoost) * (1 + msBonus) * soloMult * weapMult
 
 							local zoneName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
-							local isSolo = (bestMs and bestMs.solo ~= nil) and bestMs.solo or (not q.dungeon)
+							local isSolo = (not isRaidQ) and ((bestMs and bestMs.solo ~= nil) and bestMs.solo or (not q.dungeon))
 
 							results[#results + 1] = {
 								kind = "quest",
@@ -211,7 +212,8 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 								questName = q.name,
 								questLvl = qLv,
 								reqLv = reqLv,
-								dungeon = not isSolo,
+								raid = isRaidQ,
+								dungeon = (not isRaidQ) and (not isSolo),
 								solo = isSolo,
 								itemID = bestItemID,
 								itemName = bestEval.item.name,
@@ -228,8 +230,10 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 								replacesBothHands = bestEval.replacesBothHands,
 								milestone = bestMs,
 								keepUntil = bestMs and bestMs.keepUntil or nil,
-								note = bestMs and bestMs.note or string.format("任务【%s】奖励 · %s可接", q.name, zoneName),
-								tag = bestMs and bestMs.tag or (isSolo and "单人任务奖励" or "副本任务奖励"),
+								note = bestMs and bestMs.note or (isRaidQ
+									and string.format("团本兑换任务【%s】· %s", q.name, zoneName)
+									or string.format("任务【%s】奖励 · %s可接", q.name, zoneName)),
+								tag = bestMs and bestMs.tag or (isRaidQ and "团本任务" or (isSolo and "单人任务奖励" or "副本任务奖励")),
 								priority = floor(priority * 10 + 0.5) / 10,
 								nav = nav,
 								zoneName = zoneName,

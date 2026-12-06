@@ -297,9 +297,24 @@ _G.GearForgeSlotBtn3:Click("LeftButton")
 check(ns.MainWindow.GetSelectedSlot() == 3, "Clicking Shoulder Paperdoll slot selects slot 3")
 _G.GearForgeSlotBtn16:Click("LeftButton")
 check(ns.MainWindow.GetSelectedSlot() == 16, "Clicking MainHand Paperdoll slot selects slot 16")
-for _, fk in ipairs({ "all", "quest", "ah", "dungeon", "all" }) do
+for _, fk in ipairs({ "all", "quest", "ah", "dungeon", "raid", "all" }) do
 	ns.MainWindow.SetSourceFilter(fk)
 end
+-- Exercise Lv.60 Endgame UI mode (adaptive 含团本/军衔 toggle & raid tab rendering!)
+local origUnitLevel = _G.UnitLevel
+_G.UnitLevel = function() return 60 end
+ns.UpgradeAggregator.RunAudit()
+ns.MainWindow.SelectSlot(7)
+ns.MainWindow.Refresh()
+check(_G.GearForgeMainWindow._upBtn._label:GetText() == "含团本/军衔",
+	"At Lv.60, right filter toggle adapts to 含团本/军衔")
+ns.MainWindow.SetIncludeEndgame(false)
+ns.MainWindow.SetIncludeEndgame(true)
+ns.MainWindow.SetSourceFilter("raid")
+ns.MainWindow.SetSourceFilter("all")
+_G.UnitLevel = origUnitLevel
+ns.UpgradeAggregator.RunAudit()
+ns.MainWindow.SelectSlot(16)
 check(ns.PaperdollPanel.TryOn(6975, "旋风之斧") == true, "3D DressUpModel TryOn executes cleanly")
 ns.PaperdollPanel.ResetModel()
 

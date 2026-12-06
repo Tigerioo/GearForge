@@ -81,7 +81,7 @@ promised_labels = [
     "装备升级", "获取路线", "附魔体检", "食药增益", "露营睡袋", "购物清单",
     "做任务", "用钱买", "下副本", "按地区汇总", "一键全加清单",
     "开启导航", "停止导航", "带我去接任务", "查看任务链",
-    "全身总览", "试穿", "5人本", "含+5级前瞻",
+    "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含团本/军衔",
     "最值得去的 5 人本", "带我去副本入口", "加入购物清单", "下一步",
     "待机轻提示", "战备工坊 · 拍卖行助手", "装绑排行", "食药排行",
     "一键搜索下一待购", "一键购买", "扫描清单物价", "清空已购",
@@ -119,15 +119,25 @@ EOF
 echo "==> 7. Forever 1.60.1 Data Integrity Assertions..."
 luajit -e '
 local ns = {}
-for _, fn in ipairs({"Items.lua", "DungeonDrops.lua", "BisTags.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua", "Enchants.lua", "Consumables.lua", "CampBuffs.lua"}) do
+for _, fn in ipairs({"Zones.lua", "Items.lua", "DungeonDrops.lua", "BisTags.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua", "Enchants.lua", "Consumables.lua", "CampBuffs.lua"}) do
     assert(loadfile("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data/" .. fn))("GearForge", ns)
 end
 assert(ns.Items[6975] and ns.Items[6975].name == "旋风之斧", "Missing 6975 Whirlwind Axe")
 assert(ns.Items[17705] and ns.Items[17705].name == "痛击之刃", "Missing 17705 Thrash Blade")
 assert(ns.Items[6686] and ns.Items[6686].q == 3 and ns.Items[6686].s.armor == 308, "Forever.lua override missing on 6686!")
 assert(ns.Items[274291] ~= nil, "Forever custom 1.60.1 SM Graveyard helm 274291 missing!")
+assert(ns.Items[260212] and ns.Items[260212].name == "坏帽子", "Forever custom 1.60.1 quest helm 260212 坏帽子 missing!")
+assert(ns.QuestUpgrades[89015] and ns.QuestUpgrades[91611], "Missing Azshara Deadliest Catch quests 89015/91611")
+assert(ns.QuestUpgrades[8593] and ns.QuestUpgrades[8593].raid == true, "AQ40 quest 8593 must be flagged raid=true")
+assert(ns.Zones and ns.Zones.GetName(320) == "安其拉神殿", "MapID 320 must resolve to 安其拉神殿")
+assert(ns.Items[22882] and not ns.Items[22882].boe, "Horde PvP legs 22882 must NEVER be boe")
+assert(ns.Items[23302] and not ns.Items[23302].boe, "Alliance PvP legs 23302 must NEVER be boe")
+assert(ns.SpecialSources[22882] and ns.SpecialSources[22882].side == 2, "22882 must be Horde-only PvP")
+assert(ns.SpecialSources[23302] and ns.SpecialSources[23302].side == 1, "23302 must be Alliance-only PvP")
 assert(ns.DungeonDrops[7717] and ns.DungeonDrops[7718], "Missing Scarlet Armory 5-man dungeon drops 7717/7718")
-assert(ns.DungeonDropsMeta.count >= 900, "Expected >=900 5-man dungeon drops")
+assert(ns.DungeonDropsMeta.count >= 2000, "Expected >=2000 5-man dungeon drops")
+assert(ns.DungeonDropsMeta.raids >= 600, "Expected >=600 Lv.60 raid drops across 7 raids")
+assert(ns.DungeonDropsMeta.special >= 700, "Expected >=700 rep & faction-tagged PvP items")
 assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.uniqueItems >= 300, "Expected >=300 Forever BiS items")
 assert(ns.QuestUpgrades[1792], "Missing quest 1792 Whirlwind Weapon")
 assert(ns.CampBuffs.SleepingBag.itemID == 211527 and ns.CampBuffs.SleepingBag.name == "舒适的睡袋", "Missing 211527 Sleeping Bag")
@@ -142,8 +152,9 @@ for _, e in pairs(ns.Enchants) do
     assert(e.name ~= "附魔项链 - 治疗能量", "NIP neck healing enchant leaked!")
 end
 assert(ns.Consumables and ns.Consumables.Meta.foods >= 110 and ns.Consumables.Meta.combat >= 100, "Expected >=110 foods & >=100 combat consumables")
-print(string.format("    Data OK: %d items, %d quests, %d enchants (10 slots, %d NIP excluded), %d foods, %d combat supplies, 10 camp facilities.",
-    ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.EnchantsMeta.count, ns.EnchantsMeta.nipExcluded, ns.Consumables.Meta.foods, ns.Consumables.Meta.combat))
+print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid drops, %d rep/pvp, %d enchants, %d foods, %d combat supplies.",
+    ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.DungeonDropsMeta.count, ns.DungeonDropsMeta.raids, ns.DungeonDropsMeta.special,
+    ns.EnchantsMeta.count, ns.Consumables.Meta.foods, ns.Consumables.Meta.combat))
 '
 
 echo "==> 8. Running automated unit test suite..."

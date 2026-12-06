@@ -296,7 +296,7 @@ function PaperdollPanel.Create(parent, onSelectSlot)
 	local legend = T.CreateFontString(panel, 9, T.Colors.textDim, "CENTER")
 	legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 7)
 	legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 7)
-	legend:SetText("|cff58C98F绿=任务|r  |cff42D4C4青=5人本|r  |cffE08E45橙=AH装绑|r  |cff42D4C4青点=缺附魔|r")
+	legend:SetText("|cff58C98F绿=任务|r |cff42D4C4青=副本|r |cffE08E45橙=装绑|r |cffB86BFA紫=团本|r |cff42D4C4点=附魔|r")
 	panel._legend = legend
 
 	return panel
@@ -392,6 +392,12 @@ function PaperdollPanel.Refresh(report, activeSlotID, mode)
 					bgC = { 0.06, 0.20, 0.13, 0.92 }; txtC = T.Colors.green
 				elseif sum.bestKind == "dungeon" then
 					bgC = { 0.05, 0.19, 0.19, 0.92 }; txtC = T.Colors.jade
+				elseif sum.bestKind == "raid" then
+					bgC = { 0.18, 0.09, 0.26, 0.92 }; txtC = T.Colors.epic
+				elseif sum.bestKind == "rep" then
+					bgC = { 0.07, 0.14, 0.26, 0.92 }; txtC = T.Colors.rare
+				elseif sum.bestKind == "pvp" then
+					bgC = { 0.24, 0.14, 0.06, 0.92 }; txtC = T.Colors.orange
 				else
 					bgC = { 0.24, 0.14, 0.06, 0.92 }; txtC = T.Colors.amberBright
 				end

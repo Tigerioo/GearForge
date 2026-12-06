@@ -803,5 +803,131 @@ local stepsLocal = ns.NavBridge.PlanJourney(
 )
 check(#stepsLocal == 1 and stepsLocal[1].kind == "walk", "Short same-zone walk stays 1 direct road leg")
 
+---------------------------------------------------------------------------
+section("17. Lv.60 Endgame & Forever 1.60.1 Codex Regression Suite")
+---------------------------------------------------------------------------
+;(function()
+-- A. Forever 1.60.1 Azshara 2-step solo quest helm: 坏帽子 (260212) for BOTH Alliance & Horde Lv.60 Priests!
+local badHat = ns.Items[260212]
+check(badHat ~= nil and badHat.name == "坏帽子" and badHat.ilvl == 56, "260212 坏帽子 exists in Items with ilvl 56")
+check(ns.QuestUpgrades[89015] ~= nil and ns.QuestUpgrades[91611] ~= nil, "Both Alliance (89015) and Horde (91611) Deadliest Catch quests exist")
+check(ns.Milestones[260212] ~= nil, "260212 坏帽子 registered as a curated milestone")
+
+local weakHead = { slotID = 1, itemID = 10025, name = "暗纹面罩", inv = 1, ilvl = 44, q = 2, cls = 4, sub = 1, s = { sp = 14, sta = 6 } }
+local weakLegs = { slotID = 7, itemID = 10009, name = "暗纹短裤", inv = 7, ilvl = 45, q = 2, cls = 4, sub = 1, s = { sp = 18, int = 8 } }
+
+-- Alliance Lv.60 Holy Priest & Shadow Priest Head candidates MUST include 260212 坏帽子 with 2-step Azshara chain!
+for _, spKey in ipairs({ "holy", "shadow" }) do
+	local snapA60 = ns.GearInspector.BuildSnapshot({
+		classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human",
+		specKey = spKey, money = 4178400,
+		slots = { [1] = weakHead, [7] = weakLegs },
+	})
+	local repA60 = { snapshot = snapA60, coveredSlots = {}, enchants = { items = {} } }
+	local headAll = ns.SlotCatalog.GetSlotCandidates(1, repA60, {
+		sourceFilter = "quest", includeUpcoming = true, includeEndgame = true,
+		isCompletedFn = function() return false end,
+	})
+	local foundBadHat = nil
+	for _, c in ipairs(headAll.candidates) do
+		if c.itemID == 260212 then foundBadHat = c; break end
+	end
+	check(foundBadHat ~= nil and foundBadHat.kind == "quest" and foundBadHat.questID == 89015,
+		"Alliance Lv.60 Priest (" .. spKey .. ") sees 260212 坏帽子 via quest 89015")
+	check(foundBadHat and foundBadHat.zoneName == "艾萨拉" and foundBadHat.nav and foundBadHat.nav.mapID == 1447 and foundBadHat.nav.npcID == 240482 and foundBadHat.nav.totalSteps == 3 and foundBadHat.nav.chain[2].questID == 89228,
+		"Alliance 坏帽子 resolves full Azshara chain (89001 -> 89228 边境冬日渔讯 -> 89015 致命捕捞) at NPC 240482")
+end
+
+-- Horde Lv.60 Holy Priest Head candidates MUST also include 260212 坏帽子 via Horde mirror 91488 -> 91610 -> 91611!
+local snapH60 = ns.GearInspector.BuildSnapshot({
+	classFile = "PRIEST", level = 60, faction = "Horde", raceFile = "Scourge",
+	specKey = "holy", money = 4178400,
+	slots = { [1] = weakHead, [7] = weakLegs },
+})
+local repH60 = { snapshot = snapH60, coveredSlots = {}, enchants = { items = {} } }
+local hordeHead = ns.SlotCatalog.GetSlotCandidates(1, repH60, {
+	sourceFilter = "quest", includeUpcoming = true, includeEndgame = true,
+	isCompletedFn = function() return false end,
+})
+local foundHordeHat = nil
+for _, c in ipairs(hordeHead.candidates) do if c.itemID == 260212 then foundHordeHat = c; break end end
+check(foundHordeHat ~= nil and foundHordeHat.questID == 91611 and foundHordeHat.nav and foundHordeHat.nav.npcID == 3621 and foundHordeHat.nav.chain[2].questID == 91610,
+	"Horde Lv.60 Priest sees 260212 坏帽子 via Horde chain (91488 -> 91610 -> 91611) at NPC 3621")
+
+-- B. Exact Tsinro Lv.60 Alliance Shadow Priest Legs (Slot 7) regression test:
+local snapTsinro = ns.GearInspector.BuildSnapshot({
+	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human",
+	specKey = "shadow", money = 4178400,
+	slots = { [1] = weakHead, [7] = weakLegs },
+})
+local repTsinro = ns.UpgradeAggregator.RunAudit({
+	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human",
+	specKey = "shadow", money = 4178400,
+	slots = { [1] = weakHead, [7] = weakLegs },
+	isCompletedFn = function() return false end,
+})
+
+-- B1. AH BOE filter: Bloodvine Leggings (19683) present; ZERO PvP BoP pollution (neither Horde 22882 nor Alliance 23302)!
+local legsAH = ns.SlotCatalog.GetSlotCandidates(7, repTsinro, { sourceFilter = "ah", includeUpcoming = true, includeEndgame = true })
+local hasBloodvine, hasHordePvPInAH, hasAlliancePvPInAH = false, false, false
+for _, c in ipairs(legsAH.candidates) do
+	if c.itemID == 19683 then hasBloodvine = true end
+	if c.itemID == 22882 then hasHordePvPInAH = true end
+	if c.itemID == 23302 then hasAlliancePvPInAH = true end
+end
+check(hasBloodvine, "Lv.60 Priest AH BOE legs includes 19683 血藤护腿")
+check(not hasHordePvPInAH and not hasAlliancePvPInAH, "AH BOE legs strictly excludes PvP BoP rank gear (22882 & 23302)")
+
+-- B2. Raid/Endgame filter: AQ40/BWL/MC/ZG/Naxx raid drops + own-faction PvP (23302) present; opposite-faction PvP (22882) strictly excluded!
+local legsRaid = ns.SlotCatalog.GetSlotCandidates(7, repTsinro, {
+	sourceFilter = "raid", includeUpcoming = true, includeEndgame = true,
+	isCompletedFn = function() return false end,
+})
+local hasRaidDrop, hasOracleToken, hasOwnPvP, hasEnemyPvP = false, false, false, false
+for _, c in ipairs(legsRaid.candidates) do
+	if c.kind == "raid" then hasRaidDrop = true end
+	if c.itemID == 21352 then
+		hasOracleToken = true
+		check(c.raid == true and c.sourceTag == "团本任务" and c.zoneName == "安其拉神殿",
+			"21352 神谕者的长裤 is labeled 团本任务 · 安其拉神殿 (NEVER 单人任务 · 地图 320!)")
+	end
+	if c.itemID == 23302 and c.kind == "pvp" then hasOwnPvP = true end
+	if c.itemID == 22882 then hasEnemyPvP = true end
+end
+check(hasRaidDrop, "Lv.60 Priest Raid filter surfaces Classic 20/40-man raid drops")
+check(hasOracleToken, "Lv.60 Priest Raid filter includes AQ40 T2.5 token quest 21352")
+check(hasOwnPvP and not hasEnemyPvP, "Alliance Lv.60 Priest sees own-faction PvP 23302 and NEVER Horde 22882")
+
+-- B3. Horde Lv.60 Priest sees Horde PvP 22882 and NEVER Alliance 23302!
+local hordeLegsRaid = ns.SlotCatalog.GetSlotCandidates(7, repH60, {
+	sourceFilter = "raid", includeUpcoming = true, includeEndgame = true,
+	isCompletedFn = function() return false end,
+})
+local hordeOwnPvP, hordeEnemyPvP = false, false
+for _, c in ipairs(hordeLegsRaid.candidates) do
+	if c.itemID == 22882 and c.kind == "pvp" then hordeOwnPvP = true end
+	if c.itemID == 23302 then hordeEnemyPvP = true end
+end
+check(hordeOwnPvP and not hordeEnemyPvP, "Horde Lv.60 Priest sees Horde PvP 22882 and NEVER Alliance 23302")
+
+-- B4. Pre-BiS toggle (includeEndgame = false) cleanly filters out raid drops, raid token quests & PvP!
+local legsPreBis = ns.SlotCatalog.GetSlotCandidates(7, repTsinro, {
+	sourceFilter = "all", includeUpcoming = true, includeEndgame = false,
+	isCompletedFn = function() return false end,
+})
+local leakedEndgame = false
+for _, c in ipairs(legsPreBis.candidates) do
+	if c.kind == "raid" or c.kind == "pvp" or c.kind == "rep" or c.raid == true then leakedEndgame = true end
+end
+check(not leakedEndgame and #legsPreBis.candidates > 0, "includeEndgame=false keeps Pre-BiS cleanly free of Raid/Rep/PvP items")
+
+-- B5. Map 320 resolves to 安其拉神殿, raid quests NEVER enter coveredSlots, and SummarizeQuests tracks raidCount separately!
+check(ns.Compat.GetMapName(320) == "安其拉神殿", "MapID 320 resolves cleanly to 安其拉神殿 (never 地图 320)")
+check(not (repTsinro.coveredSlots[7] and repTsinro.coveredSlots[7].questID == 8593),
+	"AQ40 raid token quest 8593 NEVER blocks AH BOE legs via coveredSlots")
+check(repTsinro.questRoutes and repTsinro.questRoutes.raidCount ~= nil,
+	"SummarizeQuests tracks raidCount separately from soloCount and dungeonCount")
+end)()
+
 print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))
 if failed > 0 then os.exit(1) end

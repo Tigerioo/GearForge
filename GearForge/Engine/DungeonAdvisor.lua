@@ -37,6 +37,12 @@ local QUEST_DUNGEON_KEYWORDS = {
 	{ kw = "尖牙德鲁伊", key = "WC" },
 	{ kw = "监狱",       key = "STK" },
 	{ kw = "怒焰裂谷",   key = "RFC" },
+	{ kw = "领主之厅",   key = "HALL" },
+	{ kw = "洛丹伦废墟", key = "LORD" },
+	{ kw = "湿地挖掘场", key = "EXCV" },
+	{ kw = "达拉然城",   key = "DAL" },
+	{ kw = "黑喉要塞",   key = "BMAW" },
+	{ kw = "造物者平台", key = "SHAPER" },
 }
 
 local BOSS_NAME_ZH = {
@@ -334,13 +340,19 @@ function DungeonAdvisor.SummarizeQuests(snapshot, questList)
 	local items = {}
 	local zoneBuckets = {}
 	local overallBestSlot = {}
-	local soloCount, dungeonCount, milestoneCount = 0, 0, 0
+	local soloCount, dungeonCount, raidCount, milestoneCount = 0, 0, 0, 0
 
 	for _, q in ipairs(questList or {}) do
 		local ownedCnt = (C and C.GetItemCounts and q.itemID and C.GetItemCounts(q.itemID, true)) or 0
 		if ownedCnt == 0 and (q.isEmptySlot or (q.gainPct or 0) >= 6) then
 			items[#items + 1] = q
-			if q.solo then soloCount = soloCount + 1 else dungeonCount = dungeonCount + 1 end
+			if q.raid then
+				raidCount = raidCount + 1
+			elseif q.solo then
+				soloCount = soloCount + 1
+			else
+				dungeonCount = dungeonCount + 1
+			end
 			if q.milestone then milestoneCount = milestoneCount + 1 end
 
 			local sid = q.slotID or 0
@@ -360,12 +372,19 @@ function DungeonAdvisor.SummarizeQuests(snapshot, questList)
 					bestSlotGain = {},
 					soloCount = 0,
 					dungeonCount = 0,
+					raidCount = 0,
 					milestoneCount = 0,
 				}
 				zoneBuckets[zKey] = zb
 			end
 			zb.quests[#zb.quests + 1] = q
-			if q.solo then zb.soloCount = zb.soloCount + 1 else zb.dungeonCount = zb.dungeonCount + 1 end
+			if q.raid then
+				zb.raidCount = zb.raidCount + 1
+			elseif q.solo then
+				zb.soloCount = zb.soloCount + 1
+			else
+				zb.dungeonCount = zb.dungeonCount + 1
+			end
 			if q.milestone then zb.milestoneCount = zb.milestoneCount + 1 end
 			if not zb.bestSlotGain[sid] or (q.gainPct or 0) > zb.bestSlotGain[sid] then
 				zb.bestSlotGain[sid] = q.gainPct or 0
@@ -410,6 +429,7 @@ function DungeonAdvisor.SummarizeQuests(snapshot, questList)
 		slotsCovered = totalSlots,
 		soloCount = soloCount,
 		dungeonCount = dungeonCount,
+		raidCount = raidCount,
 		milestoneCount = milestoneCount,
 		totalGainPct = floor(totalGainPct + 0.5),
 	}
