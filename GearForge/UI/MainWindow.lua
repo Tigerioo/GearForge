@@ -25,6 +25,7 @@ local dungPool = {}
 local cartPool = {}
 local cartBar
 local ahSummaryCard
+local foodBuffBar
 local foodHeaderCard
 local heroCard
 local specMenu
@@ -47,6 +48,7 @@ local routeMode = "quest"      -- "quest" (做任务) | "ah" (用钱买) | "dung
 local questGroupByZone = true  -- true = group quests by starting map/zone; false = flat gain rank
 local foodCategory = "food"    -- "food" | "elixir" | "weapon"
 local foodSortMode = "value"   -- "value" (性价比) | "power" (最高提升) | "cheap" (最便宜)
+local disabledBuffSlots = {}   -- [buffSlotKey] = true when user toggles a slot off in Simulated Buff Bar
 
 local TABS = {
 	{ key = "gear",    label = "装备升级" },
@@ -508,6 +510,134 @@ local function ensureCartBar(parent)
 	return cartBar
 end
 
+local function ensureFoodBuffBar(parent)
+	if foodBuffBar then
+		foodBuffBar:SetParent(parent)
+		return foodBuffBar
+	end
+	local T = ns.Theme
+	foodBuffBar = CreateFrame("Frame", "GearForgeFoodBuffBar", parent)
+	foodBuffBar:SetHeight(116)
+	T.StylePanel(foodBuffBar, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.jade })
+
+	local title = T.CreateFontString(foodBuffBar, 11, T.Colors.amberBright, "LEFT")
+	title:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -7)
+	title:SetWidth(278)
+	title:SetWordWrap(false)
+	foodBuffBar._title = title
+
+	local addAllBtn = T.CreateGhostButton(foodBuffBar, 102, 20, "一键补缺入清单", T.Colors.jade, true)
+	addAllBtn:SetPoint("TOPRIGHT", foodBuffBar, "TOPRIGHT", -8, -5)
+	foodBuffBar._addAllBtn = addAllBtn
+
+	foodBuffBar._slotBtns = {}
+	for i = 1, 16 do
+		local sb = CreateFrame("Button", "GearForgeBuffSimSlot" .. tostring(i), foodBuffBar)
+		sb:SetSize(26, 38)
+		sb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+		local icBox = CreateFrame("Frame", nil, sb)
+		icBox:SetSize(24, 24)
+		icBox:SetPoint("TOP", sb, "TOP", 0, 0)
+		T.StylePanel(icBox, T.Colors.bgInset, T.Colors.border)
+		sb._icBox = icBox
+
+		local tex = icBox:CreateTexture(nil, "ARTWORK")
+		tex:SetPoint("TOPLEFT", icBox, "TOPLEFT", 2, -2)
+		tex:SetPoint("BOTTOMRIGHT", icBox, "BOTTOMRIGHT", -2, 2)
+		tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		sb._tex = tex
+
+		local dot = icBox:CreateTexture(nil, "OVERLAY", nil, 6)
+		dot:SetSize(6, 6)
+		dot:SetPoint("TOPRIGHT", icBox, "TOPRIGHT", -1, -1)
+		dot:SetTexture(T.WHITE)
+		dot:SetVertexColor(T.Unpack(T.Colors.green))
+		dot:Hide()
+		sb._dot = dot
+
+		local lbl = T.CreateFontString(sb, 9, T.Colors.textSub, "CENTER")
+		lbl:SetPoint("BOTTOM", sb, "BOTTOM", 0, 0)
+		lbl:SetWidth(30)
+		lbl:SetWordWrap(false)
+		sb._lbl = lbl
+
+		sb:SetScript("OnEnter", function(self)
+			local sl = self._slotData
+			if not (sl and GameTooltip) then return end
+			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+			GameTooltip:SetText(sl.name or "增益槽", T.Unpack(T.Colors.amberBright))
+			local isOff = disabledBuffSlots[sl.key] == true
+			local stLine = sl.active
+				and ("当前状态：已生效（" .. (sl.activeBuffName or "激活中") .. "）")
+				or ((sl.bagCount or 0) > 0 and ("当前状态：背包已有 x" .. tostring(sl.bagCount) .. "（" .. (sl.bagItemName or sl.itemName or "") .. "）")
+					or "当前状态：未激活")
+			local stCol = sl.active and T.Colors.green or ((sl.bagCount or 0) > 0 and T.Colors.jade or T.Colors.orange)
+			GameTooltip:AddLine(stLine .. (isOff and " [模拟已取消]" or " [已纳入模拟]"), stCol[1], stCol[2], stCol[3], true)
+			local pTxt = (sl.effectivePrice and sl.effectivePrice > 0) and (" · " .. ns.Compat.FormatMoneyPlain(sl.effectivePrice)) or ""
+			GameTooltip:AddLine(string.format("推荐：【%s】%s%s", sl.itemName or "", (sl.effect and sl.effect ~= "") and (" " .. sl.effect) or "", pTxt), 0.96, 0.94, 0.91, true)
+			if sl.rule and sl.rule ~= "" then
+				GameTooltip:AddLine(" ")
+				GameTooltip:AddLine("60级叠加规则：" .. sl.rule, 0.26, 0.83, 0.77, true)
+			end
+			if sl.alternatives and #sl.alternatives > 1 then
+				GameTooltip:AddLine(" ")
+				GameTooltip:AddLine(string.format("同槽互斥备选（共 %d 种，同时仅生效 1 种）：", sl.altCount or #sl.alternatives), 0.72, 0.67, 0.63)
+				for idx2, alt in ipairs(sl.alternatives) do
+					if idx2 <= 4 then
+						local ap = (alt.effectivePrice and alt.effectivePrice > 0) and (" [" .. ns.Compat.FormatMoneyPlain(alt.effectivePrice) .. "]") or ""
+						GameTooltip:AddLine(string.format("  - %s：%s%s", alt.name or "", alt.shortEffect or alt.effect or "", ap), 0.82, 0.78, 0.74, true)
+					end
+				end
+			end
+			GameTooltip:AddLine(" ")
+			GameTooltip:AddLine(sl.isFree and "左键：勾选/取消模拟统计 · 右键：前往露营睡袋页" or "左键：勾选/取消模拟统计 · 右键：加购物清单 / 拍卖行搜索", 0.56, 0.52, 0.48)
+			GameTooltip:Show()
+		end)
+		sb:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+		sb:SetScript("OnClick", function(self, btn)
+			local sl = self._slotData
+			if not sl then return end
+			if btn == "RightButton" then
+				if sl.key == "camp_buff" then
+					MainWindow.OpenTab("camp")
+				elseif ns.PriceEngine and ns.PriceEngine.IsAHOpen() and sl.itemID then
+					executeAction("ah", { itemID = sl.itemID, itemName = sl.itemName })
+				elseif ns.ShoppingList and sl.itemID then
+					ns.ShoppingList.Add({
+						itemID = sl.itemID,
+						name = sl.itemName,
+						qty = sl.defaultBuyQty or 5,
+						kind = "food",
+						slotName = sl.short,
+						note = sl.name,
+					})
+					MainWindow.Refresh()
+				end
+			else
+				MainWindow.ToggleBuffSimSlot(sl.key)
+			end
+		end)
+		sb:Hide()
+		foodBuffBar._slotBtns[i] = sb
+	end
+
+	local statsLine = T.CreateFontString(foodBuffBar, 10, T.Colors.green, "LEFT")
+	statsLine:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -74)
+	statsLine:SetWidth(382)
+	statsLine:SetWordWrap(false)
+	foodBuffBar._statsLine = statsLine
+
+	local metaLine = T.CreateFontString(foodBuffBar, 10, T.Colors.textSub, "LEFT")
+	metaLine:SetPoint("TOPLEFT", foodBuffBar, "TOPLEFT", 10, -92)
+	metaLine:SetWidth(382)
+	metaLine:SetWordWrap(false)
+	foodBuffBar._metaLine = metaLine
+
+	foodBuffBar:Hide()
+	return foodBuffBar
+end
+
 local function ensureFoodHeaderCard(parent)
 	if foodHeaderCard then
 		foodHeaderCard:SetParent(parent)
@@ -515,38 +645,32 @@ local function ensureFoodHeaderCard(parent)
 	end
 	local T = ns.Theme
 	foodHeaderCard = CreateFrame("Frame", "GearForgeFoodHeaderCard", parent)
-	foodHeaderCard:SetSize(386, 86)
-	T.StylePanel(foodHeaderCard, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.green })
+	foodHeaderCard:SetHeight(58)
+	T.StylePanel(foodHeaderCard, T.Colors.bgCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.green })
 
-	local line1 = T.CreateFontString(foodHeaderCard, 11, T.Colors.amberBright, "LEFT")
-	line1:SetPoint("TOPLEFT", foodHeaderCard, "TOPLEFT", 12, -8)
-	line1:SetWidth(364)
-	line1:SetWordWrap(false)
-	foodHeaderCard._line1 = line1
-
-	local cFood = T.CreateGhostButton(foodHeaderCard, 118, 22, "食物排行", T.Colors.green, true)
-	cFood:SetPoint("TOPLEFT", foodHeaderCard, "TOPLEFT", 10, -28)
+	local cFood = T.CreateGhostButton(foodHeaderCard, 124, 22, "食物排行", T.Colors.green, true)
+	cFood:SetPoint("TOPLEFT", foodHeaderCard, "TOPLEFT", 10, -6)
 	cFood:SetScript("OnClick", function()
 		foodCategory = "food"
 		MainWindow.Refresh()
 	end)
 
-	local cElix = T.CreateGhostButton(foodHeaderCard, 118, 22, "药剂/合剂", T.Colors.jade, true)
+	local cElix = T.CreateGhostButton(foodHeaderCard, 124, 22, "药剂/合剂", T.Colors.jade, true)
 	cElix:SetPoint("LEFT", cFood, "RIGHT", 6, 0)
 	cElix:SetScript("OnClick", function()
 		foodCategory = "elixir"
 		MainWindow.Refresh()
 	end)
 
-	local cWeap = T.CreateGhostButton(foodHeaderCard, 118, 22, "武器/卷轴", T.Colors.amberBright, true)
+	local cWeap = T.CreateGhostButton(foodHeaderCard, 124, 22, "武器/卷轴", T.Colors.amberBright, true)
 	cWeap:SetPoint("LEFT", cElix, "RIGHT", 6, 0)
 	cWeap:SetScript("OnClick", function()
 		foodCategory = "weapon"
 		MainWindow.Refresh()
 	end)
 
-	local scanBtn = T.CreatePrimaryButton(foodHeaderCard, 366, 24, "一键扫描全部有益食物价格")
-	scanBtn:SetPoint("TOPLEFT", foodHeaderCard, "TOPLEFT", 10, -56)
+	local scanBtn = T.CreatePrimaryButton(foodHeaderCard, 384, 22, "一键扫描全部有益食物价格")
+	scanBtn:SetPoint("TOPLEFT", foodHeaderCard, "TOPLEFT", 10, -32)
 	foodHeaderCard._scanBtn = scanBtn
 	foodHeaderCard._cats = { food = cFood, elixir = cElix, weapon = cWeap }
 	foodHeaderCard:Hide()
@@ -1067,7 +1191,23 @@ end
 
 local function setRightHeaderChrome(mode)
 	if ahSummaryCard then ahSummaryCard:Hide() end
+	if foodBuffBar then foodBuffBar:Hide() end
 	if foodHeaderCard then foodHeaderCard:Hide() end
+
+	local showSearch = (mode == true or mode == "slot" or mode == "search" or mode == "overview")
+	if win._searchBar and win._rHead then
+		win._rHead:ClearAllPoints()
+		if showSearch then
+			win._searchBar:Show()
+			win._rHead:SetPoint("TOPLEFT", win._searchBar, "BOTTOMLEFT", 0, -6)
+			win._rHead:SetPoint("TOPRIGHT", win._searchBar, "BOTTOMRIGHT", 0, -6)
+		else
+			win._searchBar:Hide()
+			win._rHead:SetPoint("TOPLEFT", win._rightPane, "TOPLEFT", 0, 0)
+			win._rHead:SetPoint("TOPRIGHT", win._rightPane, "TOPRIGHT", 0, 0)
+		end
+	end
+
 	if mode == true or mode == "slot" then
 		win._baseCard:Show()
 		win._filterBar:ClearAllPoints()
@@ -1088,6 +1228,23 @@ local function setRightHeaderChrome(mode)
 		win._scroll:ClearAllPoints()
 		win._scroll:SetPoint("TOPLEFT", win._filterBar, "BOTTOMLEFT", 0, -6)
 		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
+	elseif mode == "food" then
+		win._baseCard:Hide()
+		win._filterBar:Hide()
+		if win._routeBar then win._routeBar:Hide() end
+		local bbar = ensureFoodBuffBar(win._rightPane)
+		bbar:ClearAllPoints()
+		bbar:SetPoint("TOPLEFT", win._rHead, "BOTTOMLEFT", 0, -6)
+		bbar:SetPoint("TOPRIGHT", win._rHead, "BOTTOMRIGHT", 0, -6)
+		bbar:Show()
+		local fcard = ensureFoodHeaderCard(win._rightPane)
+		fcard:ClearAllPoints()
+		fcard:SetPoint("TOPLEFT", bbar, "BOTTOMLEFT", 0, -6)
+		fcard:SetPoint("TOPRIGHT", bbar, "BOTTOMRIGHT", 0, -6)
+		fcard:Show()
+		win._scroll:ClearAllPoints()
+		win._scroll:SetPoint("TOPLEFT", fcard, "BOTTOMLEFT", 0, -6)
+		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
 	elseif mode == "routes" then
 		win._baseCard:Hide()
 		win._filterBar:Hide()
@@ -1100,7 +1257,7 @@ local function setRightHeaderChrome(mode)
 		win._filterBar:Hide()
 		if win._routeBar then win._routeBar:Hide() end
 		win._scroll:ClearAllPoints()
-		win._scroll:SetPoint("TOPLEFT", win._rTitle:GetParent(), "BOTTOMLEFT", 0, -6)
+		win._scroll:SetPoint("TOPLEFT", win._rHead, "BOTTOMLEFT", 0, -6)
 		win._scroll:SetPoint("BOTTOMRIGHT", win._rightPane, "BOTTOMRIGHT", 0, 0)
 	end
 end
@@ -1571,7 +1728,7 @@ local function renderOverviewTab(report, child)
 	hideUnusedCands(0)
 	hideUnusedDungeons(0)
 	hideUnusedCart(0)
-	setRightHeaderChrome(false)
+	setRightHeaderChrome("overview")
 
 	win._rTitle:SetText("全身战备总览（里程碑 + 跨部位性价比 Top）")
 	win._modeBtn:SetLabel("返回孔位")
@@ -2490,7 +2647,7 @@ local function renderFoodTab(report, child)
 	hideUnusedCands(0)
 	hideUnusedDungeons(0)
 	hideUnusedCart(0)
-	setRightHeaderChrome(false)
+	setRightHeaderChrome("food")
 
 	local cons = report.consumables or {}
 	local ahOpen = ns.PriceEngine and ns.PriceEngine.IsAHOpen()
@@ -2506,11 +2663,9 @@ local function renderFoodTab(report, child)
 	end
 
 	local pricedInCat = 0
-	local topPriced = nil
 	for _, it in ipairs(ranked) do
 		if it.effectivePrice and it.effectivePrice > 0 then
 			pricedInCat = pricedInCat + 1
-			if not topPriced then topPriced = it end
 		end
 	end
 
@@ -2527,22 +2682,107 @@ local function renderFoodTab(report, child)
 	end)
 	win._modeBtn:Show()
 
-	-- Top Summary + Category Switch + 1-Click AH Scan Card
-	local fcard = ensureFoodHeaderCard(child)
-	fcard:ClearAllPoints()
-	fcard:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
+	-- 1. Populate Pinned Simulated Stackable Buff Bar (Classic 60 / Forever 1.60.1)
+	local bbar = ensureFoodBuffBar(win._rightPane)
+	local lo = cons.buffLoadout or { slots = {}, maxCount = 0, activeCount = 0 }
+	local sum = (ns.ConsumableAdvisor and ns.ConsumableAdvisor.SummarizeLoadout)
+		and ns.ConsumableAdvisor.SummarizeLoadout(lo, disabledBuffSlots)
+		or { enabledCount = 0, maxCount = 0, activeEnabled = 0, statsText = "", totalCost = 0, pricedSlots = 0, missingEntries = {} }
 
-	local buffSummary = string.format("进食:%s · 药剂:%s · 武器:%s",
-		cons.hasFoodBuff and "|cff58C98F生效|r" or "|cffF2B653缺|r",
-		cons.hasElixirBuff and "|cff58C98F生效|r" or "|cffF2B653缺|r",
-		cons.hasWeaponBuff and "|cff58C98F已涂|r" or "|cffF2B653缺|r")
-	if topPriced then
-		fcard._line1:SetText(string.format("#1推荐【%s】%s(%s级) | %s",
-			topPriced.name or "", ns.Compat.FormatMoneyPlain(topPriced.effectivePrice), topPriced.grade or "S", buffSummary))
+	local slots = lo.slots or {}
+	local nSlots = #slots
+	if sum.enabledCount < nSlots then
+		bbar._title:SetText(string.format("模拟可叠 BUFF 栏（已生效 %d · 勾选 %d / 最多 %d 个）",
+			lo.activeCount or 0, sum.enabledCount or 0, nSlots))
 	else
-		fcard._line1:SetText(buffSummary .. " | 扫拍卖行后自动按性价比排名")
+		bbar._title:SetText(string.format("模拟可叠 BUFF 栏（已生效 %d / 最多可叠 %d 个）",
+			lo.activeCount or 0, nSlots))
 	end
 
+	local missN = #(sum.missingEntries or {})
+	bbar._addAllBtn:SetLabel(missN > 0 and string.format("补缺入清单(%d)", missN) or "已全齐/在包")
+	bbar._addAllBtn:SetScript("OnClick", function()
+		if missN > 0 and ns.ShoppingList then
+			local added = ns.ShoppingList.AddMany(sum.missingEntries)
+			ns.Print(string.format("已将模拟 BUFF 栏中 %d 项缺口食药一键加入跨角色购物清单！", added))
+			MainWindow.Refresh()
+		else
+			ns.Print("当前勾选的食药 BUFF 均已生效或已在背包中！")
+		end
+	end)
+
+	local iconSz, cellW, gap = 26, 28, 3
+	if nSlots == 13 then
+		iconSz, cellW, gap = 24, 26, 3
+	elseif nSlots >= 14 then
+		iconSz, cellW, gap = 22, 24, 3
+	end
+	local x0 = 10
+	for i = 1, 16 do
+		local sb = bbar._slotBtns[i]
+		local sl = slots[i]
+		if sl and i <= 16 then
+			sb._slotData = sl
+			sb:SetSize(cellW, 38)
+			sb._icBox:SetSize(iconSz, iconSz)
+			sb:ClearAllPoints()
+			sb:SetPoint("TOPLEFT", bbar, "TOPLEFT", x0 + (i - 1) * (cellW + gap), -28)
+
+			local texPath = (sl.key == "camp_buff")
+				and "Interface\\Icons\\Spell_Fire_Fire"
+				or ns.Compat.GetItemIcon(sl.itemID)
+			sb._tex:SetTexture(texPath)
+
+			local isOff = (disabledBuffSlots[sl.key] == true)
+			if isOff then
+				T.SetBorderColor(sb._icBox, T.Colors.border)
+				sb._tex:SetVertexColor(0.35, 0.32, 0.30, 0.55)
+				sb._dot:Hide()
+				sb._lbl:SetTextColor(T.Unpack(T.Colors.textDim))
+			elseif sl.active then
+				T.SetBorderColor(sb._icBox, T.Colors.green)
+				sb._tex:SetVertexColor(1, 1, 1, 1)
+				sb._dot:SetVertexColor(T.Unpack(T.Colors.green))
+				sb._dot:Show()
+				sb._lbl:SetTextColor(T.Unpack(T.Colors.green))
+			elseif sl.status == "bag" then
+				T.SetBorderColor(sb._icBox, T.Colors.jade)
+				sb._tex:SetVertexColor(1, 1, 1, 1)
+				sb._dot:SetVertexColor(T.Unpack(T.Colors.jade))
+				sb._dot:Show()
+				sb._lbl:SetTextColor(T.Unpack(T.Colors.jade))
+			else
+				T.SetBorderColor(sb._icBox, T.Colors.amber)
+				sb._tex:SetVertexColor(0.86, 0.82, 0.78, 0.92)
+				sb._dot:Hide()
+				sb._lbl:SetTextColor(T.Unpack(T.Colors.textSub))
+			end
+			sb._lbl:SetText(sl.short or "")
+			sb:Show()
+		else
+			sb._slotData = nil
+			sb:Hide()
+		end
+	end
+
+	local statPrefix = (sum.enabledCount < nSlots) and "已勾总加成：" or "满Buff总加成："
+	bbar._statsLine:SetText(statPrefix .. (sum.statsText or ""))
+
+	local metaParts = {}
+	if (sum.totalCost or 0) > 0 then
+		metaParts[#metaParts + 1] = string.format("估价 %s(%d/%d已出价)",
+			ns.Compat.FormatMoneyPlain(sum.totalCost), sum.pricedSlots or 0, sum.enabledCount or 0)
+	else
+		metaParts[#metaParts + 1] = "扫AH后自动算满Buff花销"
+	end
+	if lo.canDualWield then
+		metaParts[#metaParts + 1] = "双持主副手可各涂1个"
+	end
+	metaParts[#metaParts + 1] = "左键勾选 · 悬停看互斥规则"
+	bbar._metaLine:SetText(table.concat(metaParts, " | "))
+
+	-- 2. Populate Pinned Category Switch + 1-Click AH Scan Card
+	local fcard = ensureFoodHeaderCard(win._rightPane)
 	local cats = fcard._cats
 	cats.food:SetLabel(string.format("食物(%d)", cons.foodTotal or 0))
 	cats.elixir:SetLabel(string.format("药剂(%d)", cons.elixirTotal or 0))
@@ -2571,9 +2811,9 @@ local function renderFoodTab(report, child)
 			ns.Navigator.NavigateToAuctioneer("去拍卖行扫描全部有益食药")
 		end)
 	end
-	fcard:Show()
 
-	local y = 92
+	-- 3. Render Scrollable Ranked Consumable List starting cleanly at y = 0 (zero clipping!)
+	local y = 0
 	local usedRows = 0
 	for idx, item in ipairs(ranked) do
 		usedRows = usedRows + 1
@@ -2809,6 +3049,25 @@ function MainWindow.SetFoodSortMode(sm)
 		foodSortMode = sm
 		MainWindow.Refresh()
 	end
+end
+
+function MainWindow.ToggleBuffSimSlot(slotKey)
+	if not slotKey then return end
+	if disabledBuffSlots[slotKey] then
+		disabledBuffSlots[slotKey] = nil
+	else
+		disabledBuffSlots[slotKey] = true
+	end
+	MainWindow.Refresh()
+end
+
+function MainWindow.ResetBuffSim()
+	disabledBuffSlots = {}
+	MainWindow.Refresh()
+end
+
+function MainWindow.GetDisabledBuffSlots()
+	return disabledBuffSlots
 end
 
 function MainWindow.Refresh()

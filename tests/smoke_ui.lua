@@ -439,10 +439,26 @@ check(#sim.scanSent > beforeFoodScan and _G.GearForgeAHCompanion._progBar:IsShow
 	"/gf scan food triggers full beneficial food batch scan with live progress bar")
 ns.PriceEngine.CancelScan()
 
--- Also verify MainWindow Food Tab full ranking deck & sort controls
+-- Also verify MainWindow Food Tab Simulated Stackable Buff Bar & full ranking deck
 ns.MainWindow.OpenTab("food")
+check(_G.GearForgeFoodBuffBar ~= nil and _G.GearForgeFoodBuffBar:IsShown(),
+	"MainWindow food tab renders pinned Simulated Stackable Buff Bar")
 check(_G.GearForgeFoodHeaderCard ~= nil and _G.GearForgeFoodHeaderCard:IsShown(),
-	"MainWindow food tab renders full coverage Food Header Card")
+	"MainWindow food tab renders pinned Food Header Card below Buff Bar")
+check(not _G.GearForgeSearchBar:IsShown(),
+	"Global gear search bar hides cleanly on non-gear tabs to maximize buff/list space")
+check(_G.GearForgeBuffSimSlot1 ~= nil and _G.GearForgeBuffSimSlot1:IsShown(),
+	"Simulated Buff Bar creates clickable buff slot icons")
+local titleBefore = _G.GearForgeFoodBuffBar._title:GetText()
+_G.GearForgeBuffSimSlot1:Click("LeftButton")
+check(_G.GearForgeFoodBuffBar._title:GetText() ~= titleBefore,
+	"Left-clicking a buff slot toggles it in the simulator & updates header count")
+_G.GearForgeBuffSimSlot1:Click("LeftButton")
+ns.ShoppingList.ClearAll()
+_G.GearForgeFoodBuffBar._addAllBtn:Click("LeftButton")
+check(ns.ShoppingList.GetPendingCount() > 0,
+	"Clicking 补缺入清单 adds missing buff consumables to Shopping List in 1 click")
+ns.ShoppingList.ClearAll()
 ns.MainWindow.SetFoodCategory("elixir")
 ns.MainWindow.SetFoodSortMode("cheap")
 ns.MainWindow.SetFoodCategory("food")

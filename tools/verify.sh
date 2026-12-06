@@ -88,6 +88,7 @@ promised_labels = [
     "一键搜索下一待购", "一键购买", "扫描清单物价", "清空已购",
     "无限服露营 / 睡袋 / 营火体检", "自己附魔", "去买材料",
     "自烹更省 · 打开烹饪", "去拍卖行购买", "排序:性价比",
+    "模拟可叠 BUFF 栏", "一键补缺入清单", "满Buff总加成",
 ]
 miss_lbl = [b for b in promised_labels if b not in lua_all]
 if miss_lbl:

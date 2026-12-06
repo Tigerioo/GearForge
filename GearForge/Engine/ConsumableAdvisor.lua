@@ -18,6 +18,165 @@ local ipairs, pairs, max, floor, sort = ipairs, pairs, math.max, math.floor, tab
 local FOOD_BUFF_KEYWORDS = { "进食充分", "Well Fed", "饱腹", "烹饪" }
 local ELIXIR_BUFF_KEYWORDS = { "药剂", "Elixir", "合剂", "Flask", "巨人之力", "猫鼬", "强效奥法", "强效敏捷", "坚韧", "魔血", "凶猛", "灰熊", "狡诈" }
 
+-- Classic 60 / WoW: Forever 1.60.1 Authoritative Independent Consumable Buff Stacking Channels
+-- (Unlike TBC+, Classic 60 has NO 2-elixir Battle/Guardian cap: each channel below stacks simultaneously!)
+local BUFF_SLOT_DEFS = {
+	{
+		key = "well_fed", short = "食物", name = "进食充分（食物位）", cat = "food",
+		rule = "同时仅生效 1 种常规烹饪食物；可与朗姆酒、全部药剂、合剂、武器油和营火叠加。",
+		keywords = { "进食充分", "Well Fed", "饱腹", "沙漠肉丸", "甜爪", "奇美拉", "神圣太阳果" },
+	},
+	{
+		key = "alcohol", short = "酒饮", name = "可叠酒饮（朗姆/烈酒位）", cat = "food",
+		rule = "60级独立酒类增益位！与进食充分食物、坚韧药剂、泰坦合剂完全叠加，同类朗姆酒/克雷格烈酒互斥。",
+		keywords = { "朗姆酒", "戈多克绿酒", "克雷格", "Rumsey", "Grog", "Stout" },
+	},
+	{
+		key = "flask", short = "合剂", name = "2小时合剂（合剂位）", cat = "elixir",
+		rule = "独立合剂位，死亡不消失！与全部药剂、食物、酒饮、武器油同时叠加；各类合剂之间互斥。",
+		keywords = { "合剂", "Flask", "泰坦", "超级能量", "精炼智慧", "多重抗性", "自然精准", "自然侵攻", "自然精确", "自然迅捷" },
+	},
+	{
+		key = "elixir_str", short = "力量", name = "力量药剂 / 魂能之力位", cat = "elixir",
+		rule = "与敏捷/猫鼬、火酒/攻强、食物、合剂完全叠加；巨人/强效力量/凶猛/灰熊/蛮力/魂能之力/力量卷轴互相覆盖。",
+		keywords = { "力量", "巨人", "增长药剂", "蛮力", "凶猛", "灰熊", "魂能之力", "Giants", "Strength", "Juju Power" },
+	},
+	{
+		key = "elixir_agi", short = "敏捷", name = "敏捷 / 猫鼬药剂位", cat = "elixir",
+		rule = "与力量药剂、冬泉火酒/攻强、食物、合剂完全叠加；猫鼬/强效敏捷/狡诈/敏捷卷轴互相覆盖。",
+		keywords = { "猫鼬", "敏捷", "狡诈", "Mongoose", "Agility" },
+	},
+	{
+		key = "elixir_ap", short = "攻强", name = "攻强 / 火酒 / 魂能之击位", cat = "food",
+		rule = "近战必叠独立攻强位！与力量药剂和猫鼬药剂同时生效；冬泉火酒、提纯火酒、魂能之击互相覆盖。",
+		keywords = { "火酒", "魂能之击", "威力药剂", "Firewater", "Juju Might" },
+	},
+	{
+		key = "haste_juju", short = "攻速", name = "攻速爆发（魂能之速位）", cat = "food",
+		rule = "独立物理攻速位，可与火酒/魂能之击、猫鼬、力量药剂同时叠加（短时爆发）。",
+		keywords = { "魂能之速", "Juju Flurry" },
+	},
+	{
+		key = "elixir_sp", short = "法伤", name = "通用法伤（奥法药剂位）", cat = "elixir",
+		rule = "可与专系法伤药剂（暗影/火力/冰霜/自然）、超级能量合剂、法伤食物、巫师之油同时叠加！",
+		keywords = { "奥法药剂", "奥术能量", "Arcane Elixir" },
+	},
+	{
+		key = "elixir_school", short = "专系", name = "专系法伤药剂位", cat = "elixir",
+		rule = "60级法系核心叠加机制：暗影之力/火力/冰霜之力/自然能量/神圣能量可与强效奥法药剂同时生效！",
+		keywords = { "暗影之力", "火力", "冰霜之力", "自然能量", "神圣能量", "Shadow Power", "Firepower", "Frost Power" },
+	},
+	{
+		key = "elixir_heal", short = "治疗", name = "治疗能量（牧师/恢复药剂位）", cat = "elixir",
+		rule = "独立治疗效果药剂位，与魔血回蓝、智力、精神、治疗食物、卓越法力之油及合剂同时叠加。",
+		keywords = { "牧师药剂", "邪恶恢复", "治疗能量" },
+	},
+	{
+		key = "elixir_mpr", short = "回蓝", name = "回蓝药剂（魔血药剂位）", cat = "elixir",
+		rule = "独立每5秒回蓝位，与奥法/治疗药剂、智力/精神药剂、鼠尾鱼/夜鳞鱼汤、法力之油全部叠加。",
+		keywords = { "魔血", "Mageblood" },
+	},
+	{
+		key = "elixir_int", short = "智力", name = "智力药剂 / 智力卷轴位", cat = "elixir",
+		rule = "独立智力位，与奥法/专系法伤、魔血、合剂叠加；强效聪颖/夜枭/先知/智力卷轴互相覆盖。",
+		keywords = { "聪颖", "智慧药剂", "智力", "先知药剂", "夜枭", "Intellect", "Sages" },
+	},
+	{
+		key = "elixir_spi", short = "精神", name = "精神药剂 / 精神卷轴位", cat = "elixir",
+		rule = "独立精神位（若已喝含精神的夜枭/先知药剂则无需重复）；可与魔血/治疗/食物同时叠加。",
+		keywords = { "精神药剂", "精神卷轴", "Spirit" },
+	},
+	{
+		key = "elixir_hp", short = "生命", name = "生命上限（坚韧/巨鲸药剂位）", cat = "elixir",
+		rule = "独立生命上限位，与泰坦合剂、朗姆酒、耐力食物全部叠加！各档坚韧药剂之间互相覆盖。",
+		keywords = { "坚韧", "巨鲸", "Fortitude" },
+	},
+	{
+		key = "elixir_armor", short = "护甲", name = "护甲防御（防御药剂/保护卷轴位）", cat = "elixir",
+		rule = "独立护甲防御位，与坚韧、巨魔之血、攻击药剂全部叠加；强效防御/密集阵/保护卷轴互相覆盖。",
+		keywords = { "防御", "密集阵", "保护卷轴", "Defense", "Protection" },
+	},
+	{
+		key = "elixir_hpr", short = "回血", name = "持续回血（巨魔之血药剂位）", cat = "elixir",
+		rule = "独立每5秒回血位，与坚韧药剂、防御药剂及全部输出药剂完全叠加。",
+		keywords = { "巨魔之血", "Troll's Blood" },
+	},
+	{
+		key = "scroll_sta", short = "耐卷", name = "耐力卷轴位", cat = "weapon",
+		rule = "单刷/无牧师时可与坚韧药剂、朗姆酒、食物叠加；团队中有牧师【真言术：韧】时会被覆盖。",
+		keywords = { "耐力卷轴", "真言术：韧", "坚韧祷言", "Stamina", "Fortitude" },
+	},
+	{
+		key = "elixir_arthas", short = "光环", name = "阿尔萨斯的礼物（独立光环位）", cat = "elixir",
+		rule = "60级独立特殊药剂位，+10暗抗并附带近战反伤易伤光环，不与其他任何药剂冲突！",
+		keywords = { "阿尔萨斯的礼物", "Gift of Arthas" },
+	},
+	{
+		key = "weapon_mh", short = "武器", name = "武器临时增益（磨刀石/巫师油位）", cat = "weapon",
+		rule = "涂抹在武器上的独立增益，不占 Buff 上限且与全部食药/合剂叠加（双持职业主副手可各涂 1 个！）。",
+		keywords = {},
+	},
+	{
+		key = "camp_buff", short = "营火", name = "无限服营火增益（1小时独立位）", cat = "camp",
+		rule = "魔兽世界无限服专属 1 小时营地增益，免费获取且与以上全部食物、药剂、合剂、武器油同时叠加！",
+		keywords = { "营火", "营地", "露营" },
+		spellID = 1229741,
+		itemID = 279981,
+	},
+}
+
+local BUFF_SLOT_BY_KEY = {}
+for idx, def in ipairs(BUFF_SLOT_DEFS) do
+	def.order = idx
+	BUFF_SLOT_BY_KEY[def.key] = def
+end
+
+local ALCOHOL_IDS = { [20709] = true, [21114] = true, [21151] = true, [18269] = true, [18284] = true }
+local AP_STACK_IDS = { [12820] = true, [12460] = true }
+
+local function classifyBuffSlot(ent)
+	local iid = ent.itemID
+	local st = ent.stats or {}
+	if ent.group == "food" then
+		if ent.stack then
+			if ALCOHOL_IDS[iid] then return "alcohol" end
+			if AP_STACK_IDS[iid] then return "elixir_ap" end
+			if iid == 12451 then return "elixir_str" end
+			if iid == 12450 then return "haste_juju" end
+			return "alcohol"
+		end
+		return "well_fed"
+	end
+	if ent.id == "flask" then return "flask" end
+	if ent.id == "weapon_oil" then return "weapon_mh" end
+	if ent.id == "scroll" then
+		if (st.str or 0) > 0 then return "elixir_str" end
+		if (st.agi or 0) > 0 then return "elixir_agi" end
+		if (st.int or 0) > 0 then return "elixir_int" end
+		if (st.spi or 0) > 0 then return "elixir_spi" end
+		if (st.armor or 0) > 0 then return "elixir_armor" end
+		if (st.sta or 0) > 0 then return "scroll_sta" end
+		return "scroll_sta"
+	end
+	-- Combat elixirs
+	if iid == 9088 then return "elixir_arthas" end
+	if (st.spFire or 0) > 0 or (st.spFrost or 0) > 0 or (st.spShadow or 0) > 0 or (st.spNature or 0) > 0 or (st.spHoly or 0) > 0 then
+		return "elixir_school"
+	end
+	if (st.sp or 0) > 0 then return "elixir_sp" end
+	if (st.heal or 0) > 0 then return "elixir_heal" end
+	if (st.str or 0) > 0 then return "elixir_str" end
+	if (st.agi or 0) > 0 then return "elixir_agi" end
+	if (st.ap or 0) > 0 then return "elixir_ap" end
+	if (st.int or 0) > 0 then return "elixir_int" end
+	if (st.mpr or 0) > 0 then return "elixir_mpr" end
+	if (st.hp or 0) > 0 or ((st.sta or 0) > 0 and (st.spi or 0) > 0) then return "elixir_hp" end
+	if (st.spi or 0) > 0 then return "elixir_spi" end
+	if (st.armor or 0) > 0 or (st.defense or 0) > 0 then return "elixir_armor" end
+	if (st.hpr or 0) > 0 then return "elixir_hpr" end
+	return "elixir_hp"
+end
+
 local tooltipStatCache = {} -- [itemID] = { stats = {...}, desc = "..." } or false
 
 local function hasBuffMatching(buffs, keywords)
@@ -602,9 +761,175 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 	end
 
 	local allList = {}
-	for _, it in ipairs(foods) do allList[#allList + 1] = it end
-	for _, it in ipairs(elixirs) do allList[#allList + 1] = it end
-	for _, it in ipairs(weapons) do allList[#allList + 1] = it end
+	for _, it in ipairs(foods) do
+		it.buffSlot = classifyBuffSlot(it)
+		allList[#allList + 1] = it
+	end
+	for _, it in ipairs(elixirs) do
+		it.buffSlot = classifyBuffSlot(it)
+		allList[#allList + 1] = it
+	end
+	for _, it in ipairs(weapons) do
+		it.buffSlot = classifyBuffSlot(it)
+		allList[#allList + 1] = it
+	end
+
+	-- 4. Build Classic 60 / Forever 1.60.1 Simultaneous Stackable Buff Loadout Simulator
+	local function isSlotRelevantForSpec(sk)
+		local w = (spec and spec.w) or {}
+		if sk == "elixir_str" then return (w.str or 0) > 0 end
+		if sk == "elixir_agi" then return (w.agi or 0) > 0 end
+		if sk == "elixir_ap" or sk == "haste_juju" then
+			return (w.ap or 0) > 0 or (w.str or 0) > 0 or (w.agi or 0) > 0
+		end
+		if sk == "elixir_sp" or sk == "elixir_school" then
+			return specRole == "caster" or (w.sp or 0) >= 1.2
+		end
+		if sk == "elixir_heal" then
+			return specRole == "healer" or (w.heal or 0) >= 1.2
+		end
+		if sk == "elixir_mpr" then
+			return (w.mpr or 0) > 0 or specRole == "healer" or specRole == "caster"
+		end
+		if sk == "elixir_int" then return (w.int or 0) >= 0.7 end
+		if sk == "elixir_spi" then return (w.spi or 0) >= 0.6 end
+		if sk == "elixir_armor" then return specRole == "tank" or (w.armor or 0) >= 0.02 end
+		if sk == "elixir_arthas" then return specRole == "tank" end
+		return true
+	end
+
+	local bucketItems = {}
+	for _, it in ipairs(allList) do
+		local sk = it.buffSlot
+		if sk and BUFF_SLOT_BY_KEY[sk] and isSlotRelevantForSpec(sk) then
+			local b = bucketItems[sk]
+			if not b then b = {}; bucketItems[sk] = b end
+			b[#b + 1] = it
+		end
+	end
+
+	local campBuffActive = false
+	if opts and opts.campBuffActive ~= nil then
+		campBuffActive = (opts.campBuffActive == true)
+	elseif C.HasBuffSpellID then
+		campBuffActive = C.HasBuffSpellID(1229741)
+	end
+	if not campBuffActive then
+		local mCamp = hasBuffMatching(buffs, BUFF_SLOT_BY_KEY.camp_buff.keywords)
+		if mCamp then campBuffActive = true end
+	end
+
+	local prof = ns.Weights and ns.Weights.GetProficiency and ns.Weights.GetProficiency(snapshot.classFile)
+	local canDW = (prof and level >= (prof.dualWieldLv or 99)) and (specRole == "melee" or specRole == "agility")
+
+	local loadoutSlots = {}
+	local activeSlotCount = 0
+	local inBagSlotCount = 0
+	for _, def in ipairs(BUFF_SLOT_DEFS) do
+		if def.key == "camp_buff" then
+			local st = campBuffActive and "active" or "missing"
+			if campBuffActive then activeSlotCount = activeSlotCount + 1 end
+			loadoutSlots[#loadoutSlots + 1] = {
+				key = def.key,
+				short = def.short,
+				name = def.name,
+				cat = def.cat,
+				rule = def.rule,
+				active = campBuffActive,
+				activeBuffName = campBuffActive and "营火增益(1小时)" or nil,
+				status = st,
+				itemID = def.itemID,
+				itemName = "营火增益（1小时）",
+				effect = "无限服 1 小时营地全属性/经验增益",
+				stats = {},
+				bagCount = 0,
+				effectivePrice = nil,
+				isFree = true,
+				alternatives = {},
+			}
+		else
+			local list = bucketItems[def.key]
+			if list and #list > 0 then
+				-- Rank alternatives inside this stacking channel by max power first, then value/price
+				sort(list, function(a, b)
+					if (a.powerScore or 0) ~= (b.powerScore or 0) then
+						return (a.powerScore or 0) > (b.powerScore or 0)
+					end
+					if (a.valueScore or 0) ~= (b.valueScore or 0) then
+						return (a.valueScore or 0) > (b.valueScore or 0)
+					end
+					return (a.itemID or 0) < (b.itemID or 0)
+				end)
+				local best = list[1]
+				-- Detect live active buff specifically for THIS stacking slot
+				local isAct, actName = false, nil
+				if def.key == "weapon_mh" then
+					isAct = hasWeapBuff
+					actName = (hasMH and hasOH) and "主手+副手已涂抹" or (hasMH and "主手已涂抹" or (hasOH and "副手已涂抹" or nil))
+				else
+					isAct, actName = hasBuffMatching(buffs, def.keywords)
+					if not isAct then
+						for _, alt in ipairs(list) do
+							local hit, hnm = hasBuffMatching(buffs, { alt.name })
+							if hit then isAct, actName = true, hnm; break end
+						end
+					end
+				end
+
+				-- Check if ANY item in this slot is already in bags
+				local bagItem, bagCnt = nil, 0
+				for _, alt in ipairs(list) do
+					if (alt.bagCount or 0) > 0 then
+						bagItem = alt
+						bagCnt = alt.bagCount
+						break
+					end
+				end
+
+				local slotStatus = isAct and "active" or (bagCnt > 0 and "bag" or "missing")
+				if isAct then activeSlotCount = activeSlotCount + 1 end
+				if bagCnt > 0 then inBagSlotCount = inBagSlotCount + 1 end
+
+				local alts = {}
+				for i = 1, math.min(5, #list) do
+					alts[i] = list[i]
+				end
+
+				loadoutSlots[#loadoutSlots + 1] = {
+					key = def.key,
+					short = def.short,
+					name = def.name,
+					cat = def.cat,
+					rule = def.rule,
+					active = isAct,
+					activeBuffName = actName,
+					status = slotStatus,
+					item = best,
+					itemID = best.itemID,
+					itemName = best.name,
+					effect = best.shortEffect or best.effect,
+					stats = best.stats or {},
+					bagCount = bagCnt,
+					bagItemName = bagItem and bagItem.name or nil,
+					effectivePrice = best.effectivePrice,
+					grade = best.grade,
+					defaultBuyQty = best.defaultBuyQty or 5,
+					alternatives = alts,
+					altCount = #list,
+					isDualWieldSlot = (def.key == "weapon_mh" and canDW) and true or false,
+				}
+			end
+		end
+	end
+
+	local buffLoadout = {
+		slots = loadoutSlots,
+		maxCount = #loadoutSlots,
+		activeCount = activeSlotCount,
+		inBagCount = inBagSlotCount,
+		canDualWield = canDW and true or false,
+		spec = spec,
+	}
 
 	return {
 		items = summaryItems,
@@ -627,6 +952,86 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 		hasElixirBuff = hasElixirBuff,
 		hasWeaponBuff = hasWeapBuff,
 		missingBuffCount = missingBuffCount,
+		buffLoadout = buffLoadout,
+	}
+end
+
+-- Aggregate combined stats, estimated gold cost, and missing shopping entries for the Simulated Buff Bar
+function ConsumableAdvisor.SummarizeLoadout(loadout, disabledSlots)
+	local slots = (loadout and loadout.slots) or {}
+	disabledSlots = disabledSlots or {}
+
+	local totalStats = {}
+	local enabledCount, activeEnabled, totalCost, pricedSlots = 0, 0, 0, 0
+	local missingEntries = {}
+
+	for _, sl in ipairs(slots) do
+		if not disabledSlots[sl.key] then
+			enabledCount = enabledCount + 1
+			if sl.active then activeEnabled = activeEnabled + 1 end
+			for k, v in pairs(sl.stats or {}) do
+				if type(v) == "number" and v > 0 then
+					totalStats[k] = (totalStats[k] or 0) + v
+				end
+			end
+			if sl.effectivePrice and sl.effectivePrice > 0 then
+				totalCost = totalCost + sl.effectivePrice
+				pricedSlots = pricedSlots + 1
+			end
+			if (not sl.isFree) and (not sl.active) and ((sl.bagCount or 0) == 0) and sl.itemID then
+				missingEntries[#missingEntries + 1] = {
+					itemID = sl.itemID,
+					name = sl.itemName,
+					qty = sl.defaultBuyQty or 5,
+					kind = "food",
+					slotName = sl.short,
+					note = sl.name,
+				}
+			end
+		end
+	end
+
+	-- Format rich compact total stats string (filtered to spec-relevant stats, with unambiguous units!)
+	local SUM_STAT_ORDER = {
+		{ "str", "力量" }, { "agi", "敏捷" }, { "ap", "攻强" }, { "dmg", "武伤" },
+		{ "sp", "法伤" }, { "heal", "治疗" }, { "spShadow", "暗伤" }, { "spFire", "火伤" },
+		{ "spFrost", "冰伤" }, { "spNature", "自然伤" }, { "spHoly", "神圣伤" },
+		{ "crit", "%暴击" }, { "spellCrit", "%法爆" }, { "hit", "%命中" }, { "spellHit", "%法命" },
+		{ "haste", "%攻速" }, { "int", "智力" }, { "spi", "精神" }, { "mpr", "回蓝/5s" },
+		{ "sta", "耐力" }, { "hp", "生命" }, { "mana", "法力" }, { "armor", "护甲" },
+		{ "defense", "防御" }, { "hpr", "回血/5s" },
+	}
+	local w = (loadout and loadout.spec and loadout.spec.w) or nil
+	local role = (loadout and loadout.spec and loadout.spec.role) or "melee"
+	local function statRelevant(k)
+		if not w then return true end
+		if w[k] and w[k] > 0 then return true end
+		if k == "hp" or k == "hpr" then return true end
+		if k == "mana" and (w.int or 0) > 0 then return true end
+		if k == "haste" and (role == "melee" or role == "agility" or role == "tank") then return true end
+		if k == "dmg" and (role == "melee" or role == "tank") then return true end
+		return false
+	end
+
+	local parts = {}
+	for _, pair in ipairs(SUM_STAT_ORDER) do
+		local k = pair[1]
+		local v = totalStats[k]
+		if v and v > 0 and statRelevant(k) then
+			parts[#parts + 1] = string.format("+%d%s", v, pair[2])
+			if #parts >= 7 then break end
+		end
+	end
+
+	return {
+		enabledCount = enabledCount,
+		maxCount = #slots,
+		activeEnabled = activeEnabled,
+		totalStats = totalStats,
+		statsText = (#parts > 0) and table.concat(parts, " ") or "请至少勾选 1 个食药 BUFF 位查看总加成",
+		totalCost = totalCost,
+		pricedSlots = pricedSlots,
+		missingEntries = missingEntries,
 	}
 end
 

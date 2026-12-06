@@ -993,5 +993,76 @@ end
 check(allPos, "onlyUpgrades=true returns only positive equippable upgrades (" .. #rUpOnly.candidates .. " items)")
 end)()
 
+---------------------------------------------------------------------------
+section("19. Simulated Classic 60 / Forever 1.60.1 Stackable Buff Bar")
+---------------------------------------------------------------------------
+;(function()
+-- A. Lv.60 Fury Warrior: stacks Well Fed + Alcohol + Flask + Str + Agi + AP + Haste + HP + Armor + HPR + Scroll + Weapon + Camp!
+local snapW60 = ns.GearInspector.BuildSnapshot({
+	classFile = "WARRIOR", level = 60, faction = "Alliance", raceFile = "Human", specKey = "fury", slots = {},
+})
+local repW60 = ns.ConsumableAdvisor.Audit(snapW60, {
+	buffs = { { name = "进食充分" }, { name = "猫鼬药剂" } },
+	weaponEnch = true,
+	campBuffActive = true,
+	getBagCountFn = function(iid) return (iid == 21151) and 5 or 0 end,
+	getPriceFn = function(iid)
+		if iid == 13452 then return 45000 end -- Mongoose 4g50s
+		if iid == 12460 then return 30000 end -- Juju Might 3g
+		return nil
+	end,
+})
+local loW = repW60.buffLoadout
+check(loW and loW.maxCount >= 12 and loW.canDualWield == true,
+	"Lv.60 Fury Warrior simulates >= 12 simultaneous stackable buff slots with dual-wield note (got " .. tostring(loW and loW.maxCount) .. ")")
+check(loW.activeCount == 4,
+	"Per-slot live aura detection accurately lights ONLY the 4 active slots (Well Fed + Mongoose + Weapon + Camp; got " .. tostring(loW.activeCount) .. ")")
+
+local slotMapW = {}
+for _, sl in ipairs(loW.slots) do slotMapW[sl.key] = sl end
+check(slotMapW.well_fed and slotMapW.well_fed.active == true, "well_fed slot marked active")
+check(slotMapW.elixir_agi and slotMapW.elixir_agi.active == true, "elixir_agi slot marked active by 猫鼬药剂")
+check(slotMapW.elixir_str and slotMapW.elixir_str.active == false, "elixir_str slot stays inactive (independent from Mongoose!)")
+check(slotMapW.elixir_ap and slotMapW.elixir_ap.active == false, "elixir_ap slot stays inactive (independent from Str/Agi!)")
+check(slotMapW.alcohol and slotMapW.alcohol.status == "bag" and slotMapW.alcohol.bagCount == 5, "alcohol slot shows ready in bags")
+check(slotMapW.camp_buff and slotMapW.camp_buff.active == true, "Forever camp_buff slot active")
+
+-- Toggle OFF flask & elixir_ap -> SummarizeLoadout recalculates enabledCount, stats & cost immediately!
+local sumAllW = ns.ConsumableAdvisor.SummarizeLoadout(loW, {})
+local sumTrimW = ns.ConsumableAdvisor.SummarizeLoadout(loW, { flask = true, elixir_ap = true })
+check(sumTrimW.enabledCount == sumAllW.enabledCount - 2, "Disabling 2 buff slots reduces enabledCount by 2")
+check(sumTrimW.totalCost < sumAllW.totalCost, "Disabling priced elixir_ap reduces estimated total gold cost")
+check((sumTrimW.totalStats.ap or 0) < (sumAllW.totalStats.ap or 0), "Disabling flask/elixir_ap reduces total simulated AP")
+check(#(sumAllW.missingEntries) == loW.maxCount - 4 - 1,
+	"missingEntries excludes 4 active slots and 1 in-bag alcohol slot cleanly")
+
+-- B. Lv.60 Shadow Priest: stacks BOTH Arcane Elixir (elixir_sp) AND Shadow Power (elixir_school), NEVER gets Str/Armor/Heal!
+local snapSP60 = ns.GearInspector.BuildSnapshot({
+	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human", specKey = "shadow", slots = {},
+})
+local loSP = ns.ConsumableAdvisor.Audit(snapSP60, { buffs = {}, weaponEnch = false, getBagCountFn = function() return 0 end, getPriceFn = function() return nil end }).buffLoadout
+local spMap = {}
+for _, sl in ipairs(loSP.slots) do spMap[sl.key] = sl end
+check(spMap.elixir_sp ~= nil and spMap.elixir_school ~= nil and spMap.flask ~= nil,
+	"Lv.60 Shadow Priest stacks Flask + Arcane Elixir + Shadow Power simultaneously")
+check(spMap.elixir_str == nil and spMap.elixir_armor == nil and spMap.elixir_heal == nil,
+	"Lv.60 Shadow Priest excludes irrelevant Strength, Armor, and Healing buff slots")
+local sumSP = ns.ConsumableAdvisor.SummarizeLoadout(loSP, {})
+check((sumSP.totalStats.sp or 0) >= 200 and (sumSP.totalStats.spShadow or 0) >= 40,
+	"Lv.60 Shadow Priest full buff sum aggregates >=200 SP & >=40 Shadow Power")
+
+-- C. Lv.60 Holy Priest: gets Healing Elixir + MP5 + Intellect + Spirit + Wisdom Flask, NEVER Arcane/Shadow!
+local snapHP60 = ns.GearInspector.BuildSnapshot({
+	classFile = "PRIEST", level = 60, faction = "Alliance", raceFile = "Human", specKey = "holy_priest", slots = {},
+})
+local loHP = ns.ConsumableAdvisor.Audit(snapHP60, { buffs = {}, weaponEnch = false, getBagCountFn = function() return 0 end, getPriceFn = function() return nil end }).buffLoadout
+local hpMap = {}
+for _, sl in ipairs(loHP.slots) do hpMap[sl.key] = sl end
+check(hpMap.elixir_heal ~= nil and hpMap.elixir_mpr ~= nil and hpMap.elixir_int ~= nil and hpMap.elixir_spi ~= nil,
+	"Lv.60 Holy Priest includes Healing, MP5, Intellect, and Spirit stackable slots")
+check(hpMap.elixir_sp == nil and hpMap.elixir_school == nil and hpMap.elixir_str == nil,
+	"Lv.60 Holy Priest excludes Caster Spell Power and Strength slots")
+end)()
+
 print(string.format("\n==> Unit Tests Summary: %d passed, %d failed.", passed, failed))
 if failed > 0 then os.exit(1) end
