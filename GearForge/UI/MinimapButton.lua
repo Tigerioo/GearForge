@@ -65,13 +65,13 @@ local function createButton()
 
 	button:SetScript("OnClick", function(_, btn)
 		if btn == "RightButton" then
-			ns.Navigator.NavigateToAuctioneer()
-		elseif IsShiftKeyDown and IsShiftKeyDown() then
-			if ns.Navigator.IsNavActive() then
-				ns.Navigator.StopNav()
-			else
-				ns.Navigator.StartRecommendedNav()
+			if ns.MainWindow and ns.MainWindow.OpenBis then
+				ns.MainWindow.OpenBis()
+			elseif ns.MainWindow then
+				ns.MainWindow.OpenTab("bis")
 			end
+		elseif IsShiftKeyDown and IsShiftKeyDown() then
+			if ns.MainWindow then ns.MainWindow.OpenTab("cart") end
 		else
 			ns.MainWindow.Toggle()
 		end
@@ -90,8 +90,8 @@ local function createButton()
 		end
 		GameTooltip:AddLine(" ")
 		GameTooltip:AddLine("左键：打开 / 隐藏战备体检面板", 0.35, 0.79, 0.56)
-		GameTooltip:AddLine("右键：带我去最近拍卖师", 0.88, 0.56, 0.27)
-		GameTooltip:AddLine("Shift+左键：开启 / 停止战备导航", 0.26, 0.83, 0.77)
+		GameTooltip:AddLine("右键：直达 BiS 毕业清单", 0.88, 0.56, 0.27)
+		GameTooltip:AddLine("Shift+左键：打开跨角色购物清单", 0.26, 0.83, 0.77)
 		GameTooltip:Show()
 	end)
 

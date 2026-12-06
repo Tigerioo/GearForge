@@ -237,11 +237,13 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 								priority = floor(priority * 10 + 0.5) / 10,
 								nav = nav,
 								zoneName = zoneName,
-								navTarget = (nav.mapID and nav.mapID > 0) and {
+								location = (nav.mapID and nav.mapID > 0) and {
 									mapID = nav.mapID,
+									zoneName = zoneName,
 									x = nav.x,
 									y = nav.y,
-									title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
+									npcName = nav.npcName or "",
+									title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("任务：" .. q.name)),
 									subtitle = string.format("%s · %s（%s）", zoneName, nav.npcName ~= "" and nav.npcName or "起始点", bestEval.item.name),
 									kind = "quest",
 									questID = nav.stepQuestID,

@@ -80,10 +80,10 @@ if missing:
 promised_labels = [
     "装备升级", "获取路线", "附魔体检", "食药增益", "露营睡袋", "购物清单",
     "做任务", "用钱买", "下副本", "按地区汇总", "一键全加清单",
-    "开启导航", "停止导航", "带我去接任务", "查看任务链",
+    "打印接取坐标", "查看任务链", "查看入口坐标", "打印待购清单",
     "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含团本/军衔",
     "全职业", "仅本职业", "仅看有提升", "清空", "返回孔位",
-    "最值得去的 5 人本", "带我去副本入口", "加入购物清单", "下一步",
+    "最值得去的 5 人本", "加入购物清单",
     "待机轻提示", "战备工坊 · 拍卖行助手", "装绑排行", "食药排行",
     "一键搜索下一待购", "一键购买", "扫描清单物价", "清空已购",
     "无限服露营 / 睡袋 / 营火体检", "自己附魔", "去买材料",
@@ -106,7 +106,7 @@ for path in sorted(glob.glob("/Users/tigerio/workspaces/wowaddons/GearForge/Gear
     if not path.endswith((".lua", ".toc")):
         continue
     txt = open(path, encoding="utf-8").read()
-    for token in ("ProfStar", "星途", "CreateCircleBadge", "CraftForgeMain", "CraftForgeArrowFrame", "SLASH_CRAFTFORGE"):
+    for token in ("ProfStar", "星途", "CreateCircleBadge", "CraftForgeMain", "CraftForgeArrowFrame", "SLASH_CRAFTFORGE", "ns.Navigator", "NavBridge"):
         if token in txt:
             bad.append((path, token))
 if bad:
@@ -169,7 +169,7 @@ print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid d
 echo "==> 8. Running automated unit test suite..."
 luajit "$ROOT/tests/run_tests.lua"
 
-echo "==> 9. Running full UI, HintBanner, AHCompanion & Nav smoke test..."
+echo "==> 9. Running full UI, HintBanner & AHCompanion smoke test..."
 luajit "$ROOT/tests/smoke_ui.lua"
 
 echo "==> All 9 verification gates passed!"

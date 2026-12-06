@@ -228,10 +228,7 @@ end
 
 function PriceEngine.SearchItemInAH(itemID, itemName, desiredQty)
 	if not PriceEngine.IsAHOpen() then
-		ns.Print("拍卖行未打开，已为你导航至最近拍卖师。")
-		if ns.Navigator and ns.Navigator.NavigateToAuctioneer then
-			ns.Navigator.NavigateToAuctioneer()
-		end
+		ns.Print("拍卖行未打开，请先打开拍卖行再搜索，或右键装备卡弹窗复制名称。")
 		return false
 	end
 	if desiredQty and desiredQty > 0 then

@@ -94,12 +94,14 @@ function CampAdvisor.Audit(snapshot, opts)
 	local hasAdvTent = getCount(288185) > 0
 	local tent1 = B.Tents[1]
 	local lwQ = tent1 and tent1.quests and (tent1.quests[faction] or tent1.quests.Neutral) or nil
-	local tentNav = nil
+	local tentLoc = nil
 	if lwQ and lwQ.mapID and lwQ.mapID > 0 then
-		tentNav = {
-			mapID = lwQ.mapID, x = lwQ.x, y = lwQ.y,
+		local tz = C.GetMapName(lwQ.mapID) or ""
+		tentLoc = {
+			mapID = lwQ.mapID, zoneName = tz, x = lwQ.x, y = lwQ.y,
+			npcName = lwQ.npcName or "",
 			title = "露营基础：制皮（营地帐篷）",
-			subtitle = (C.GetMapName(lwQ.mapID) or "") .. " · " .. (lwQ.npcName or ""),
+			subtitle = tz .. " · " .. (lwQ.npcName or ""),
 			kind = "camp", questID = lwQ.questID, itemID = 279978,
 		}
 	end
@@ -110,9 +112,9 @@ function CampAdvisor.Audit(snapshot, opts)
 		name = hasAdvTent and "冒险者帐篷 (#288185)" or "营地帐篷 (#279978)",
 		owned = hasBasicTent or hasAdvTent,
 		statusText = hasAdvTent and "已拥有进阶帐篷" or (hasBasicTent and "已拥有" or "尚未携带"),
-		actionLabel = (profs.leatherworking and tentNav) and "带我去学配方" or "去拍卖行购买",
-		actionKind = (profs.leatherworking and tentNav) and "nav" or "ah",
-		navTarget = tentNav,
+		actionLabel = (profs.leatherworking and tentLoc) and "查看配方坐标" or "去拍卖行购买",
+		actionKind = (profs.leatherworking and tentLoc) and "info" or "ah",
+		location = tentLoc,
 		note = tent1 and tent1.note or "营地双倍休息与营火协同帐篷",
 		highPriority = (level >= 10),
 	})
@@ -132,8 +134,9 @@ function CampAdvisor.Audit(snapshot, opts)
 			end
 		end
 		local zoneName = nextStep and C.GetMapName(nextStep.mapID) or "西部荒野"
-		local bagNav = nextStep and {
+		local bagLoc = nextStep and {
 			mapID = nextStep.mapID,
+			zoneName = zoneName,
 			x = nextStep.x,
 			y = nextStep.y,
 			title = string.format("睡袋任务(%d/%d)：%s", stepIdx, #chain, nextStep.title),
@@ -150,9 +153,9 @@ function CampAdvisor.Audit(snapshot, opts)
 			name = string.format("%s (#%d · 14级+任务链)", sb.name, sb.itemID),
 			owned = hasBag,
 			statusText = hasBag and "已拥有" or string.format("进度 %d/%d · 起点%s", stepIdx - 1, #chain, zoneName),
-			actionLabel = "带我去" .. zoneName,
-			actionKind = "nav",
-			navTarget = bagNav,
+			actionLabel = "查看任务坐标 (" .. zoneName .. ")",
+			actionKind = "info",
+			location = bagLoc,
 			note = sb.note,
 			highPriority = true,
 			chainSteps = chain,
@@ -184,10 +187,12 @@ function CampAdvisor.Audit(snapshot, opts)
 			local owned = getCount(fac.itemID) > 0
 			local qInfo = fac.quests and (fac.quests[faction] or fac.quests.Neutral) or nil
 			local qZone = qInfo and qInfo.mapID and qInfo.mapID > 0 and C.GetMapName(qInfo.mapID) or ""
-			local facNav = (qInfo and qInfo.mapID and qInfo.mapID > 0) and {
+			local facLoc = (qInfo and qInfo.mapID and qInfo.mapID > 0) and {
 				mapID = qInfo.mapID,
+				zoneName = qZone,
 				x = qInfo.x,
 				y = qInfo.y,
+				npcName = qInfo.npcName or "",
 				title = qInfo.name or ("露营基础：" .. fac.profName),
 				subtitle = string.format("%s · %s（%s）", qZone, qInfo.npcName or "", fac.name),
 				kind = "camp",
@@ -203,9 +208,9 @@ function CampAdvisor.Audit(snapshot, opts)
 				name = string.format("%s (#%d · %s露营设施)", fac.name, fac.itemID, fac.profName),
 				owned = owned,
 				statusText = owned and "已拥有" or ("需" .. fac.profName .. " " .. tostring(fac.reqSkill)),
-				actionLabel = facNav and "带我去接露营任务" or "打开专业",
-				actionKind = facNav and "nav" or "open_prof",
-				navTarget = facNav,
+				actionLabel = facLoc and "查看任务坐标" or "打开专业",
+				actionKind = facLoc and "info" or "open_prof",
+				location = facLoc,
 				note = fac.effect .. (qZone ~= "" and (" · 任务起点：" .. qZone) or ""),
 				highPriority = false,
 			})

@@ -304,8 +304,9 @@ function DungeonAdvisor.Rank(snapshot, questList, opts)
 			b.topBossCount = topBossCnt
 			b.levelFit = levelFit
 			b.worthScore = floor(worthScore * 10 + 0.5) / 10
-			b.navTarget = (b.mapID and b.mapID > 0) and {
+			b.location = (b.mapID and b.mapID > 0) and {
 				mapID = b.mapID,
+				zoneName = b.zoneName,
 				x = b.x,
 				y = b.y,
 				title = "副本入口：" .. b.name,
@@ -405,7 +406,7 @@ function DungeonAdvisor.SummarizeQuests(snapshot, questList)
 		zb.totalGainPct = floor(totalGainPct + 0.5)
 		zb.worthScore = floor((cappedGainPct + slotsCovered * 26 + zb.count * 10 + zb.milestoneCount * 42 + zb.soloCount * 10) * 10 + 0.5) / 10
 		zb.topQuest = zb.quests[1]
-		zb.navTarget = zb.topQuest and zb.topQuest.navTarget or nil
+		zb.location = zb.topQuest and zb.topQuest.location or nil
 		zones[#zones + 1] = zb
 	end
 

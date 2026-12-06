@@ -1,13 +1,13 @@
 ## Interface: 16001
 ## Title: GearForge |cffE08E45战备工坊|r
 ## Title-zhCN: |cffE08E45GearForge 战备工坊|r
-## Notes: Obsidian Forge full-character readiness auditor and acquisition navigator (16-slot gear, milestone quests, AH BOE funnel, 10-slot Forever enchants, food/consumables, and Forever camping/sleeping bag) for WoW: Forever 1.60.1.
-## Notes-zhCN: 魔兽世界无限服黑曜工坊战备体检与获取导航：全身16槽装备与里程碑任务神装、拍卖行装绑三级漏斗扫价、含无限服项链/副手全10槽分级附魔、烹饪食药自制与直购比价、无限服睡袋/帐篷/三阶营火/10大专业露营设施一键带路。
+## Notes: Obsidian Forge full-character readiness auditor & BiS checklist (16-slot gear, milestone quests, AH BOE funnel, 10-slot Forever enchants, food/consumables, and Forever camping/sleeping bag) for WoW: Forever 1.60.1.
+## Notes-zhCN: 魔兽世界无限服黑曜工坊战备体检、BiS毕业清单与拍卖行助手：全身16槽装备与里程碑任务神装、全等级BiS毕业进度、拍卖行装绑全扫与直购伴随面板、含无限服项链/副手全10槽分级附魔、食药模拟叠Buff与无限服睡袋/帐篷/营火体检。
 ## Author: Tigerio
-## Version: 1.5.0
+## Version: 1.5.1
 ## IconTexture: Interface\Icons\INV_Sword_04
 ## AddonCompartmentFunc: GearForge_OnAddonCompartmentClick
-## OptionalDeps: Polestar, Polestar_Nav, Auctionator, TradeSkillMaster, CraftForge
+## OptionalDeps: Polestar, Auctionator, TradeSkillMaster, CraftForge
 ## SavedVariables: GearForgeDB
 
 Core\Init.lua
@@ -38,11 +38,6 @@ Engine\CampAdvisor.lua
 Engine\SlotCatalog.lua
 Engine\DungeonAdvisor.lua
 Engine\UpgradeAggregator.lua
-
-Nav\NavBridge.lua
-Nav\Arrow.lua
-Nav\MapOverlay.lua
-Nav\MinimapOverlay.lua
 
 UI\PaperdollPanel.lua
 UI\MainWindow.lua

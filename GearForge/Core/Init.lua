@@ -1,12 +1,12 @@
 -- GearForge Core/Init.lua
 -- Addon namespace, GUID-keyed SavedVariables (Forever 16001 safe), event bus,
--- Opt-In navigation default (navActive = false), and /gf slash commands.
+-- and /gf slash commands.
 
 local ADDON_NAME, ns = ...
 
 local GearForge = {}
 ns.AddonName = ADDON_NAME
-ns.Version = "1.5.0"
+ns.Version = "1.5.1"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
@@ -26,22 +26,11 @@ local DEFAULT_ACCOUNT = {
 		alpha = 0.96,
 		point = { "CENTER", "UIParent", "CENTER", 0, 20 },
 		hintPoint = { "TOP", "UIParent", "TOP", 0, -12 },
-		arrowPoint = { "TOP", "UIParent", "TOP", 0, -76 },
-		arrowShown = true,
-		arrowCompact = false,
-		arrowScale = 1.0,
 		minimapAngle = 172, -- distinct default angle from CraftForge (215) so icons never overlap
 		minimapHidden = false,
-		activeTab = "gear", -- "gear" | "enchant" | "food" | "camp"
+		activeTab = "gear", -- "gear" | "routes" | "enchant" | "food" | "camp" | "cart"
 		showHintBanner = true,
 		soundCues = true,
-	},
-	nav = {
-		usePolestarNav = true,
-		showWorldMapRoute = true,
-		showMinimapRadar = true,
-		arrivalYards = 18,
-		routeLineWidth = 4,
 	},
 	budget = "balanced", -- "conservative" (20%) | "balanced" (40%) | "aggressive" (80%)
 	prices = {},         -- [itemID] = { price = copper, seenAt = timestamp, unlisted = bool }
@@ -52,8 +41,6 @@ local DEFAULT_ACCOUNT = {
 
 local DEFAULT_CHAR = {
 	specOverride = nil, -- nil = auto-detect from talents / default leveling spec
-	navActive = false,  -- Explicit opt-in: NEVER show arrow or map lines on login/reload!
-	activeTarget = nil, -- { mapID, x, y, title, subtitle, kind, questID, itemID }
 	dismissedHints = {},
 	bankCache = {},
 }
@@ -202,14 +189,10 @@ function ns.InitDB()
 		GearForgeDB = {}
 	end
 	mergeDefaults(GearForgeDB, DEFAULT_ACCOUNT)
-	-- Migrate untouched legacy default banner/arrow positions cleanly upward to top-center
+	-- Migrate untouched legacy default banner position cleanly upward to top-center
 	local hp = GearForgeDB.ui and GearForgeDB.ui.hintPoint
 	if type(hp) == "table" and hp[1] == "TOP" and hp[3] == "TOP" and hp[4] == 0 and hp[5] == -56 then
 		GearForgeDB.ui.hintPoint = { "TOP", "UIParent", "TOP", 0, -12 }
-	end
-	local ap = GearForgeDB.ui and GearForgeDB.ui.arrowPoint
-	if type(ap) == "table" and ap[1] == "TOP" and ap[3] == "TOP" and ap[4] == 0 and ap[5] == -104 then
-		GearForgeDB.ui.arrowPoint = { "TOP", "UIParent", "TOP", 0, -76 }
 	end
 	GearForgeDB.version = 1
 	if type(GearForgeDB.chars) ~= "table" then
@@ -217,8 +200,6 @@ function ns.InitDB()
 	end
 	local key = ns.GetCharKey()
 	GearForgeDB.chars[key] = mergeDefaults(GearForgeDB.chars[key], DEFAULT_CHAR)
-	-- Enforce opt-in idle contract on login / reload: never auto-resume arrows across sessions
-	GearForgeDB.chars[key].navActive = false
 	ns.db = GearForgeDB
 	ns.charDB = GearForgeDB.chars[key]
 end
@@ -328,10 +309,7 @@ local function handleSlash(msg)
 				ns.AHUpgradeScanner.StartScan()
 			end
 		else
-			ns.Print("拍卖行未打开，已为你导航至最近拍卖师。")
-			if ns.Navigator and ns.Navigator.NavigateToAuctioneer then
-				ns.Navigator.NavigateToAuctioneer()
-			end
+			ns.Print("拍卖行未打开，请先与拍卖师对话打开拍卖行后再扫描。")
 		end
 	elseif cmd == "camp" then
 		if ns.MainWindow and ns.MainWindow.OpenTab then
@@ -384,23 +362,6 @@ local function handleSlash(msg)
 		if ns.MainWindow and ns.MainWindow.SetSearchQuery then
 			ns.MainWindow.SetSearchQuery(rest, rest == "")
 		end
-	elseif cmd == "nav" then
-		if ns.Navigator then
-			if ns.Navigator.IsNavActive() then
-				ns.Navigator.StopNav()
-			else
-				ns.Navigator.StartRecommendedNav()
-			end
-		end
-	elseif cmd == "stop" then
-		if ns.Navigator then
-			ns.Navigator.StopNav()
-		end
-	elseif cmd == "arrow" then
-		local db = ns.GetDB()
-		db.ui.arrowShown = not db.ui.arrowShown
-		ns.Fire("NAV_CHANGED")
-		ns.Print("方向箭头已" .. (db.ui.arrowShown and "开启" or "关闭"))
 	elseif cmd == "hint" then
 		local db = ns.GetDB()
 		db.ui.showHintBanner = not (db.ui.showHintBanner ~= false)
@@ -477,28 +438,22 @@ local function handleSlash(msg)
 		end
 	elseif cmd == "reset" then
 		local db, charDB = ns.GetDB()
-		charDB.navActive = false
-		charDB.activeTarget = nil
 		charDB.dismissedHints = {}
 		charDB.specOverride = nil
 		db.ui.showHintBanner = true
 		db.ui.scale = 1.0
-		db.ui.arrowScale = 1.0
 		db.ui.point = deepCopy(DEFAULT_ACCOUNT.ui.point)
 		db.ui.hintPoint = deepCopy(DEFAULT_ACCOUNT.ui.hintPoint)
-		db.ui.arrowPoint = deepCopy(DEFAULT_ACCOUNT.ui.arrowPoint)
 		ns.ApplyUIScale(1.0)
 		if ns.MainWindow and ns.MainWindow.ResetPosition then ns.MainWindow.ResetPosition() end
 		if ns.HintBanner and ns.HintBanner.ResetPosition then ns.HintBanner.ResetPosition() end
-		if ns.Arrow and ns.Arrow.ResetPosition then ns.Arrow.ResetPosition() end
-		ns.Fire("NAV_CHANGED")
 		ns.Fire("AUDIT_DIRTY", "reset")
-		ns.Print("已重置窗口位置、缩放比例、待机提示与导航状态。")
+		ns.Print("已重置窗口位置、缩放比例与待机提示。")
 	elseif cmd == "debug" then
 		ns.debugMode = not ns.debugMode
 		ns.Print("调试日志：" .. (ns.debugMode and "开启" or "关闭"))
 	else
-		ns.Print("命令：/gf（开关战备工坊）、/gf scale [85~140]（全局界面/字体缩放）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf bis [20|30|40|50|60]（BiS毕业清单）、/gf routes（获取路线：任务/买/副本/BiS）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf reset（重置）")
+		ns.Print("命令：/gf（开关战备工坊）、/gf scale [85~140]（全局界面/字体缩放）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf bis [20|30|40|50|60]（BiS毕业清单）、/gf routes（获取路线：任务/买/副本/BiS）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf hint（开关待机提示）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf reset（重置）")
 	end
 end
 

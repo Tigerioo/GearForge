@@ -1,5 +1,5 @@
 #!/usr/bin/env luajit
--- GearForge Full Headless UI, HintBanner, AHCompanion, Arrow, MapOverlay & Minimap Smoke Test
+-- GearForge Full Headless UI, HintBanner & AHCompanion Smoke Test
 -- Loads EVERY file in GearForge.toc in exact TOC order under a WoW 16001 Frame/Texture/Event simulator.
 
 local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
@@ -255,11 +255,12 @@ for line in io.lines(ROOT .. "/GearForge.toc") do
 end
 check(loadedCount >= 24, "Loaded all " .. loadedCount .. " files from GearForge.toc cleanly")
 
--- 2. Simulate PLAYER_LOGIN -> Verify Opt-In Idle Zero-Disturbance Contract
+-- 2. Simulate PLAYER_LOGIN -> Verify Clean Standby & Zero-Nav Baseline
 fireWowEvent("PLAYER_LOGIN")
-check(ns.Navigator.IsNavActive() == false, "Post-login navActive == false")
-check(_G.GearForgeArrowFrame ~= nil and not _G.GearForgeArrowFrame:IsShown(), "Arrow MUST be hidden after login")
+check(ns.Navigator == nil and _G.GearForgeArrowFrame == nil and _G.GearForgeMapOverlay == nil and _G.GearForgeMinimapOverlay == nil,
+	"All navigation modules & frames are completely removed")
 check(_G.GearForgeMainWindow ~= nil and not _G.GearForgeMainWindow:IsShown(), "MainWindow starts hidden (zero disturbance)")
+check(_G.GearForgeMainWindow._navBtn == nil, "MainWindow header has no navigation button")
 check(_G.GearForgeMinimapButton ~= nil and _G.GearForgeMinimapButton:IsShown(), "Minimap button created and shown")
 check(_G.GearForgeCharFrameBtn ~= nil and _G.GearForgeCharFrameBtn:IsShown(), "CharacterFrame header launcher button created and attached")
 _G.CharacterFrame:Show()
@@ -360,32 +361,17 @@ check(ns.MainWindow.GetSearchQuery() == "" and not _G.GearForgeMainWindow._clear
 check(ns.PaperdollPanel.TryOn(6975, "旋风之斧") == true, "3D DressUpModel TryOn executes cleanly")
 ns.PaperdollPanel.ResetModel()
 
--- 4. Opt-in Navigation activation -> Multi-Step Route, Arrow [下一步], WorldMap & Minimap; /gf stop silences all!
-slash("nav")
-check(ns.Navigator.IsNavActive() == true, "/gf nav activates navigation")
-check(_G.GearForgeArrowFrame:IsShown(), "Arrow shows when navActive == true")
-
--- Test multi-step long-distance journey UI (Westfall -> Scarlet Monastery) + [下一步] button + WorldMap render!
-ns.Navigator.StartNav({ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口", kind = "dungeon" })
-local navSt = ns.NavBridge.GetState()
-check(navSt and navSt.steps and #navSt.steps >= 2, "Long-distance StartNav generates multi-step route (" .. tostring(navSt and navSt.steps and #navSt.steps or 0) .. " steps)")
-ns.Arrow.OnUpdate(0.05)
-check(_G.GearForgeArrowFrame._nextBtn:IsShown(), "Arrow HUD displays [下一步] button on multi-step route")
-local idxBefore = navSt.stepIndex
-_G.GearForgeArrowFrame._nextBtn:Click("LeftButton")
-check(ns.NavBridge.GetState().stepIndex == idxBefore + 1, "Clicking Arrow [下一步] advances stepIndex cleanly")
-
-_G.WorldMapFrame:Show()
-if _G.GearForgeMapOverlay and _G.GearForgeMapOverlay._scripts.OnUpdate then
-	_G.GearForgeMapOverlay._scripts.OnUpdate(_G.GearForgeMapOverlay, 0.05)
+-- 4. MinimapButton Right-Click -> BiS Checklist & HintBanner -> Opens MainWindow Tab (Zero Nav!)
+_G.GearForgeMinimapButton:Click("RightButton")
+check(_G.GearForgeMainWindow:IsShown() and ns.GetDB().ui.activeTab == "routes" and ns.MainWindow.GetRouteMode() == "bis",
+	"Right-clicking MinimapButton opens BiS Checklist directly")
+ns.MainWindow.Hide()
+check(_G.GearForgeHintBanner:IsShown(), "HintBanner reappears cleanly after hiding MainWindow")
+if _G.GearForgeHintBanner._rows and _G.GearForgeHintBanner._rows[1] and _G.GearForgeHintBanner._rows[1]._actBtn then
+	_G.GearForgeHintBanner._rows[1]._actBtn:Click("LeftButton")
+	check(_G.GearForgeMainWindow:IsShown(), "Clicking HintBanner opens MainWindow directly instead of starting navigation")
 end
-if _G.GearForgeMinimapOverlay and _G.GearForgeMinimapOverlay._scripts.OnUpdate then
-	_G.GearForgeMinimapOverlay._scripts.OnUpdate(_G.GearForgeMinimapOverlay, 0.1)
-end
-
-slash("stop")
-check(ns.Navigator.IsNavActive() == false, "/gf stop returns to idle standby")
-check(not _G.GearForgeArrowFrame:IsShown(), "Arrow hides immediately on /gf stop")
+ns.MainWindow.Hide()
 
 -- 5. Auction House Companion Panel: Shopping List 1-Click Buy + Throttled BOE Scan Flow
 _G.AuctionHouseFrame:Show()
@@ -648,9 +634,8 @@ _G.GearForgeScaleBtn:Click("LeftButton")
 check(math.abs(ns.GetUIScale() - 1.15) < 0.001, "Clicking footer 缩放 button cycles 100% -> 115%")
 check(math.abs(_G.GearForgeMainWindow._scale - 1.15) < 0.001
 	and math.abs(_G.GearForgeAHCompanion._scale - 1.15) < 0.001
-	and math.abs(_G.GearForgeHintBanner._scale - 1.15) < 0.001
-	and math.abs(_G.GearForgeArrowFrame._scale - 1.15) < 0.001,
-	"UI_SCALE_CHANGED synchronizes scale across MainWindow, AHCompanion, HintBanner, and Arrow")
+	and math.abs(_G.GearForgeHintBanner._scale - 1.15) < 0.001,
+	"UI_SCALE_CHANGED synchronizes scale across MainWindow, AHCompanion, and HintBanner")
 slash("scale 125")
 check(math.abs(ns.GetUIScale() - 1.25) < 0.001 and _G.GearForgeScaleBtn._label:GetText() == "缩放 125%",
 	"/gf scale 125 sets exact percentage scale and updates footer button label")
@@ -693,10 +678,10 @@ end
 ns.MainWindow.Hide()
 
 -- 7. Exercise all remaining slash commands cleanly
-for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
+for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "hint", "hint", "debug", "debug", "reset" }) do
 	slash(cmd)
 end
-check(ns.Navigator.IsNavActive() == false, "Post-reset navActive remains false")
+check(ns.Navigator == nil, "Navigation stays completely absent after /gf reset")
 check(math.abs(ns.GetUIScale() - 1.0) < 0.001 and math.abs(_G.GearForgeMainWindow._scale - 1.0) < 0.001,
 	"/gf reset restores UI scale cleanly back to 100%")
 

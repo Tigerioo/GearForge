@@ -1,6 +1,6 @@
 -- GearForge UI/HintBanner.lua
 -- Discreet Idle Standby Hint Banner (GearForgeHintBanner):
---   * Strictly shown ONLY in idle state (navActive == false), outdoors/city, out of combat,
+--   * Strictly shown ONLY outdoors/city, out of combat, when MainWindow is closed.
 --     when MainWindow is closed, and when 1-2 ultra-high-value upgrades exist.
 --   * Supports 1-click "去获取" to explicitly opt into navigation, and single-click vector close (session dismiss).
 
@@ -116,7 +116,6 @@ function HintBanner.ShouldShow(report)
 	local C = ns.Compat
 	if sessionDismissed then return false end
 	if db.ui and db.ui.showHintBanner == false then return false end
-	if ns.Navigator and ns.Navigator.IsNavActive() then return false end
 	if ns.MainWindow and ns.MainWindow.IsShown() then return false end
 	if C and C.InCombat and C.InCombat() then return false end
 	if C and C.IsInInstance and C.IsInInstance() then return false end
@@ -141,12 +140,12 @@ function HintBanner.Refresh(report)
 		if it and i <= shownCount then
 			r._tag:SetText(it.tag or "提升")
 			r._txt:SetText(it.text or "")
-			r._actBtn:SetLabel(it.actionLabel or "去获取")
+			r._actBtn:SetLabel(it.actionLabel or "去查看")
 			r._actBtn:SetScript("OnClick", function()
-				if it.actionKind == "nav" and it.navTarget then
-					ns.Navigator.StartNav(it.navTarget)
-				elseif it.actionKind == "ah" then
-					ns.Navigator.NavigateToAuctioneer()
+				if it.actionKind == "tab_quest" then
+					ns.MainWindow.OpenTab("quest")
+				elseif it.actionKind == "tab_ah" then
+					ns.MainWindow.OpenTab("ah")
 				elseif it.actionKind == "tab_camp" then
 					ns.MainWindow.OpenTab("camp")
 				elseif it.actionKind == "tab_enchant" then
@@ -169,7 +168,6 @@ end
 
 ns.On("ADDON_READY", createBanner)
 ns.On("AUDIT_UPDATED", HintBanner.Refresh)
-ns.On("NAV_CHANGED", function() HintBanner.Refresh() end)
 ns.On("UI_SCALE_CHANGED", function(scale)
 	if banner then banner:SetScale(scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0) end
 end)

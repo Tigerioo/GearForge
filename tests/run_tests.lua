@@ -3,7 +3,7 @@
 -- Covers Forever 16001 quirks, 9-class scoring, 2H vs MH+OH, dual-slot & uniq guards,
 -- random-suffix live stats, Whirlwind Axe prereq chain, AH 3-stage funnel + budget guard,
 -- 10-slot Forever enchants, Consumable self-cook vs AH comparison, Camp/Sleeping Bag audit,
--- and Opt-In navigation default (navActive = false).
+-- 16-slot BiS checklists, and coordinate info resolution (navigation fully removed).
 
 local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
 
@@ -109,7 +109,7 @@ _G.C_Map = {
 _G.DEFAULT_CHAT_FRAME = { AddMessage = function() end }
 _G.GearForgeDB = nil
 
--- Load Core, Data, Engine, Nav modules
+-- Load Core, Data, Engine modules
 local function loadMod(rel)
 	local fn = assert(loadfile(ROOT .. "/" .. rel))
 	fn("GearForge", ns)
@@ -124,7 +124,6 @@ for _, f in ipairs({
 	"Engine/PriceEngine.lua", "Engine/ShoppingList.lua", "Engine/AHUpgradeScanner.lua", "Engine/EnchantAdvisor.lua",
 	"Engine/ConsumableAdvisor.lua", "Engine/CampAdvisor.lua", "Engine/SlotCatalog.lua", "Engine/DungeonAdvisor.lua",
 	"Engine/UpgradeAggregator.lua",
-	"Nav/NavBridge.lua", "Nav/Arrow.lua", "Nav/MinimapOverlay.lua",
 }) do
 	loadMod(f)
 end
@@ -132,14 +131,14 @@ end
 ns.InitDB()
 
 ---------------------------------------------------------------------------
-section("1. Forever 16001 GUID SavedVariables, Secret Values & Opt-In Default")
+section("1. Forever 16001 GUID SavedVariables, Secret Values & Zero-Nav Baseline")
 ---------------------------------------------------------------------------
 check(GetRealmName() == "", "Realm name is empty on Forever 16001")
 check(ns.GetCharKey() == mockState.guid, "CharDB key must use UnitGUID, not Name-Realm")
 local db, charDB = ns.GetDB()
-check(charDB.navActive == false, "Default navActive MUST be false on login/reload")
-check(ns.Navigator.IsNavActive() == false, "Navigator.IsNavActive() MUST be false initially")
-check(ns.Navigator.GetActiveTarget() == nil, "No active waypoint when navActive is false")
+check(db ~= nil and charDB ~= nil, "Account & character SavedVariables initialized cleanly")
+check(ns.Navigator == nil and ns.Arrow == nil and ns.MapOverlay == nil and ns.MinimapOverlay == nil,
+	"All navigation modules (Navigator/Arrow/MapOverlay/MinimapOverlay) are fully removed")
 
 local secretToken = {}
 mockState.secretValues[secretToken] = true
@@ -465,8 +464,8 @@ for _, it in ipairs(campRep.items) do
 	if it.id == "facility_blacksmithing" then foundBSFac = true end
 	if it.id == "facility_alchemy" then foundAlchFac = true end
 end
-check(foundBag ~= nil and foundBag.navTarget and foundBag.navTarget.mapID == 1436,
-	"Alliance Lv.39 sleeping bag navigates to Westfall (1436)")
+check(foundBag ~= nil and foundBag.location and foundBag.location.mapID == 1436,
+	"Alliance Lv.39 sleeping bag resolves Westfall (1436) coordinates")
 check(foundBSFac == true and foundAlchFac == false,
 	"Camp facilities filtered strictly to player's learned professions (Blacksmithing yes, Alchemy no)")
 
@@ -481,22 +480,16 @@ local campHorde = ns.CampAdvisor.Audit(snapHorde, {
 })
 local hBag = nil
 for _, it in ipairs(campHorde.items) do if it.id == "sleeping_bag" then hBag = it end end
-check(hBag and hBag.navTarget and hBag.navTarget.mapID == 1413,
-	"Horde sleeping bag navigates to Barrens (1413)")
+check(hBag and hBag.location and hBag.location.mapID == 1413,
+	"Horde sleeping bag resolves Barrens (1413) coordinates")
 
 ---------------------------------------------------------------------------
-section("10. Opt-In Navigation State Machine & Arrow / Minimap Math")
+section("10. Location Coordinate Info & Zero-Nav Baseline")
 ---------------------------------------------------------------------------
-local started = ns.Navigator.StartNav({ mapID = 1436, x = 37.4, y = 50.8, title = "睡袋起点", kind = "camp" })
-check(started == true and ns.Navigator.IsNavActive() == true, "StartNav explicitly enables navActive")
-check(ns.Navigator.GetActiveTarget().mapID == 1436, "Active target stored cleanly")
-ns.Navigator.StopNav(true)
-check(ns.Navigator.IsNavActive() == false and ns.Navigator.GetActiveTarget() == nil, "StopNav resets to idle zero-disturbance")
-
-local ang = ns.Arrow.ComputeRelativeAngle(0, 0, 0, 100, 0)
-check(math.abs(ang - math.pi / 2) < 0.01, "Arrow.ComputeRelativeAngle computes exact relative heading")
-local sx, sy, clipped = ns.MinimapOverlay.ProjectWorldPoint(0, 0, 50, 0, 200, 70, nil)
-check(sx == 0 and sy > 0 and clipped == false, "MinimapOverlay.ProjectWorldPoint projects north to +Y")
+check(foundBag.actionKind == "info" and foundBag.location.x > 0 and foundBag.location.y > 0,
+	"Sleeping bag action resolves printable coordinate info without navigation")
+check(ns.Zones.GetName(1436) == "西部荒野" and ns.Zones.GetName(1413) == "贫瘠之地",
+	"Zones table continues resolving zhCN zone names cleanly for coordinate info")
 
 ---------------------------------------------------------------------------
 section("11. SlotCatalog: Per-Slot Multi-Source (Quest + 5-Man Dungeon + AH BOE)")
@@ -527,7 +520,7 @@ local slot16Dung = ns.SlotCatalog.GetSlotCandidates(16, fullRep, { sourceFilter 
 check(#slot16Dung.candidates > 0, "Dungeon-only filter returns 5-man weapon drops")
 local hasRavager = false
 for _, c in ipairs(slot16Dung.candidates) do
-	check(c.kind == "dungeon" and c.navTarget and c.navTarget.mapID > 0, "Dungeon drop has valid entrance navTarget")
+	check(c.kind == "dungeon" and c.location and c.location.mapID > 0, "Dungeon drop has valid entrance location coordinates")
 	if c.itemID == 7717 then hasRavager = true end
 end
 check(hasRavager, "Slot 16 5-man Dungeon list includes Scarlet Armory drop Ravager (7717)")
@@ -692,7 +685,7 @@ local rep33Full = ns.UpgradeAggregator.RunAudit({
 })
 check(rep33Full.dungeons and rep33Full.bestDungeon ~= nil, "Lv.33 Prot Warrior ranks worthwhile 5-man dungeons")
 check(rep33Full.bestDungeon.needCount >= 2 and rep33Full.bestDungeon.totalGainPct > 0, "Top dungeon reports exact remaining needCount & totalGainPct")
-check(rep33Full.bestDungeon.navTarget and rep33Full.bestDungeon.navTarget.mapID > 0, "Top dungeon provides valid entrance navigation waypoint")
+check(rep33Full.bestDungeon.location and rep33Full.bestDungeon.location.mapID > 0, "Top dungeon provides valid entrance coordinates")
 
 -- Verify owning a boss drop in bags automatically deducts it from dungeon needCount!
 local firstDropID = rep33Full.bestDungeon.drops[1].itemID
@@ -737,71 +730,12 @@ check(fullRep.ahRoutes.pricedCount > 0 and fullRep.ahRoutes.estimatedCost > 0,
 	"SummarizeAH calculates total estimated gold cost across priced best-per-slot BOEs")
 
 ---------------------------------------------------------------------------
-section("16. Multi-Modal Step-by-Step Route Planner (Flight/Boat/Zeppelin/Hearthstone/Teleport)")
+section("16. HintBanner Tab-Action Routing (Zero Navigation)")
 ---------------------------------------------------------------------------
--- A. Lv.33 Alliance in North STV -> Scarlet Monastery (Hearthstone on CD): MUST use Flight via Southshore (NEVER straight line or Lv.55 Plaguelands!)
-local cSTV, xSTV, ySTV = ns.Zones.MapToWorldStatic(1434, 35, 11)
-local stepsSM, secSM, sumSM = ns.NavBridge.PlanJourney(
-	{ c = cSTV, wx = xSTV, wy = ySTV, mapID = 1434, x = 35, y = 11 },
-	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
-	{ faction = "Alliance", level = 33, hearthReady = false }
-)
-check(#stepsSM >= 3 and secSM > 0, "STV -> Scarlet Monastery splits into >= 3 multi-step guidance legs")
-local hasFlightStep, usesSouthshore, avoidsWPL = false, false, true
-for _, s in ipairs(stepsSM) do
-	if s.kind == "flight" then hasFlightStep = true end
-	if s.title and s.title:find("南海镇", 1, true) then usesSouthshore = true end
-	if s.title and (s.title:find("冰风岗", 1, true) or s.title:find("鹰巢山", 1, true)) then avoidsWPL = false end
+check(fullRep.hintItems and #fullRep.hintItems >= 1, "UpgradeAggregator produces discreet idle hint items")
+for _, hi in ipairs(fullRep.hintItems or {}) do
+	check(hi.actionKind ~= "nav" and hi.navTarget == nil, "HintBanner items never invoke navigation (" .. tostring(hi.actionKind) .. ")")
 end
-check(hasFlightStep and usesSouthshore and avoidsWPL, "Lv.33 Alliance STV -> SM uses safe Southshore flight & avoids high-level WPL/Hinterlands (" .. sumSM .. ")")
-
--- B. Same route with Hearthstone bound in Ironforge READY -> uses Hearthstone as Step 1 & saves major time!
-local stepsHS, secHS = ns.NavBridge.PlanJourney(
-	{ c = cSTV, wx = xSTV, wy = ySTV, mapID = 1434, x = 35, y = 11 },
-	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
-	{ faction = "Alliance", level = 33, hearthReady = true, bindLoc = "铁炉堡" }
-)
-check(stepsHS[1] and stepsHS[1].kind == "hearth" and secHS < secSM, "Ready Ironforge Hearthstone becomes Step 1 and reduces travel time")
-
--- C. Cross-continent Alliance Stormwind -> Razorfen Kraul (Barrens): MUST include Boat leg!
-local cSW, xSW, ySW = ns.Zones.MapToWorldStatic(1453, 60, 72)
-local stepsRFK = ns.NavBridge.PlanJourney(
-	{ c = cSW, wx = xSW, wy = ySW, mapID = 1453, x = 60, y = 72 },
-	{ mapID = 1413, x = 42.3, y = 89.6, title = "剃刀沼泽入口" },
-	{ faction = "Alliance", level = 33, hearthReady = false }
-)
-local hasBoat = false
-for _, s in ipairs(stepsRFK) do if s.kind == "boat" then hasBoat = true end end
-check(hasBoat and #stepsRFK >= 4, "Cross-continent Stormwind -> Razorfen Kraul automatically includes Boat leg")
-
--- D. Cross-continent Horde Orgrimmar -> Scarlet Monastery: MUST include Undercity Zeppelin!
-local cOrg, xOrg, yOrg = ns.Zones.MapToWorldStatic(1454, 52, 65)
-local stepsHorde = ns.NavBridge.PlanJourney(
-	{ c = cOrg, wx = xOrg, wy = yOrg, mapID = 1454, x = 52, y = 65 },
-	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
-	{ faction = "Horde", level = 33, hearthReady = false }
-)
-local hasZepp = false
-for _, s in ipairs(stepsHorde) do if s.kind == "zeppelin" then hasZepp = true end end
-check(hasZepp and #stepsHorde == 3, "Horde Orgrimmar -> Scarlet Monastery plans 3-step Zeppelin route")
-
--- E. Mage Teleport: Ironforge shortcut (must NOT walk through Dun Morogh -> Wetlands cliff!)
-local stepsMage = ns.NavBridge.PlanJourney(
-	{ c = cSTV, wx = xSTV, wy = ySTV, mapID = 1434, x = 35, y = 11 },
-	{ mapID = 1420, x = 85.4, y = 32.0, title = "血色修道院入口" },
-	{ faction = "Alliance", level = 40, classFile = "MAGE", hearthReady = false, knownSpells = { [3562] = true }, hasRune = true }
-)
-check(stepsMage[1] and stepsMage[1].kind == "teleport" and stepsMage[2] and stepsMage[2].title:find("铁炉堡", 1, true) ~= nil,
-	"Mage Teleport: Ironforge routes via Ironforge Flight Master (respects Dun Morogh mountain wall)")
-
--- F. Local same-zone short walk stays 1 direct road step!
-local cWF, xWF, yWF = ns.Zones.MapToWorldStatic(1436, 56, 53)
-local stepsLocal = ns.NavBridge.PlanJourney(
-	{ c = cWF, wx = xWF, wy = yWF, mapID = 1436, x = 56, y = 53 },
-	{ mapID = 1436, x = 42.6, y = 71.8, title = "死亡矿井入口" },
-	{ faction = "Alliance", level = 20, hearthReady = false }
-)
-check(#stepsLocal == 1 and stepsLocal[1].kind == "walk", "Short same-zone walk stays 1 direct road leg")
 
 ---------------------------------------------------------------------------
 section("17. Lv.60 Endgame & Forever 1.60.1 Codex Regression Suite")

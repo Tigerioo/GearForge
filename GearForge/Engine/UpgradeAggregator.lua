@@ -80,9 +80,9 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 				badgeSub = q.raid and "团本兑换" or "任务奖励",
 				itemID = q.itemID,
 				questID = q.questID,
-				navTarget = q.navTarget,
+				location = q.location,
 				priority = q.priority,
-				actionKind = "nav",
+				actionKind = "info",
 			}
 		end
 	end
@@ -117,7 +117,7 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 			sub = cp.note or cp.statusText,
 			badgeTop = "必拿增益",
 			badgeSub = "露营体系",
-			navTarget = cp.navTarget,
+			location = cp.location,
 			itemID = cp.itemID,
 			priority = (cp.id == "sleeping_bag") and 88 or 55,
 			actionKind = cp.actionKind or "tab_camp",
@@ -159,9 +159,9 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 			text = (hero.kind == "quest")
 				and string.format("可取任务神装 |cff42D4C4%s|r |cff58C98F+%d%%|r", hero.itemName, hero.gainPct)
 				or string.format("AH 性价比装绑 |cffF2AA61%s|r |cff58C98F+%d%%|r", hero.itemName, hero.gainPct),
-			actionLabel = (hero.kind == "quest") and "去获取" or "去拍卖行",
-			navTarget = hero.navTarget,
-			actionKind = (hero.kind == "quest") and "nav" or "ah",
+			actionLabel = "去查看",
+			location = hero.location,
+			actionKind = (hero.kind == "quest") and "tab_quest" or "tab_ah",
 			itemID = hero.itemID,
 		}
 	end
@@ -173,9 +173,9 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 				text = (cp.id == "sleeping_bag")
 					and "尚未拥有 |cff42D4C4舒适的睡袋|r（+双倍经验/12格包）"
 					or string.format("尚未携带 |cff42D4C4%s|r", cp.name),
-				actionLabel = "去获取",
-				navTarget = cp.navTarget,
-				actionKind = cp.actionKind or "tab_camp",
+				actionLabel = "去查看",
+				location = cp.location,
+				actionKind = "tab_camp",
 				profKey = cp.profKey,
 				itemID = cp.itemID,
 			}

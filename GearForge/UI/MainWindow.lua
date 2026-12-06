@@ -93,19 +93,41 @@ function MainWindow.GetFrame() return win end
 function MainWindow.IsShown() return win ~= nil and win.IsShown and win:IsShown() and true or false end
 function MainWindow.GetSelectedSlot() return selectedSlotID end
 
+local function printLocationInfo(data)
+	local loc = data and data.location
+	if loc then
+		local coordStr = (loc.x and loc.y and (loc.x > 0 or loc.y > 0))
+			and string.format(" (%.1f, %.1f)", loc.x, loc.y) or ""
+		local sub = loc.subtitle or loc.zoneName or ""
+		ns.Print(string.format("【坐标】%s · %s%s", loc.title or (data.itemName or data.name or "目标"), sub, coordStr))
+	elseif data then
+		ns.Print(string.format("【获取】%s%s", data.itemName or data.name or "装备",
+			(data.routeSummary and (" · " .. data.routeSummary)) or (data.note and (" · " .. data.note)) or ""))
+	end
+end
+
 local function executeAction(actionKind, data)
-	if actionKind == "nav" and data and data.navTarget then
-		ns.Navigator.StartNav(data.navTarget)
+	if actionKind == "info" then
+		printLocationInfo(data)
 	elseif actionKind == "ah" then
+		local name = data and (data.itemName or data.name)
 		if ns.PriceEngine and ns.PriceEngine.IsAHOpen() and data and data.itemID then
-			ns.PriceEngine.SearchItemInAH(data.itemID, data.itemName or data.name)
+			ns.PriceEngine.SearchItemInAH(data.itemID, name)
+		elseif name and name ~= "" and MainWindow.ShowCopyPopup then
+			MainWindow.ShowCopyPopup(name, data and data.itemID)
 		else
-			ns.Navigator.NavigateToAuctioneer(data and (data.itemName or data.name) and ("拍卖行购买：" .. (data.itemName or data.name)) or nil)
+			ns.Print("请先打开拍卖行再搜索，或右键装备卡复制名称。")
 		end
 	elseif actionKind == "open_prof" and data and data.profKey then
 		if not ns.Compat.OpenProfession(data.profKey) then
 			ns.Print("请先学习或手动打开对应专业窗口。")
 		end
+	elseif actionKind == "tab_quest" then
+		MainWindow.OpenTab("quest")
+	elseif actionKind == "tab_ah" then
+		MainWindow.OpenTab("ah")
+	elseif actionKind == "tab_bis" then
+		MainWindow.OpenTab("bis")
 	elseif actionKind == "tab_enchant" then
 		MainWindow.OpenTab("enchant")
 	elseif actionKind == "tab_camp" then
@@ -430,7 +452,7 @@ local function acquireCandCard(idx, parent)
 		rLine2:SetWordWrap(false)
 		drawer._line2 = rLine2
 
-		local ctaBtn = T.CreatePrimaryButton(drawer, 240, 24, "带我去获取")
+		local ctaBtn = T.CreatePrimaryButton(drawer, 240, 24, "打印接取坐标")
 		ctaBtn:SetPoint("BOTTOMLEFT", drawer, "BOTTOMLEFT", 8, 8)
 		drawer._ctaBtn = ctaBtn
 
@@ -615,7 +637,7 @@ local function acquireBisCard(idx, parent)
 		enchLine:SetWordWrap(false)
 		drawer._enchLine = enchLine
 
-		local ctaBtn = T.CreatePrimaryButton(drawer, 236, 24, "带我去获取")
+		local ctaBtn = T.CreatePrimaryButton(drawer, 236, 24, "打印接取坐标")
 		ctaBtn:SetPoint("BOTTOMLEFT", drawer, "BOTTOMLEFT", 8, 8)
 		drawer._ctaBtn = ctaBtn
 
@@ -785,7 +807,7 @@ local function acquireDungeonCard(idx, parent)
 			drawer._dropRows[r] = dr
 		end
 
-		local navBtn = T.CreatePrimaryButton(drawer, 236, 24, "带我去副本入口")
+		local navBtn = T.CreatePrimaryButton(drawer, 236, 24, "查看入口坐标")
 		navBtn:SetPoint("BOTTOMLEFT", drawer, "BOTTOMLEFT", 8, 8)
 		drawer._navBtn = navBtn
 
@@ -888,7 +910,7 @@ local function ensureCartBar(parent)
 	cartBar:SetSize(386, 40)
 	T.StylePanel(cartBar, T.Colors.bgCard, T.Colors.borderAccent)
 
-	local goBtn = T.CreatePrimaryButton(cartBar, 246, 26, "带我去拍卖行采购")
+	local goBtn = T.CreatePrimaryButton(cartBar, 246, 26, "打印待购清单")
 	goBtn:SetPoint("LEFT", cartBar, "LEFT", 8, 0)
 	cartBar._goBtn = goBtn
 
@@ -1167,7 +1189,7 @@ local function ensureHeroCard(parent)
 	cmpTxt:SetWordWrap(false)
 	heroCard._cmpTxt = cmpTxt
 
-	local primaryBtn = T.CreatePrimaryButton(heroCard, 242, 26, "带我去接任务")
+	local primaryBtn = T.CreatePrimaryButton(heroCard, 242, 26, "打印接取坐标")
 	primaryBtn:SetPoint("BOTTOMLEFT", heroCard, "BOTTOMLEFT", 12, 10)
 	heroCard._primaryBtn = primaryBtn
 
@@ -1285,15 +1307,8 @@ local function createWindow()
 	closeBtn:SetPoint("RIGHT", header, "RIGHT", -8, 0)
 	closeBtn:SetScript("OnClick", function() MainWindow.Hide() end)
 
-	local navBtn = T.CreateGhostButton(header, 68, 22, "开启导航", T.Colors.amberBright, true)
-	navBtn:SetPoint("RIGHT", closeBtn, "LEFT", -5, 0)
-	navBtn:SetScript("OnClick", function()
-		if ns.Navigator.IsNavActive() then ns.Navigator.StopNav() else ns.Navigator.StartRecommendedNav() end
-	end)
-	win._navBtn = navBtn
-
-	local cartBtn = T.CreateGhostButton(header, 72, 22, "购物清单", T.Colors.jade, true)
-	cartBtn:SetPoint("RIGHT", navBtn, "LEFT", -5, 0)
+	local cartBtn = T.CreateGhostButton(header, 80, 22, "购物清单", T.Colors.jade, true)
+	cartBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
 	cartBtn:SetScript("OnClick", function() MainWindow.OpenTab("cart") end)
 	win._cartBtn = cartBtn
 	tabButtons["cart"] = cartBtn
@@ -1915,12 +1930,12 @@ local function renderSlotBrowser(report, child)
 			else
 				dr._line2:SetText(c.routeNote or "")
 			end
-			dr._ctaBtn:SetLabel(c.actionLabel or "开启获取导航")
+			dr._ctaBtn:SetLabel(c.actionLabel or "查看获取详情")
 			dr._ctaBtn:SetScript("OnClick", function()
 				if c.kind == "ah" then
 					executeAction("ah", c)
-				elseif c.navTarget then
-					executeAction("nav", c)
+				elseif c.location then
+					executeAction("info", c)
 				else
 					ns.Print(string.format("【%s】%s · %s", c.itemName or "", c.routeSummary or "", c.routeNote or ""))
 				end
@@ -2128,8 +2143,8 @@ local function renderSearchBrowser(report, child)
 			dr._ctaBtn:SetScript("OnClick", function()
 				if c.kind == "ah" then
 					executeAction("ah", c)
-				elseif c.navTarget then
-					executeAction("nav", c)
+				elseif c.location then
+					executeAction("info", c)
 				else
 					ns.Print(string.format("【%s】(#%d) %s · %s", c.itemName or "", c.itemID or 0, c.routeSummary or "", c.routeNote or ""))
 				end
@@ -2217,12 +2232,15 @@ local function renderOverviewTab(report, child)
 			curName, h.curScore or 0, h.itemName or "", h.newScore or 0, h.gainPct or 0))
 
 		if isQuest then
-			hc._primaryBtn:SetLabel("带我去接任务 (" .. (h.zoneName or "任务区") .. ")")
-			hc._primaryBtn:SetScript("OnClick", function() executeAction("nav", h) end)
+			hc._primaryBtn:SetLabel("打印接取坐标 (" .. (h.zoneName or "任务区") .. ")")
+			hc._primaryBtn:SetScript("OnClick", function() executeAction("info", h) end)
 			hc._secondaryBtn:SetLabel("查看任务链")
 			hc._secondaryBtn:SetScript("OnClick", function() printQuestChain(h) end)
 		else
-			hc._primaryBtn:SetLabel("前往拍卖行购买 (" .. ns.Compat.FormatMoneyPlain(h.price) .. ")")
+			local ahOpenNow = ns.PriceEngine and ns.PriceEngine.IsAHOpen()
+			hc._primaryBtn:SetLabel(ahOpenNow
+				and ("在拍卖行搜索 (" .. ns.Compat.FormatMoneyPlain(h.price) .. ")")
+				or ("复制名称 (" .. ns.Compat.FormatMoneyPlain(h.price) .. ")"))
 			hc._primaryBtn:SetScript("OnClick", function() executeAction("ah", h) end)
 			local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(h.itemID)
 			hc._secondaryBtn:SetLabel(queued and "查看清单" or "加入购物清单")
@@ -2474,7 +2492,7 @@ local function renderBisRouteTab(report, child)
 				dr:SetHeight(drawerH)
 
 				if p.kind == "ah" then
-					dr._ctaBtn:SetLabel(ahOpen and "在拍卖行搜索 #1 BiS" or "带我去最近拍卖师")
+					dr._ctaBtn:SetLabel(ahOpen and "在拍卖行搜索 #1 BiS" or "复制名称 (进AH搜)")
 					dr._ctaBtn:SetScript("OnClick", function() executeAction("ah", p) end)
 					local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID)
 					dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
@@ -2493,9 +2511,9 @@ local function renderBisRouteTab(report, child)
 							MainWindow.Refresh()
 						end
 					end)
-				elseif p.navTarget then
-					dr._ctaBtn:SetLabel(p.actionLabel or "带我去获取")
-					dr._ctaBtn:SetScript("OnClick", function() executeAction("nav", p) end)
+				elseif p.location then
+					dr._ctaBtn:SetLabel(p.actionLabel or "打印接取坐标")
+					dr._ctaBtn:SetScript("OnClick", function() executeAction("info", p) end)
 					dr._extraBtn:SetLabel(hasEnch and "去附魔体检" or "复制名称")
 					dr._extraBtn:SetScript("OnClick", function()
 						if hasEnch then
@@ -2642,10 +2660,10 @@ local function renderQuestRouteTab(report, child)
 				end
 				local drawerH = 44 + showN * 22
 				dr:SetHeight(drawerH)
-				dr._navBtn:SetLabel("带我去接本区首任务 (" .. (z.zoneName or "任务区") .. ")")
+				dr._navBtn:SetLabel("打印首任务坐标 (" .. (z.zoneName or "任务区") .. ")")
 				dr._navBtn:SetScript("OnClick", function()
-					if z.topQuest and z.topQuest.navTarget then
-						executeAction("nav", z.topQuest)
+					if z.topQuest and z.topQuest.location then
+						executeAction("info", z.topQuest)
 					else
 						ns.Print("该任务区暂无起点坐标：" .. (z.zoneName or ""))
 					end
@@ -2717,9 +2735,9 @@ local function renderQuestRouteTab(report, child)
 			local dr = card._drawer
 			dr._line1:SetText(string.format("接取地点：%s（需 %d 级）· 任务【%s】",
 				q.zoneName or "任务区", q.reqLv or 1, q.questName or ""))
-			dr._line2:SetText(q.note or "点击下方按钮开启青玉道路导航直达起点 NPC")
-			dr._ctaBtn:SetLabel("带我去接任务 (" .. (q.zoneName or "任务区") .. ")")
-			dr._ctaBtn:SetScript("OnClick", function() executeAction("nav", q) end)
+			dr._line2:SetText(q.note or "点击下方按钮可打印任务起点坐标或完整前置链")
+			dr._ctaBtn:SetLabel("打印接取坐标 (" .. (q.zoneName or "任务区") .. ")")
+			dr._ctaBtn:SetScript("OnClick", function() executeAction("info", q) end)
 			dr._extraBtn:SetLabel("查看任务链")
 			dr._extraBtn:SetScript("OnClick", function() printQuestChain(q) end)
 			dr:Show()
@@ -2908,7 +2926,7 @@ local function renderAHRouteTab(report, child)
 			end
 			dr._line2:SetText(string.format("钱包预算上限 %s（已过滤超预算 %d 件 · 点左栏预算可切换档位）",
 				ns.Compat.FormatMoneyPlain(ar.maxBudget or 0), ar.overBudgetCount or 0))
-			dr._ctaBtn:SetLabel(ahOpen and "立即在拍卖行搜索" or "带我去最近拍卖师")
+			dr._ctaBtn:SetLabel(ahOpen and "立即在拍卖行搜索" or "复制名称 (进AH搜)")
 			dr._ctaBtn:SetScript("OnClick", function() executeAction("ah", it) end)
 			local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(it.itemID)
 			dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
@@ -3067,10 +3085,10 @@ local function renderDungeonTab(report, child)
 
 			local drawerH = 44 + showN * 22
 			dr:SetHeight(drawerH)
-			dr._navBtn:SetLabel("带我去副本入口 (" .. (d.zoneName or "入口") .. ")")
+			dr._navBtn:SetLabel("查看入口坐标 (" .. (d.zoneName or "入口") .. ")")
 			dr._navBtn:SetScript("OnClick", function()
-				if d.navTarget then
-					executeAction("nav", d)
+				if d.location then
+					executeAction("info", d)
 				else
 					ns.Print("该副本入口坐标暂未收录：" .. (d.name or ""))
 				end
@@ -3216,9 +3234,18 @@ local function renderCartTab(report, child)
 			if ns.AHCompanion and ns.AHCompanion.OpenCart then ns.AHCompanion.OpenCart() end
 		end)
 	else
-		cb._goBtn:SetLabel("带我去拍卖行采购")
+		cb._goBtn:SetLabel("打印待购清单")
 		cb._goBtn:SetScript("OnClick", function()
-			ns.Navigator.NavigateToAuctioneer(string.format("拍卖行采购（购物清单待购 %d 项）", pendingCnt or 0))
+			local allItems = ns.ShoppingList and ns.ShoppingList.GetAll and ns.ShoppingList.GetAll() or {}
+			local printed = 0
+			ns.Print(string.format("=== 战备购物清单（待购 %d 项）===", pendingCnt or 0))
+			for _, it in ipairs(allItems) do
+				if not it.bought then
+					printed = printed + 1
+					ns.Print(string.format("%d. 【%s】x%d（%s）", printed, it.name or "", it.remaining or it.qty or 1, it.note or it.slotName or "待购"))
+				end
+			end
+			if printed == 0 then ns.Print("所有待购物品均已买齐！") end
 		end)
 	end
 	if ahOpen then
@@ -3328,7 +3355,7 @@ local function renderEnchantTab(report, child)
 				elseif hasMissingMats then
 					executeAction("ah", { itemID = e.missingMats[1].itemID, itemName = e.missingMats[1].name })
 				else
-					ns.Navigator.NavigateToAuctioneer("购买附魔材料")
+					MainWindow.ShowCopyPopup(e.recName or e.recShort or "附魔材料")
 				end
 			end
 		end
@@ -3558,9 +3585,9 @@ local function renderFoodTab(report, child)
 		end
 	else
 		local targetLbl = activeSlotMeta and ("【" .. (activeSlotMeta.short or "") .. "】备选") or ("全部" .. catName)
-		fcard._scanBtn:SetLabel(string.format("去拍卖行扫描%s (%d项 · 自动排名)", targetLbl, #ranked))
+		fcard._scanBtn:SetLabel(string.format("请打开拍卖行后扫描%s (%d项 · 自动排名)", targetLbl, #ranked))
 		fcard._scanBtn:SetScript("OnClick", function()
-			ns.Navigator.NavigateToAuctioneer("去拍卖行扫描" .. targetLbl)
+			ns.Print("请先打开拍卖行，再点击此按钮（或输入 /gf scan food）一键扫价并按性价比排序。")
 		end)
 	end
 
@@ -3883,11 +3910,7 @@ function MainWindow.Refresh()
 		selectedSlotID = report.bestSlotID or 16
 	end
 
-	-- Header nav toggle & cart count badge
-	local navOn = ns.Navigator and ns.Navigator.IsNavActive()
-	win._navBtn:SetLabel(navOn and "停止导航" or "开启导航")
-	win._navBtn:SetActive(navOn)
-
+	-- Header cart count badge
 	local cartCnt = ns.ShoppingList and ns.ShoppingList.GetPendingCount and ns.ShoppingList.GetPendingCount() or 0
 	if win._cartBtn then
 		win._cartBtn:SetLabel(cartCnt > 0 and ("清单(" .. tostring(cartCnt) .. ")") or "购物清单")
@@ -3959,15 +3982,9 @@ function MainWindow.Refresh()
 		local curScale = ns.GetUIScale and ns.GetUIScale() or 1.0
 		win._scaleBtn:SetLabel(string.format("缩放 %d%%", math.floor(curScale * 100 + 0.5)))
 	end
-	if navOn then
-		local wp = ns.Navigator.GetActiveTarget()
-		win._footLeft:SetText("正在导航：" .. (wp and wp.title or "目标点"))
-		win._footLeft:SetTextColor(T.Unpack(T.Colors.jade))
-	else
-		local autoProf = ns.StatScorer and ns.StatScorer.GetAutoProfile and ns.StatScorer.GetAutoProfile(snap)
-		win._footLeft:SetText((autoProf and autoProf.summary) or "默认待机不弹箭头 · 点左侧孔位查看备选")
-		win._footLeft:SetTextColor(T.Unpack(T.Colors.textSub))
-	end
+	local autoProf = ns.StatScorer and ns.StatScorer.GetAutoProfile and ns.StatScorer.GetAutoProfile(snap)
+	win._footLeft:SetText((autoProf and autoProf.summary) or "点左侧孔位查看备选 · 右键装备卡搜AH/复制")
+	win._footLeft:SetTextColor(T.Unpack(T.Colors.textSub))
 end
 
 function MainWindow.Show()
@@ -4049,9 +4066,6 @@ end
 
 ns.On("ADDON_READY", createWindow)
 ns.On("AUDIT_UPDATED", function()
-	if win and win:IsShown() then MainWindow.Refresh() end
-end)
-ns.On("NAV_CHANGED", function()
 	if win and win:IsShown() then MainWindow.Refresh() end
 end)
 ns.On("SHOPPING_LIST_UPDATED", function()

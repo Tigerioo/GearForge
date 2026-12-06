@@ -261,10 +261,10 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 									routeNote = ms and ms.note or (isRaidQ
 										and string.format("需要 %d 级 · 团本兑换任务（%s）", reqLv, zName)
 										or string.format("需要 %d 级 · %s · 免费获取", reqLv, isSolo and "单人可完成" or "建议 5 人小队")),
-									actionLabel = isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")"),
-									navTarget = (nav.mapID and nav.mapID > 0) and {
-										mapID = nav.mapID, x = nav.x, y = nav.y,
-										title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
+									actionLabel = isRaidQ and ("查看团本坐标 (" .. zName .. ")") or ("打印接取坐标 (" .. zName .. ")"),
+									location = (nav.mapID and nav.mapID > 0) and {
+										mapID = nav.mapID, zoneName = zName, x = nav.x, y = nav.y, npcName = nav.npcName or "",
+										title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("任务：" .. q.name)),
 										subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", it.name),
 										kind = "quest", questID = nav.stepQuestID, itemID = iid,
 									} or nil,
@@ -316,9 +316,9 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 								zoneName = entZone,
 								routeSummary = string.format("%s（%d-%d级）· %s", dr.dungeon, dr.minLv, dr.maxLv, dr.boss),
 								routeNote = string.format("5人地下城掉落 · 入口位于 %s", entZone),
-								actionLabel = "带我去副本入口 (" .. entZone .. ")",
-								navTarget = (ent and ent.mapID and ent.mapID > 0) and {
-									mapID = ent.mapID, x = ent.x, y = ent.y,
+								actionLabel = "查看入口坐标 (" .. entZone .. ")",
+								location = (ent and ent.mapID and ent.mapID > 0) and {
+									mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
 									title = "副本入口：" .. dr.dungeon,
 									subtitle = string.format("%s · %s 掉落【%s】", entZone, dr.boss, it.name),
 									kind = "dungeon", itemID = iid,
@@ -382,7 +382,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 								and string.format("提示：该部位可免费拿任务装【%s】，请酌情购买", qConf.itemName)
 								or (priceCopper and ("性价比评级 " .. grade .. " · 打开拍卖行可一键跳转搜索")
 									or (isOut and "最近扫价时拍卖行 0 挂单，打开拍卖行可随时点击重查" or "打开拍卖行后点击即可直接搜索查价")),
-							actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and (isOut and "在拍卖行重查" or "在拍卖行中搜索") or "带我去最近拍卖师",
+							actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and (isOut and "在拍卖行重查" or "在拍卖行中搜索") or "复制名称 (进AH搜)",
 						})
 					end
 				end
@@ -425,9 +425,9 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							zoneName = entZone,
 							routeSummary = string.format("%d人团本 · %s (%s)", rr.size or 40, rr.raid or "", rr.boss or "首领"),
 							routeNote = string.format("团队副本掉落 · 入口位于 %s", entZone),
-							actionLabel = "带我去团本入口 (" .. entZone .. ")",
-							navTarget = (ent and ent.mapID and ent.mapID > 0) and {
-								mapID = ent.mapID, x = ent.x, y = ent.y,
+							actionLabel = "查看入口坐标 (" .. entZone .. ")",
+							location = (ent and ent.mapID and ent.mapID > 0) and {
+								mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
 								title = "团本入口：" .. (rr.raid or ""),
 								subtitle = string.format("%s · %s 掉落【%s】", entZone, rr.boss or "首领", it.name),
 								kind = "dungeon", itemID = iid,
@@ -964,10 +964,10 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 				and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "团本内")
 				or string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点")
 			entry.routeNote = ms and ms.note or string.format("需要 %d 级 · %s · 编号 #%d", entry.reqLv, entry.sourceTag, iid)
-			entry.actionLabel = m.isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")")
-			entry.navTarget = (not m.otherFaction and nav.mapID and nav.mapID > 0) and {
-				mapID = nav.mapID, x = nav.x, y = nav.y,
-				title = (nav.stepQuestID ~= m.qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
+			entry.actionLabel = m.isRaidQ and ("查看团本坐标 (" .. zName .. ")") or ("打印接取坐标 (" .. zName .. ")")
+			entry.location = (not m.otherFaction and nav.mapID and nav.mapID > 0) and {
+				mapID = nav.mapID, zoneName = zName, x = nav.x, y = nav.y, npcName = nav.npcName or "",
+				title = (nav.stepQuestID ~= m.qid and ("前置：" .. nav.stepQuestName) or ("任务：" .. q.name)),
 				subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", m.itemName),
 				kind = "quest", questID = nav.stepQuestID, itemID = iid,
 			} or nil
@@ -981,9 +981,9 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 			entry.zoneName = entZone
 			entry.routeSummary = string.format("%s（%d-%d级）· %s", dr.dungeon, dr.minLv, dr.maxLv, dr.boss)
 			entry.routeNote = string.format("5人地下城掉落 · 入口位于 %s · 编号 #%d", entZone, iid)
-			entry.actionLabel = "带我去副本入口 (" .. entZone .. ")"
-			entry.navTarget = (ent and ent.mapID and ent.mapID > 0) and {
-				mapID = ent.mapID, x = ent.x, y = ent.y,
+			entry.actionLabel = "查看入口坐标 (" .. entZone .. ")"
+			entry.location = (ent and ent.mapID and ent.mapID > 0) and {
+				mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
 				title = "副本入口：" .. dr.dungeon,
 				subtitle = string.format("%s · %s 掉落【%s】", entZone, dr.boss, m.itemName),
 				kind = "dungeon", itemID = iid,
@@ -998,9 +998,9 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 			entry.zoneName = entZone
 			entry.routeSummary = string.format("%d人团本 · %s (%s)", rr.size or 40, rr.raid or "", rr.boss or "首领")
 			entry.routeNote = string.format("团队副本掉落 · 入口位于 %s · 编号 #%d", entZone, iid)
-			entry.actionLabel = "带我去团本入口 (" .. entZone .. ")"
-			entry.navTarget = (ent and ent.mapID and ent.mapID > 0) and {
-				mapID = ent.mapID, x = ent.x, y = ent.y,
+			entry.actionLabel = "查看入口坐标 (" .. entZone .. ")"
+			entry.location = (ent and ent.mapID and ent.mapID > 0) and {
+				mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
 				title = "团本入口：" .. (rr.raid or ""),
 				subtitle = string.format("%s · %s 掉落【%s】", entZone, rr.boss or "首领", m.itemName),
 				kind = "dungeon", itemID = iid,
@@ -1042,7 +1042,7 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 				and "拍卖行装绑 · 当前拍卖行无货（已扫价）"
 				or string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or "")
 			entry.routeNote = string.format("可交易装备（装绑/专业制造）· 需 %d 级 · 编号 #%d", reqLv, iid)
-			entry.actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and "在拍卖行中搜索" or "带我去最近拍卖师"
+			entry.actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and "在拍卖行中搜索" or "复制名称 (进AH搜)"
 		else
 			entry.sourceTag = "其他来源"
 			entry.routeSummary = string.format("装备类型：%s %s · 装等 %d（需 %d 级）", sName, subLabel, it.ilvl or 0, reqLv)
@@ -1184,7 +1184,7 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			sourceTag = "其他来源",
 			sourceLine = "",
 			actionLabel = "查看来源",
-			navTarget = nil,
+			location = nil,
 		}
 
 		-- Resolve best actionable source matching player faction
@@ -1215,10 +1215,10 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			pick.nav = nav
 			pick.sourceTag = isRaidQ and "团本任务" or (isSolo and "单人任务" or "副本任务")
 			pick.sourceLine = string.format("%s · %s（%s）", pick.sourceTag, zName, q.name or "")
-			pick.actionLabel = isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")")
-			pick.navTarget = (nav and nav.mapID and nav.mapID > 0) and {
-				mapID = nav.mapID, x = nav.x, y = nav.y,
-				title = (nav.stepQuestID ~= qidMatch and ("前置：" .. nav.stepQuestName) or ("接任务：" .. (q.name or ""))),
+			pick.actionLabel = isRaidQ and ("查看团本坐标 (" .. zName .. ")") or ("打印接取坐标 (" .. zName .. ")")
+			pick.location = (nav and nav.mapID and nav.mapID > 0) and {
+				mapID = nav.mapID, zoneName = zName, x = nav.x, y = nav.y, npcName = nav.npcName or "",
+				title = (nav.stepQuestID ~= qidMatch and ("前置：" .. nav.stepQuestName) or ("任务：" .. (q.name or ""))),
 				subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", name),
 				kind = "quest", questID = nav.stepQuestID, itemID = iid,
 			} or nil
@@ -1232,9 +1232,9 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			pick.zoneName = entZone
 			pick.sourceTag = "5人本"
 			pick.sourceLine = string.format("5人本 · %s (%s)", dr.dungeon or "", dr.boss or "首领")
-			pick.actionLabel = "带我去副本入口 (" .. entZone .. ")"
-			pick.navTarget = (ent and ent.mapID and ent.mapID > 0) and {
-				mapID = ent.mapID, x = ent.x, y = ent.y,
+			pick.actionLabel = "查看入口坐标 (" .. entZone .. ")"
+			pick.location = (ent and ent.mapID and ent.mapID > 0) and {
+				mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
 				title = "副本入口：" .. (dr.dungeon or ""),
 				subtitle = string.format("%s · %s 掉落【%s】", entZone, dr.boss or "首领", name),
 				kind = "dungeon", itemID = iid,
@@ -1249,9 +1249,9 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			pick.zoneName = entZone
 			pick.sourceTag = string.format("%d人团本", rr.size or 40)
 			pick.sourceLine = string.format("%s · %s (%s)", pick.sourceTag, rr.raid or "", rr.boss or "首领")
-			pick.actionLabel = "带我去团本入口 (" .. entZone .. ")"
-			pick.navTarget = (ent and ent.mapID and ent.mapID > 0) and {
-				mapID = ent.mapID, x = ent.x, y = ent.y,
+			pick.actionLabel = "查看入口坐标 (" .. entZone .. ")"
+			pick.location = (ent and ent.mapID and ent.mapID > 0) and {
+				mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
 				title = "团本入口：" .. (rr.raid or ""),
 				subtitle = string.format("%s · %s 掉落【%s】", entZone, rr.boss or "首领", name),
 				kind = "dungeon", itemID = iid,
@@ -1272,7 +1272,7 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			pick.outOfStock = isOut
 			pick.sourceTag = "AH装绑"
 			pick.sourceLine = string.format("AH装绑 · %s%s", pStr, (bisSources[iid] and (" · " .. bisSources[iid]) or ""))
-			pick.actionLabel = ahOpen and "在拍卖行中搜索" or "带我去最近拍卖师"
+			pick.actionLabel = ahOpen and "在拍卖行中搜索" or "复制名称 (进AH搜)"
 		elseif bisSources[iid] and bisSources[iid] ~= "" then
 			pick.kind = "vendor"
 			pick.sourceTag = "特殊获取"
