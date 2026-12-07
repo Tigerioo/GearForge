@@ -25,6 +25,14 @@ ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
 ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge"
 OUT_DIR = os.path.join(ROOT, "GearForge", "Data")
 
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from forever_phase_filter import (
+    UNRELEASED_RAID_INSTS,
+    UNRELEASED_REP_FACTIONS,
+    is_unreleased_quest,
+    build_blocked_sets_from_codex,
+)
+
 TOFU_MAP = {
     "\u2212": "-",   # minus sign
     "\u25be": "v",   # small down triangle
@@ -166,14 +174,10 @@ CODEX_DUNG_ZH = {
 }
 
 # Verified Classic Raids (Lv.60 Endgame)
+# WoW: Forever 1.60.1 Phase 1 Raids ONLY (opens 2026-12-10 CN: 深穴 10人 / 海加尔峰 20人 / 奥妮克希亚 40人).
+# Classic Raid Remake (MC / BWL / ZG / AQ20 / AQ40 / Naxx) does NOT open until Summer 2027!
 RAID_CATALOG = {
-    "zulgurub":          ("ZG",   "祖尔格拉布",       20, 1434, 53.9, 17.6),
-    "ruins-of-ahnqiraj": ("AQ20", "安其拉废墟",       20, 1451, 28.6, 92.3),
-    "molten-core":       ("MC",   "熔火之心",         40, 1427, 34.8, 85.3),
-    "onyxias-lair":      ("ONY",  "奥妮克希亚的巢穴", 40, 1445, 52.6, 76.8),
-    "blackwing-lair":    ("BWL",  "黑翼之巢",         40, 1428, 29.4, 38.3),
-    "ahnqiraj-temple":   ("AQ40", "安其拉神殿",       40, 1451, 28.6, 92.3),
-    "naxxramas":         ("NAXX", "纳克萨玛斯",       40, 1423, 34.3, 19.5),
+    "onyxias-lair": ("ONY", "奥妮克希亚的巢穴(12/10)", 40, 1445, 52.6, 76.8),
 }
 
 STANDING_ZH = { 4: "中立", 5: "友善", 6: "尊敬", 7: "崇敬", 8: "崇拜" }
@@ -793,7 +797,16 @@ def main():
                 return sanitize(zh), int(crec["map"]), round(float(crec.get("x", 0)), 1), round(float(crec.get("y", 0)), 1)
             return sanitize(zh), 0, 0.0, 0.0
 
-    # 1. Merge ALL quests from Polestar_Codex (6,196 quests incl. ALL 499 Forever custom quests!) + Forever.lua RegisterLeveling
+    # Build authoritative Forever 1.60.1 unreleased Classic Raid & Pre-Raid blocked ID sets
+    unreleased_ids, preraid_blocked_ids = build_blocked_sets_from_codex(codex_items)
+    blocked_cache_path = os.path.join(ROOT, "tools", "forever_blocked_cache.json")
+    with open(blocked_cache_path, "w", encoding="utf-8") as bcf:
+        json.dump({
+            "unreleased_ids": sorted(unreleased_ids),
+            "preraid_blocked_ids": sorted(preraid_blocked_ids),
+        }, bcf)
+
+    # 1. Merge ALL quests from Polestar_Codex (excl. unreleased MC/BWL/ZG/AQ/Naxx raid quests!) + Forever.lua
     all_quest_ids = sorted(set(leveling_quests.keys()) | {int(k) for k in codex_quests.keys()})
     quest_reward_ids = set()
     kept_quests = {}
@@ -818,6 +831,8 @@ def main():
         raw_rewards = []
         seen_r = set()
         for iid in choices + fixed:
+            if iid in unreleased_ids:
+                continue
             if iid not in seen_r and iid in all_items and all_items[iid]["inv"] in EQUIP_INV_TYPES:
                 if has_meaningful_stats(all_items[iid]):
                     seen_r.add(iid)
@@ -853,6 +868,10 @@ def main():
 
         en_title = (cq and cq.get("enTitle")) or (lq and lq["enTitle"]) or qmeta.get("title", "")
         zh_title = quest_zh_name(qid, en_title)
+
+        # Skip unreleased Classic Raid quests (MC/BWL/ZG/AQ/Naxx; keep Onyxia Dec 10 P1 quests!)
+        if is_unreleased_quest(zh_title, en_title, map_id):
+            continue
 
         raid_q = is_raid_quest(qid, en_title, zh_title, map_id, raw_rewards, all_items, cq, codex_npcs)
         dungeon_q = (not raid_q) and (
@@ -989,6 +1008,9 @@ def main():
             sets_pvp_synth = {}
 
     for iid, item in sorted(all_items.items()):
+        # Hard phase gate: NEVER leak unreleased Classic Raids (MC/BWL/ZG/AQ20/AQ40/Naxx), ZG/AQ rep, or World Bosses!
+        if iid in unreleased_ids:
+            continue
         citem = codex_items.get(str(iid))
         is_quest_rew = (iid in quest_reward_ids) or (iid in CURATED_MILESTONES)
         is_bis_item = iid in bis_item_ids

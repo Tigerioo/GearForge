@@ -659,27 +659,21 @@ for _, c in ipairs(legsAH.candidates) do
 	if c.itemID == 22882 then hasHordePvPInAH = true end
 	if c.itemID == 23302 then hasAlliancePvPInAH = true end
 end
-check(hasBloodvine, "Lv.60 Priest AH BOE legs includes 19683 血藤护腿")
+check(not hasBloodvine, "Unreleased ZG Bloodvine 19683 is cleanly excluded from Pre-Raid AH BOE legs")
 check(not hasHordePvPInAH and not hasAlliancePvPInAH, "AH BOE legs strictly excludes PvP BoP rank gear (22882 & 23302)")
 
--- B2. Raid/Endgame filter: AQ40/BWL/MC/ZG/Naxx raid drops + own-faction PvP (23302) present; opposite-faction PvP (22882) strictly excluded!
+-- B2. Raid/Endgame filter: Unreleased MC/BWL/ZG/AQ/Naxx strictly absent; own-faction PvP (23302) present; enemy PvP (22882) excluded!
 local legsRaid = ns.SlotCatalog.GetSlotCandidates(7, repTsinro, {
 	sourceFilter = "raid", includeUpcoming = true, includeEndgame = true,
 	isCompletedFn = function() return false end,
 })
-local hasRaidDrop, hasOracleToken, hasOwnPvP, hasEnemyPvP = false, false, false, false
+local hasUnreleasedRaid, hasOwnPvP, hasEnemyPvP = false, false, false
 for _, c in ipairs(legsRaid.candidates) do
-	if c.kind == "raid" then hasRaidDrop = true end
-	if c.itemID == 21352 then
-		hasOracleToken = true
-		check(c.raid == true and c.sourceTag == "团本任务" and c.zoneName == "安其拉神殿",
-			"21352 神谕者的长裤 is labeled 团本任务 · 安其拉神殿 (NEVER 单人任务 · 地图 320!)")
-	end
+	if c.itemID == 21352 or c.itemID == 23025 or c.itemID == 19140 then hasUnreleasedRaid = true end
 	if c.itemID == 23302 and c.kind == "pvp" then hasOwnPvP = true end
 	if c.itemID == 22882 then hasEnemyPvP = true end
 end
-check(hasRaidDrop, "Lv.60 Priest Raid filter surfaces Classic 20/40-man raid drops")
-check(hasOracleToken, "Lv.60 Priest Raid filter includes AQ40 T2.5 token quest 21352")
+check(not hasUnreleasedRaid, "Unreleased AQ40/NAXX/MC items NEVER appear in Lv.60 Raid filter")
 check(hasOwnPvP and not hasEnemyPvP, "Alliance Lv.60 Priest sees own-faction PvP 23302 and NEVER Horde 22882")
 
 -- B3. Horde Lv.60 Priest sees Horde PvP 22882 and NEVER Alliance 23302!
@@ -694,21 +688,20 @@ for _, c in ipairs(hordeLegsRaid.candidates) do
 end
 check(hordeOwnPvP and not hordeEnemyPvP, "Horde Lv.60 Priest sees Horde PvP 22882 and NEVER Alliance 23302")
 
--- B4. Pre-BiS toggle (includeEndgame = false) cleanly filters out raid drops, raid token quests & PvP!
+-- B4. Pure Pre-Raid mode (includeEndgame = false) cleanly filters out P1 raid drops & raid quests while keeping Pre-Raid dungeon/quest/PvP/rep!
 local legsPreBis = ns.SlotCatalog.GetSlotCandidates(7, repTsinro, {
 	sourceFilter = "all", includeUpcoming = true, includeEndgame = false,
 	isCompletedFn = function() return false end,
 })
-local leakedEndgame = false
+local leakedRaid = false
 for _, c in ipairs(legsPreBis.candidates) do
-	if c.kind == "raid" or c.kind == "pvp" or c.kind == "rep" or c.raid == true then leakedEndgame = true end
+	if c.kind == "raid" or c.raid == true then leakedRaid = true end
 end
-check(not leakedEndgame and #legsPreBis.candidates > 0, "includeEndgame=false keeps Pre-BiS cleanly free of Raid/Rep/PvP items")
+check(not leakedRaid and #legsPreBis.candidates > 0, "includeEndgame=false keeps Pre-Raid cleanly free of Raid drops & raid quests")
 
--- B5. Map 320 resolves to 安其拉神殿, raid quests NEVER enter coveredSlots, and SummarizeQuests tracks raidCount separately!
+-- B5. Map 320 resolves cleanly, unreleased AQ40 quest 8593 purged, and SummarizeQuests tracks raidCount separately!
 check(ns.Compat.GetMapName(320) == "安其拉神殿", "MapID 320 resolves cleanly to 安其拉神殿 (never 地图 320)")
-check(not (repTsinro.coveredSlots[7] and repTsinro.coveredSlots[7].questID == 8593),
-	"AQ40 raid token quest 8593 NEVER blocks AH BOE legs via coveredSlots")
+check(ns.QuestUpgrades[8593] == nil, "Unreleased AQ40 raid token quest 8593 is purged until Classic Raid Remake")
 check(repTsinro.questRoutes and repTsinro.questRoutes.raidCount ~= nil,
 	"SummarizeQuests tracks raidCount separately from soloCount and dungeonCount")
 end)()
@@ -732,10 +725,10 @@ check(rHat.totalMatched >= 1 and rHat.candidates[1] and rHat.candidates[1].itemI
 check(rHat.candidates[1].kind == "quest" and rHat.candidates[1].zoneName == "艾萨拉" and rHat.candidates[1].canEquip == true and rHat.candidates[1].gainPct > 0,
 	"Search result carries full quest route (艾萨拉) and live upgrade gain %")
 
--- B. Exact ItemID search: #19019 Thunderfury (Legendary q=5) & 14154 Truefaith Vestments (Crafted BoP)
+-- B. Exact ItemID search: Unreleased #19019 Thunderfury excluded; 14154 Truefaith Vestments (Crafted BoP) & 17705 Thrash Blade found!
 local rTF = ns.SlotCatalog.SearchAllItems("#19019", repPriest60)
-check(rTF.totalMatched >= 1 and rTF.candidates[1] and rTF.candidates[1].itemID == 19019 and rTF.candidates[1].quality == 5,
-	"Global search '#19019' finds Legendary 雷霆之怒，逐风者的祝福之剑 (q=5)")
+check(rTF.totalMatched == 0,
+	"Global search '#19019' strictly returns 0 (unreleased MC/BWL Thunderfury purged)")
 
 local rFaith = ns.SlotCatalog.SearchAllItems("信念外衣", repPriest60)
 check(rFaith.totalMatched >= 1 and rFaith.candidates[1] and rFaith.candidates[1].itemID == 14154 and rFaith.candidates[1].kind == "craft",
@@ -748,14 +741,16 @@ check(rLionAll.totalMatched >= 1 and rLionAll.candidates[1].itemID == 12640 and 
 local rLionUsable = ns.SlotCatalog.SearchAllItems("狮心头盔", repPriest60, { onlyUsable = true })
 check(rLionUsable.totalMatched == 0, "仅本职业 mode cleanly filters out Plate 12640 for Priest")
 
--- D. Multi-keyword AND search across zone + item name / dungeon + weapon type!
+-- D. Multi-keyword AND search across zone + item name & P1 Onyxia preview!
 local rMulti1 = ns.SlotCatalog.SearchAllItems("艾萨拉 帽子", repPriest60)
 local foundHatInMulti = false
 for _, c in ipairs(rMulti1.candidates) do if c.itemID == 260212 then foundHatInMulti = true end end
 check(foundHatInMulti, "Multi-keyword search '艾萨拉 帽子' finds 260212 坏帽子")
 
-local rMulti2 = ns.SlotCatalog.SearchAllItems("安其拉 腿", repPriest60, { sourceFilter = "raid" })
-check(rMulti2.totalMatched >= 1, "Multi-keyword search '安其拉 腿' with sourceFilter=raid finds AQ40 legs")
+local rMulti2 = ns.SlotCatalog.SearchAllItems("纳克萨玛斯", repPriest60)
+check(rMulti2.totalMatched == 0, "Global search '纳克萨玛斯' returns 0 (unreleased Naxxramas purged)")
+local rOny = ns.SlotCatalog.SearchAllItems("奥妮克希亚", repPriest60, { sourceFilter = "raid" })
+check(rOny.totalMatched >= 1, "Global search '奥妮克希亚' with sourceFilter=raid finds Dec 10 P1 Onyxia drops")
 
 -- E. Already-equipped item & already-completed quest STILL show up cleanly in global search!
 local rEq = ns.SlotCatalog.SearchAllItems("10025", repPriest60)
@@ -811,6 +806,22 @@ end
 check(missingSpecs == 0, "All 5 phases x 28 specs (140 BiS checklists) have >=12 populated slots (missing=" .. missingSpecs .. ")")
 check(missingItems == 0, "100% of referenced Forever BiS itemIDs exist in GearForge/Data/Items.lua (missing=" .. missingItems .. ")")
 check(englishEnch == 0, "100% of BiS enchant hints are localized in zhCN (english=" .. englishEnch .. ")")
+
+-- Lv.60 PVE BiS MUST be 100% Pure Pre-Raid (0 Raid drops, 0 Onyxia head, 0 ZG/Naxx/Zandalar enchants!)
+local pve60RaidLeaks, pve60RaidEnch = 0, 0
+for _cls, smap in pairs(ns.BisTags.SlotLists[60] or {}) do
+	for _sk, sl in pairs(smap) do
+		for _sid, sd in pairs(sl) do
+			if sd.e and (sd.e:find("祖格") or sd.e:find("天灾") or sd.e:find("赞达拉")) then pve60RaidEnch = pve60RaidEnch + 1 end
+			for _, pRec in ipairs(sd.p or {}) do
+				local iid = pRec[1]
+				if ns.RaidDrops[iid] or iid == 18403 or iid == 18404 or iid == 18406 then pve60RaidLeaks = pve60RaidLeaks + 1 end
+			end
+		end
+	end
+end
+check(pve60RaidLeaks == 0, "Lv.60 PVE BiS is 100% Pure Pre-Raid (0 raid drops / Onyxia leaks, got " .. pve60RaidLeaks .. ")")
+check(pve60RaidEnch == 0, "Lv.60 PVE BiS has 0 unreleased ZG/Naxx/Zandalar enchants (got " .. pve60RaidEnch .. ")")
 
 -- Lv.60 Holy Priest checklist contains Forever 1.60.1 Bad Hat #260212 (Head) & Truefaith #14154 (Chest) + tracks live equip!
 local snapHP60 = ns.GearInspector.BuildSnapshot({
@@ -868,8 +879,13 @@ end)()
 section("19. PVE & PVP Gear Sets (Hyjal T1, Classic T0-T3, R7-R13 & Alliance Shaman / Horde Paladin)")
 ---------------------------------------------------------------------------
 ;(function()
-check(ns.GearSets ~= nil and #(ns.GearSets.PveSets or {}) >= 140 and #(ns.GearSets.PvpSets or {}) >= 70,
-	"GearSets loads >=140 PVE sets and >=70 PVP sets")
+check(ns.GearSets ~= nil and #(ns.GearSets.PveSets or {}) >= 70 and #(ns.GearSets.PvpSets or {}) >= 70,
+	"GearSets loads >=70 Pre-Raid/P1 PVE sets (0 unreleased MC/BWL/AQ/Naxx) and >=70 PVP sets")
+local classicRaidSets = 0
+for _, st in ipairs(ns.GearSets.PveSets or {}) do
+	if st.cat == "raid" then classicRaidSets = classicRaidSets + 1 end
+end
+check(classicRaidSets == 0, "PVE Sets strictly excludes all unreleased Classic Raid sets (MC/BWL/ZG/AQ/Naxx = " .. classicRaidSets .. ")")
 
 -- 100% of PVE/PVP set pieces exist in Items.lua and every set has zhCN bonuses
 local missingSetItems, emptyBonuses = 0, 0
@@ -957,6 +973,20 @@ check(pvpMissingSpecs == 0, "All 5 PVP BiS brackets x 28 specs (140 loadouts) ha
 check(pvpMissingItems == 0, "100% of PVP BiS items exist in Items.lua (missing=" .. pvpMissingItems .. ")")
 check(pvpEnglishEnch == 0, "100% of PVP BiS enchants are localized in zhCN (english=" .. pvpEnglishEnch .. ")")
 check(illegalTwink == 0, "100% of Lv.19/29/39/49 Twink BG BiS items strictly obey req <= bracket (illegal=" .. illegalTwink .. ")")
+local pvp60RaidLeaks, pvp60RaidEnch = 0, 0
+for _cls, smap in pairs(ns.PvpBis.SlotLists[60] or {}) do
+	for _sk, sl in pairs(smap) do
+		for _sid, sd in pairs(sl) do
+			if sd.e and (sd.e:find("祖格") or sd.e:find("天灾") or sd.e:find("赞达拉")) then pvp60RaidEnch = pvp60RaidEnch + 1 end
+			for _, pRec in ipairs(sd.p or {}) do
+				local iid = pRec[1]
+				if ns.RaidDrops[iid] or iid == 18403 or iid == 18404 or iid == 18406 then pvp60RaidLeaks = pvp60RaidLeaks + 1 end
+			end
+		end
+	end
+end
+check(pvp60RaidLeaks == 0 and pvp60RaidEnch == 0,
+	"Lv.60 PVP BiS has 0 unreleased raid drops & 0 ZG/Naxx enchants")
 
 -- Lv.19 Rogue Combat Twink BG BiS checks iconic staples + independent pvpBisSelections persistence!
 local snapR19 = ns.GearInspector.BuildSnapshot({

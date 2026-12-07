@@ -32,6 +32,9 @@ ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
 CACHE_PATH = os.path.join(ROOT, "tools", "forever_bis_cache.json")
 OUT_LUA = os.path.join(ROOT, "GearForge", "Data", "BisTags.lua")
 
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from forever_phase_filter import sanitize_preraid_enchant, UNRELEASED_SPECIAL_IDS, PHASE1_ONYXIA_QUEST_IDS
+
 TOFU_MAP = {
     "\u2212": "-",
     "\u25be": "v",
@@ -631,13 +634,27 @@ def fetch_web_bis():
     return {"updated": date.today().isoformat(), "fc": fc_data, "fdb": fdb_data}
 
 
-def merge_slot_picks(primary_slot, extra_slot, valid_ids):
+def load_preraid_blocked_ids():
+    blocked = set(UNRELEASED_SPECIAL_IDS) | set(PHASE1_ONYXIA_QUEST_IDS)
+    bc_path = os.path.join(ROOT, "tools", "forever_blocked_cache.json")
+    if os.path.exists(bc_path):
+        try:
+            bc = json.load(open(bc_path, encoding="utf-8"))
+            blocked.update(int(x) for x in bc.get("preraid_blocked_ids", []))
+        except Exception:
+            pass
+    return blocked
+
+
+def merge_slot_picks(primary_slot, extra_slot, valid_ids, blocked_ids=None):
     picks = []
     seen = set()
 
     def add_pick(p, is_primary_source):
         iid = int(p["id"])
         if iid <= 0 or iid in seen:
+            return
+        if blocked_ids and iid in blocked_ids:
             return
         if valid_ids and iid not in valid_ids:
             return
@@ -662,9 +679,9 @@ def merge_slot_picks(primary_slot, extra_slot, valid_ids):
 
     ench = ""
     if primary_slot and primary_slot.get("ench"):
-        ench = localize_enchant(primary_slot["ench"])
+        ench = sanitize_preraid_enchant(localize_enchant(primary_slot["ench"]))
     elif extra_slot and extra_slot.get("ench"):
-        ench = localize_enchant(extra_slot["ench"])
+        ench = sanitize_preraid_enchant(localize_enchant(extra_slot["ench"]))
     return {"picks": picks, "ench": ench}
 
 
@@ -725,7 +742,8 @@ def main():
                 for cf, sk in targets:
                     set_spec_slots(lv, cf, sk, raw)
 
-    # 3. Lv.60: ForeverDB (all 27 specs) + ForeverChanges Lv.60 enrichment (+ Druid Bear tank!)
+    # 3. Lv.60: Strictly Pure Pre-Raid (团本前) BiS — zero MC/BWL/ZG/AQ/Naxx/WorldBoss/Onyxia items!
+    preraid_blocked = load_preraid_blocked_ids()
     fc_60 = web_cache.get("fc", {}).get("60", {})
     fdb_60 = web_cache.get("fdb", {})
 
@@ -737,27 +755,27 @@ def main():
             for cf, sk in targets:
                 fc60_by_spec[(cf, sk)] = raw
 
-    # Primary Lv.60 from ForeverDB (27 specs) enriched with ForeverChanges alternatives
+    # Primary Lv.60 from ForeverDB (filtered strictly to Pre-Raid) + ForeverChanges Pre-Raid Lv.60 enrichment
     for slug, (cf, sk) in FDB_SPEC_ROUTES:
         fdb_raw = fdb_60.get(slug, {})
         fc_raw = fc60_by_spec.get((cf, sk), {})
         all_sids = sorted({int(k) for k in fdb_raw.keys()} | {int(k) for k in fc_raw.keys()})
         merged = {}
         for sid in all_sids:
-            m = merge_slot_picks(fdb_raw.get(str(sid)) or fdb_raw.get(sid), fc_raw.get(str(sid)) or fc_raw.get(sid), valid_ids)
+            m = merge_slot_picks(fdb_raw.get(str(sid)) or fdb_raw.get(sid), fc_raw.get(str(sid)) or fc_raw.get(sid), valid_ids, preraid_blocked)
             if m["picks"]:
                 merged[sid] = m
         if merged:
             slot_lists[60].setdefault(cf, {})[sk] = merged
 
-    # Druid Bear tank at Lv.60: ForeverChanges druid/tank primary, enriched with ForeverDB druid/feral
+    # Druid Bear tank at Lv.60: ForeverChanges druid/tank primary, enriched with ForeverDB druid/feral (strictly Pre-Raid)
     bear_fc = fc_60.get("druid/tank", {})
     feral_fdb = fdb_60.get("druid/feral", {})
     if bear_fc:
         all_sids = sorted({int(k) for k in bear_fc.keys()} | {int(k) for k in feral_fdb.keys()})
         merged_bear = {}
         for sid in all_sids:
-            m = merge_slot_picks(bear_fc.get(str(sid)) or bear_fc.get(sid), feral_fdb.get(str(sid)) or feral_fdb.get(sid), valid_ids)
+            m = merge_slot_picks(bear_fc.get(str(sid)) or bear_fc.get(sid), feral_fdb.get(str(sid)) or feral_fdb.get(sid), valid_ids, preraid_blocked)
             if m["picks"]:
                 merged_bear[sid] = m
         slot_lists[60].setdefault("DRUID", {})["bear"] = merged_bear

@@ -46,6 +46,26 @@ GF_WEIGHTS = os.path.join(ROOT, "GearForge", "Data", "Weights.lua")
 # Reuse enchant localization map & slot/spec routes from sync_forever_bis.py
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from sync_forever_bis import localize_enchant, SLOT_FROM_SLUG, FDB_SPEC_ROUTES, TOFU_MAP
+from forever_phase_filter import (
+    UNRELEASED_CLASSIC_RAID_SET_IDS,
+    UNRELEASED_SPECIAL_IDS,
+    PHASE1_ONYXIA_QUEST_IDS,
+    sanitize_preraid_enchant,
+)
+
+
+def load_phase_blocked_ids():
+    unreleased = set(UNRELEASED_SPECIAL_IDS)
+    preraid = set(UNRELEASED_SPECIAL_IDS) | set(PHASE1_ONYXIA_QUEST_IDS)
+    bc_path = os.path.join(ROOT, "tools", "forever_blocked_cache.json")
+    if os.path.exists(bc_path):
+        try:
+            bc = json.load(open(bc_path, encoding="utf-8"))
+            unreleased.update(int(x) for x in bc.get("unreleased_ids", []))
+            preraid.update(int(x) for x in bc.get("preraid_blocked_ids", []))
+        except Exception:
+            pass
+    return unreleased, preraid
 
 CLASS_BIT = {
     "WARRIOR": 1, "PALADIN": 2, "HUNTER": 4, "ROGUE": 8, "PRIEST": 16,
@@ -1137,20 +1157,23 @@ def build_pve_and_pvp_sets(cache, polestar_items, zh_names, raid_local, pvp_loca
             "id": sid,
             "name": rs["name"],
             "cat": "hyjal",
-            "tierLabel": "海加尔峰 T1",
+            "tierLabel": "海加尔T1(12/10)",
             "classFile": rs["class"],
             "armor": arm_sub,
             "specHint": rs["spec"],
             "side": 0,
             "minLv": min_lv,
-            "source": "无限服团本 · 海加尔峰",
+            "source": "P1团本(12月10日开放) · 海加尔峰",
             "pieces": pieces_out,
             "bonuses": [[b[0], b[1]] for b in rs["bonuses"]],
         })
         added_pve_ids.add(sid)
 
-    # Also capture piece metadata for any fc_sets items not yet in Polestar_ItemDB
+    # Also capture piece metadata for any fc_sets items not yet in Polestar_ItemDB (excluding unreleased Classic Raid sets!)
+    unreleased_ids, _preraid_blocked = load_phase_blocked_ids()
     for iid_fc, fpc in fc_piece_by_id.items():
+        if iid_fc in unreleased_ids:
+            continue
         if iid_fc not in polestar_items and str(iid_fc) not in synthetic_meta:
             slot_id = SLOT_NAME_EN_TO_ID.get(fpc.get("slot", ""), 5)
             synthetic_meta[str(iid_fc)] = {
@@ -1177,6 +1200,11 @@ def build_pve_and_pvp_sets(cache, polestar_items, zh_names, raid_local, pvp_loca
 
         # Skip Classic/Forever R7-R13 PvP sets here (handled cleanly with exact 15-spec A/H pairing below!)
         if any(kw in slug for kw in ("field-marshal", "warlord", "lieutenant-commander", "champion", "knight-lieutenant", "blood-guard")):
+            continue
+        # Hard phase gate: SKIP ALL unreleased Classic Raid sets (MC/BWL/ZG/AQ20/AQ40/Naxx/Bloodvine -> Summer 2027!)
+        if sid in UNRELEASED_CLASSIC_RAID_SET_IDS:
+            continue
+        if any(pc["id"] in unreleased_ids for pc in pcs):
             continue
 
         # Detect class mask & faction side from pieces
@@ -1223,19 +1251,17 @@ def build_pve_and_pvp_sets(cache, polestar_items, zh_names, raid_local, pvp_loca
             })
             continue
 
-        # Classify PVE set cleanly into raid / dungeon / leveling
-        if sid in CLASSIC_RAID_SET_IDS or (max_ilvl >= 66 and len(pcs) >= 3 and class_file != "ALL"):
-            cat = "raid"
-            tier_lbl = RAID_TIER_LABELS.get(sid, "经典团本套")
-            src = tier_lbl
+        # Classify PVE set cleanly into dungeon / leveling (unreleased Classic Raid sets already gated out above!)
+        if sid in CLASSIC_RAID_SET_IDS or (max_ilvl >= 66 and len(pcs) >= 3 and class_file != "ALL" and sid not in DUNGEON_T0_SET_IDS and sid < 1500):
+            continue
         elif sid in DUNGEON_T0_SET_IDS or (max_req >= 52 and len(pcs) >= 4):
             cat = "dungeon"
             tier_lbl = "T0.5 地下城" if (512 <= sid <= 520 or 1667 <= sid <= 1676) else ("T0 地下城" if 181 <= sid <= 189 else "5人本套装")
-            src = "经典 5 人本 / 任务升级"
+            src = "当前可刷 · 经典 5 人本 / T0.5 任务"
         else:
             cat = "leveling"
             tier_lbl = f"{max_req or max(15, max_ilvl - 5)}级套装"
-            src = "练级副本 / 专业制造"
+            src = "当前可刷 · 练级副本 / 专业制造"
 
         # Deduplicate duplicate Classic + Forever T0.5 set IDs (prefer higher Forever ID >= 1600)
         dedup_key = (cat, sdata["name"], class_file, len(pcs))
@@ -1258,8 +1284,8 @@ def build_pve_and_pvp_sets(cache, polestar_items, zh_names, raid_local, pvp_loca
             "bonuses": sdata.get("bonuses", []),
         })
 
-    # Sort PVE sets: Hyjal T1 -> Naxx/AQ40/BWL/MC/ZG/AQ20 -> T0.5/T0/Dungeon -> Leveling
-    cat_order = {"hyjal": 1, "raid": 2, "dungeon": 3, "leveling": 4}
+    # Sort PVE sets: Today's obtainable Dungeon (T0.5/T0/5-man) -> Leveling -> Dec 10 P1 Hyjal T1 preview!
+    cat_order = {"dungeon": 1, "leveling": 2, "hyjal": 3}
     pve_sets.sort(key=lambda s: (cat_order.get(s["cat"], 9), -s["minLv"], -len(s["pieces"]), s["id"]))
 
     # 3. Forever 1.60.1 PVP 6-Piece Sets (R12-R13 Epic + R7-R10 Blue x 15 specs x Alliance/Horde!)
@@ -1344,6 +1370,22 @@ def resolve_lv60_pvp_bis(cache, polestar_items, pvp_local, zh_sources):
     a_to_h.update(classic_a_to_h)
 
     fdb_pvp = cache.get("fdb_pvp", {})
+    _unrel, preraid_blocked = load_phase_blocked_ids()
+    # Optional Pre-Raid PVE BiS cache fallback when a PVP slot loses all picks after purging Naxx/AQ40/MC items
+    pve_bis_fc60 = {}
+    bis_cache_p = os.path.join(ROOT, "tools", "forever_bis_cache.json")
+    if os.path.exists(bis_cache_p):
+        try:
+            bc_j = json.load(open(bis_cache_p, encoding="utf-8"))
+            from sync_forever_bis import FC_SPEC_ROUTES
+            fc60 = bc_j.get("fc", {}).get("60", {})
+            for slug, targets in FC_SPEC_ROUTES:
+                if fc60.get(slug):
+                    for c_f, s_k in targets:
+                        pve_bis_fc60[(c_f, s_k)] = fc60[slug]
+        except Exception:
+            pass
+
     lv60_out = {}
     used_ids = set()
 
@@ -1351,6 +1393,7 @@ def resolve_lv60_pvp_bis(cache, polestar_items, pvp_local, zh_sources):
         lv60_out.setdefault(cls, {})
         # Bear druid shares feral PVP BiS if no separate bear page
         raw = fdb_pvp.get(f"{cls}:{sk}") or (fdb_pvp.get("DRUID:cat") if (cls == "DRUID" and sk == "bear") else {}) or {}
+        fc_fb = pve_bis_fc60.get((cls, sk), {})
         spec_slots = {}
         for sid_s, sdata in raw.items():
             sid = int(sid_s)
@@ -1358,7 +1401,7 @@ def resolve_lv60_pvp_bis(cache, polestar_items, pvp_local, zh_sources):
             seen = set()
             for pk in sdata.get("picks", []):
                 iid = pk["id"]
-                if iid not in polestar_items:
+                if iid in preraid_blocked or iid not in polestar_items:
                     continue
                 side = pk.get("side", 0)
                 delta = pk.get("delta", 0)
@@ -1367,7 +1410,7 @@ def resolve_lv60_pvp_bis(cache, polestar_items, pvp_local, zh_sources):
                     seen.add(iid)
                     # If we know the exact Horde counterpart, tag primary as side=1 and insert Horde side=2!
                     hid = a_to_h.get(iid)
-                    if hid and hid in polestar_items and hid != iid:
+                    if hid and hid not in preraid_blocked and hid in polestar_items and hid != iid:
                         picks.append([iid, 1, delta, easy])
                         used_ids.add(iid)
                         if hid not in seen:
@@ -1379,8 +1422,19 @@ def resolve_lv60_pvp_bis(cache, polestar_items, pvp_local, zh_sources):
                         used_ids.add(iid)
                 if len(picks) >= 6:
                     break
+            # Backfill from Pre-Raid ForeverChanges Lv.60 if filtering out Naxx/AQ40 left < 2 picks
+            if len(picks) < 2:
+                fb_slot = fc_fb.get(str(sid)) or fc_fb.get(sid) or {}
+                for fp in fb_slot.get("picks", []):
+                    fiid = int(fp["id"])
+                    if fiid not in seen and fiid not in preraid_blocked and fiid in polestar_items:
+                        seen.add(fiid)
+                        picks.append([fiid, int(fp.get("side") or 0), -5 if picks else 0, int(fp.get("easy") or 0)])
+                        used_ids.add(fiid)
+                        if len(picks) >= 4:
+                            break
             if picks:
-                spec_slots[sid] = {"p": picks, "e": sdata.get("enchant", "")}
+                spec_slots[sid] = {"p": picks, "e": sanitize_preraid_enchant(sdata.get("enchant", ""))}
         lv60_out[cls][sk] = spec_slots
 
     return lv60_out, used_ids

@@ -80,13 +80,13 @@ if missing:
 promised_labels = [
     "装备工坊", "PVE", "PVP", "装备升级", "BiS搭配", "PVE套装", "获取路线",
     "PVP BiS", "PVP套装", "军衔战场", "购物清单",
-    "海加尔T1", "经典团本", "地下城", "练级套", "R12-13紫装", "R7-10蓝装", "战场套",
+    "海加尔T1(12/10)", "地下城", "练级套", "R12-13紫装", "R7-10蓝装", "战场套",
     "R1-14军衔", "暗矛群岛", "阿拉希", "战歌", "奥山",
-    "3D 试穿整套", "打印套装清单", "仅本阵营",
+    "3D 试穿整套", "打印套装清单", "仅本阵营", "60团本前",
     "19级小号战场", "29级小号战场", "39级小号战场", "49级小号战场", "60级满级PVP",
     "做任务", "用钱买", "下副本", "按地区汇总", "一键全加清单",
     "打印接取坐标", "查看任务链", "查看入口坐标", "打印待购清单",
-    "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含团本/军衔",
+    "全身总览", "试穿", "5人本", "团本", "含+5级前瞻", "含P1团本(12/10)",
     "全职业", "仅本职业", "仅看有提升", "清空", "返回孔位",
     "最值得去的 5 人本", "加入购物清单", "看BiS搭配",
     "重置全套#1", "下一缺口", "选配", "已选", "查坐标",
@@ -132,11 +132,17 @@ assert(ns.Items[17705] and ns.Items[17705].name == "痛击之刃", "Missing 1770
 assert(ns.Items[6686] and ns.Items[6686].q == 3 and ns.Items[6686].s.armor == 308, "Forever.lua override missing on 6686!")
 assert(ns.Items[274291] ~= nil, "Forever custom 1.60.1 SM Graveyard helm 274291 missing!")
 assert(ns.Items[260212] and ns.Items[260212].name == "坏帽子", "Forever custom 1.60.1 quest helm 260212 坏帽子 missing!")
-assert(ns.Items[19019] and ns.Items[19019].q == 5, "Legendary Thunderfury 19019 missing from global search DB!")
 assert(ns.Items[14154] and ns.Items[14154].name == "信念外衣" and ns.SpecialSources[14154] and ns.SpecialSources[14154].kind == "craft", "Crafted BoP Truefaith Vestments 14154 missing!")
-assert(ns.ItemsMeta.total >= 7500, "Expected >=7500 total searchable items")
+assert(ns.ItemsMeta.total >= 7000, "Expected >=7000 total active Forever Pre-Raid/P1 items")
+-- Unreleased Classic Raid items (MC/BWL/ZG/AQ20/AQ40/Naxx -> Summer 2027) MUST NEVER leak into active DB!
+for _, badID in ipairs({ 19019, 17182, 23025, 21836, 19140, 19364, 19854, 19683, 22416, 20622 }) do
+    assert(ns.Items[badID] == nil, "Unreleased Classic Raid / World Boss item #" .. tostring(badID) .. " leaked into Items.lua!")
+end
+for iid, rr in pairs(ns.RaidDrops) do
+    assert(rr.key == "ONY", "Only Dec 10 P1 Raid (ONY) allowed in RaidDrops, found " .. tostring(rr.key) .. " #" .. tostring(iid))
+end
 assert(ns.QuestUpgrades[89015] and ns.QuestUpgrades[91611], "Missing Azshara Deadliest Catch quests 89015/91611")
-assert(ns.QuestUpgrades[8593] and ns.QuestUpgrades[8593].raid == true, "AQ40 quest 8593 must be flagged raid=true")
+assert(ns.QuestUpgrades[8593] == nil, "Unreleased AQ40 quest 8593 must be excluded until Classic Raid Remake")
 assert(ns.Zones and ns.Zones.GetName(320) == "安其拉神殿", "MapID 320 must resolve to 安其拉神殿")
 assert(ns.Items[22882] and not ns.Items[22882].boe, "Horde PvP legs 22882 must NEVER be boe")
 assert(ns.Items[23302] and not ns.Items[23302].boe, "Alliance PvP legs 23302 must NEVER be boe")
@@ -144,14 +150,14 @@ assert(ns.SpecialSources[22882] and ns.SpecialSources[22882].side == 2, "22882 m
 assert(ns.SpecialSources[23302] and ns.SpecialSources[23302].side == 1, "23302 must be Alliance-only PvP")
 assert(ns.DungeonDrops[7717] and ns.DungeonDrops[7718], "Missing Scarlet Armory 5-man dungeon drops 7717/7718")
 assert(ns.DungeonDropsMeta.count >= 2000, "Expected >=2000 5-man dungeon drops")
-assert(ns.DungeonDropsMeta.raids >= 600, "Expected >=600 Lv.60 raid drops across 7 raids")
+assert(ns.DungeonDropsMeta.raids >= 5 and ns.DungeonDropsMeta.raids <= 30, "Expected only P1 Onyxia drops in RaidDrops")
 assert(ns.DungeonDropsMeta.special >= 700, "Expected >=700 rep & faction-tagged PvP items")
-assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500, "Expected 5 phases & >=1500 Forever BiS items")
-assert(ns.GearSets and ns.GearSets.Meta and ns.GearSets.Meta.pveSets >= 140 and ns.GearSets.Meta.pvpSets >= 70 and ns.GearSets.Meta.ranks == 14 and ns.GearSets.Meta.bgs == 4, "Expected >=140 PVE sets, >=70 PVP sets, 14 ranks & 4 BGs")
+assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.BisTags.Meta.uniqueItems >= 1500, "Expected 5 phases & >=1500 Forever Pre-Raid BiS items")
+assert(ns.GearSets and ns.GearSets.Meta and ns.GearSets.Meta.pveSets >= 70 and ns.GearSets.Meta.pvpSets >= 70 and ns.GearSets.Meta.ranks == 14 and ns.GearSets.Meta.bgs == 4, "Expected >=70 Pre-Raid/P1 PVE sets, >=70 PVP sets, 14 ranks & 4 BGs")
 assert(ns.PvpBis and ns.PvpBis.Meta and ns.PvpBis.Meta.levels == 5 and ns.PvpBis.Meta.uniqueItems >= 1500, "Expected 5 PVP BiS brackets (19/29/39/49/60) & >=1500 unique items")
-assert(ns.Items[19972] and ns.Items[19024] and ns.Items[274444] and ns.Items[274445], "Twink staples & Forever universal PvP insignias missing from Items.lua!")
+assert(ns.Items[19972] and ns.Items[273298] and ns.Items[274444] and ns.Items[274445], "Twink staples & Forever universal PvP insignias missing from Items.lua!")
 assert(ns.QuestUpgrades[1792], "Missing quest 1792 Whirlwind Weapon")
-print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid drops, %d PVE sets, %d PVP sets, %d PVE BiS + %d PVP BiS items.",
+print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d P1 ONY drops (0 MC/BWL/AQ/Naxx), %d PVE sets, %d PVP sets, %d PVE BiS + %d PVP BiS.",
     ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.DungeonDropsMeta.count, ns.DungeonDropsMeta.raids,
     ns.GearSets.Meta.pveSets, ns.GearSets.Meta.pvpSets,
     ns.BisTags.Meta.uniqueItems, ns.PvpBis.Meta.uniqueItems))

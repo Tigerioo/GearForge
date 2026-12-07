@@ -390,7 +390,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 		end
 	end
 
-	-- 4. Lv.60 Endgame Raid Boss Drops (MC / ONY / BWL / ZG / AQ20 / AQ40 / Naxx)
+	-- 4. Phase 1 Raid Boss Drops (Dec 10 Onyxia preview — only shown when includeEndgame or sourceFilter == "raid")
 	if (sourceFilter == "raid" or (sourceFilter == "all" and includeEndgame and level >= 55)) then
 		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
 			for _, iid in ipairs(raidByInv[inv] or {}) do
@@ -424,7 +424,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							bossName = rr.boss,
 							zoneName = entZone,
 							routeSummary = string.format("%d人团本 · %s (%s)", rr.size or 40, rr.raid or "", rr.boss or "首领"),
-							routeNote = string.format("团队副本掉落 · 入口位于 %s", entZone),
+							routeNote = string.format("P1首批团本(12月10日开放) · 入口位于 %s", entZone),
 							actionLabel = "查看入口坐标 (" .. entZone .. ")",
 							location = (ent and ent.mapID and ent.mapID > 0) and {
 								mapID = ent.mapID, zoneName = entZone, x = ent.x, y = ent.y,
@@ -439,8 +439,8 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 		end
 	end
 
-	-- 5. Faction Reputation & Own-Faction PvP Rank Gear (strictly filtered to player's faction!)
-	if (sourceFilter == "raid" or (sourceFilter == "all" and includeEndgame and level >= 55)) then
+	-- 5. Pre-Raid Reputation, BoP Crafted & Own-Faction PvP Rank Gear (available TODAY at Lv.55+!)
+	if (sourceFilter == "raid" or (sourceFilter == "all" and level >= 55)) then
 		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
 			for _, iid in ipairs(specialByInv[inv] or {}) do
 				local it = items[iid]
@@ -452,7 +452,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 						local isCraft = (sp.kind == "craft")
 						registerCandidate({
 							kind = sp.kind,
-							raid = not isCraft,
+							raid = false,
 							sourceTag = isPvp and "PvP军衔" or (isCraft and "专业制造" or "声望军需"),
 							itemID = iid,
 							itemName = C.GetItemName(iid, it.name),

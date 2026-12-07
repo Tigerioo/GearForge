@@ -326,14 +326,14 @@ check(ns.MainWindow.GetSelectedSlot() == 16, "Clicking MainHand Paperdoll slot s
 for _, fk in ipairs({ "all", "quest", "ah", "dungeon", "raid", "all" }) do
 	ns.MainWindow.SetSourceFilter(fk)
 end
--- Exercise Lv.60 Endgame UI mode (adaptive 含团本/军衔 toggle & raid tab rendering!)
+-- Exercise Lv.60 Pre-Raid / P1 Dec 10 UI mode (adaptive 含P1团本(12/10) toggle!)
 local origUnitLevel = _G.UnitLevel
 _G.UnitLevel = function() return 60 end
 ns.UpgradeAggregator.RunAudit()
 ns.MainWindow.SelectSlot(7)
 ns.MainWindow.Refresh()
-check(_G.GearForgeMainWindow._upBtn._label:GetText() == "含团本/军衔",
-	"At Lv.60, right filter toggle adapts to 含团本/军衔")
+check(_G.GearForgeMainWindow._upBtn._label:GetText() == "含P1团本(12/10)",
+	"At Lv.60, right filter toggle adapts to 含P1团本(12/10)")
 ns.MainWindow.SetIncludeEndgame(false)
 ns.MainWindow.SetIncludeEndgame(true)
 ns.MainWindow.SetSourceFilter("raid")
@@ -613,10 +613,10 @@ check(ns.GetDB().ui.activeTab == "bis" and ns.MainWindow.GetSelectedSlot() == 1,
 	"Clicking Paperdoll slot 1 in BiS搭配 stays on BiS搭配 and selects Head")
 check(_G.GearForgeBisHeaderCard._slotTitle:GetText():find("头部", 1, true) ~= nil,
 	"Right BiS header reflects clicked slot [头部]")
--- Switch to Lv.60 and pick #2 alternative on right -> updates left Paperdoll slot to #2!
+-- Switch to Lv.60 Pre-Raid and pick #2 alternative on right -> updates left Paperdoll slot to #2!
 slash("bis 60")
-check(_G.GearForgeMainWindow._rTitle:GetText():find("60级", 1, true) ~= nil,
-	"/gf bis 60 switches cleanly to Lv.60 BiS builder")
+check(_G.GearForgeMainWindow._rTitle:GetText():find("60级团本前", 1, true) ~= nil,
+	"/gf bis 60 switches cleanly to 60级团本前 (Pre-Raid) BiS builder")
 _G.GearForgeSlotBtn1:Click("LeftButton")
 local bisCards = {}
 for _, ch in ipairs(_G.GearForgeMainWindow._child._children or {}) do

@@ -40,7 +40,7 @@ local selectedSlotID = nil     -- Currently selected Paperdoll slotID (shared ac
 local viewOverview = false     -- false = Per-Slot Candidate Browser, true = Cross-Slot Overview
 local sourceFilter = "all"     -- "all" | "quest" | "ah" | "dungeon" | "raid"
 local includeUpcoming = true   -- Show Lv+1..Lv+5 upcoming preview gear
-local includeEndgame = true    -- Show Lv.60 Raids, Reputation & Own-Faction PvP Rank gear
+local includeEndgame = false   -- Default OFF (pure Pre-Raid today! Toggle on to preview Dec 10 P1 Onyxia)
 local searchQuery = ""         -- Non-empty = Global All-Item Search across entire gear DB
 local searchOnlyUsable = false -- false = 全职业, true = 仅本职业
 local searchOnlyUpgrades = false -- false = 全部匹配, true = 仅看有提升
@@ -84,11 +84,10 @@ local PVP_TABS = {
 }
 
 local PVE_SET_CATS = {
-	{ key = "all",      label = "全部",     w = 48 },
-	{ key = "hyjal",    label = "海加尔T1", w = 68 },
-	{ key = "raid",     label = "经典团本", w = 68 },
-	{ key = "dungeon",  label = "地下城",   w = 56 },
-	{ key = "leveling", label = "练级套",   w = 56 },
+	{ key = "all",      label = "全部",           w = 50 },
+	{ key = "dungeon",  label = "地下城",         w = 64 },
+	{ key = "leveling", label = "练级套",         w = 64 },
+	{ key = "hyjal",    label = "海加尔T1(12/10)", w = 114 },
 }
 
 local PVP_SET_CATS = {
@@ -904,10 +903,13 @@ local function ensureBisHeaderCard(parent)
 	T.StylePanel(bisHeaderCard, T.Colors.bgCard, T.Colors.borderAccent, { topSheen = true, accentBar = true, accentColor = T.Colors.amberBright })
 
 	bisHeaderCard._slotBtns = {}
+	local bx = 10
 	for i = 1, 5 do
-		local b = T.CreateGhostButton(bisHeaderCard, 46, 22, tostring(i * 10 + 10) .. "级", T.Colors.textSub, true)
-		b:SetPoint("TOPLEFT", bisHeaderCard, "TOPLEFT", 10 + (i - 1) * 50, -6)
+		local bw = (i == 5) and 60 or 46
+		local b = T.CreateGhostButton(bisHeaderCard, bw, 22, tostring(i * 10 + 10) .. "级", T.Colors.textSub, true)
+		b:SetPoint("TOPLEFT", bisHeaderCard, "TOPLEFT", bx, -6)
 		bisHeaderCard._slotBtns[i] = b
+		bx = bx + bw + 4
 	end
 
 	local nextMissBtn = T.CreateGhostButton(bisHeaderCard, 82, 22, "下一缺口", T.Colors.jade, true)
@@ -1621,7 +1623,7 @@ local function createWindow()
 		fx = fx + fw + 4
 	end
 
-	local upBtn = T.CreateGhostButton(filterBar, 102, 22, "含+5级前瞻", T.Colors.textSub, true)
+	local upBtn = T.CreateGhostButton(filterBar, 116, 22, "含+5级前瞻", T.Colors.textSub, true)
 	upBtn:SetPoint("RIGHT", filterBar, "RIGHT", 0, 0)
 	upBtn:SetScript("OnClick", function()
 		includeUpcoming = not includeUpcoming
@@ -1903,10 +1905,10 @@ local function renderSlotBrowser(report, child)
 	end
 	win._modeBtn:Show()
 
-	-- Update Filter Pill active states (at Lv.60, right toggle switches Raid/Rep/PvP Endgame visibility)
+	-- Update Filter Pill active states (at Lv.60, right toggle switches Dec 10 P1 Raid preview)
 	for k, fb in pairs(filterButtons) do fb:SetActive(k == sourceFilter) end
 	if playerLv >= 60 then
-		win._upBtn:SetLabel("含团本/军衔")
+		win._upBtn:SetLabel("含P1团本(12/10)")
 		win._upBtn:SetActive(includeEndgame)
 		win._upBtn:SetScript("OnClick", function()
 			includeEndgame = not includeEndgame
@@ -1964,7 +1966,7 @@ local function renderSlotBrowser(report, child)
 		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
 		row._title:SetText("当前孔位在本筛选条件下已是顶配")
 		row._sub:SetText(playerLv >= 60
-			and "可切换顶部「全部 / 团本」或点亮右上「含团本/军衔」查看团本、声望与本阵营军衔装。"
+			and "当前默认展示团本前(Pre-Raid)可刷装备，可点亮右上「含P1团本(12/10)」预览奥妮克希亚掉落。"
 			or "可切换顶部「全部 / 含+5级前瞻」查看其他来源或未来 5 级规划。")
 		row._rightTop:SetText("已达标")
 		row._rightTop:SetTextColor(T.Unpack(T.Colors.green))
@@ -2470,6 +2472,8 @@ local function renderBisBuilderTab(report, child, bis, isPvp)
 	if isPvp then
 		local bLbl = bis.bracketLabel or (tostring(bis.level or 60) .. "级PVP")
 		win._rTitle:SetText(string.format("PVP BiS · %s（%s）", bis.specName or "专精", bLbl))
+	elseif (bis.level or 60) == 60 then
+		win._rTitle:SetText(string.format("BiS 搭配 · %s（60级团本前）", bis.specName or "专精"))
 	else
 		win._rTitle:SetText(string.format("BiS 搭配 · %s（%d级）", bis.specName or "专精", bis.level or 60))
 	end
@@ -2493,7 +2497,8 @@ local function renderBisBuilderTab(report, child, bis, isPvp)
 		local lv = lvs[i]
 		local btn = bh._slotBtns and bh._slotBtns[i]
 		if btn and lv then
-			btn:SetLabel(tostring(lv) .. "级")
+			local lbl = ((not isPvp) and lv == 60) and "60团本前" or (tostring(lv) .. "级")
+			btn:SetLabel(lbl)
 			btn:SetActive(lv == bis.level)
 			btn:SetScript("OnClick", function()
 				if isPvp then
@@ -2514,7 +2519,9 @@ local function renderBisBuilderTab(report, child, bis, isPvp)
 
 	local pct = (bis.totalSlots and bis.totalSlots > 0) and ((bis.ownedCount or 0) / bis.totalSlots) or 0
 	bh._bar._fill:SetWidth(max(2, floor(pct * 380)))
-	local progPrefix = isPvp and (bis.bracketLabel or (tostring(bis.level or 60) .. "级PVP")) or (tostring(bis.level or 60) .. "级")
+	local progPrefix = isPvp
+		and (bis.bracketLabel or (tostring(bis.level or 60) .. "级PVP"))
+		or (((bis.level or 60) == 60) and "60级团本前" or (tostring(bis.level or 60) .. "级"))
 	bh._bar._txt:SetText(string.format("%s进度：%d/%d (%d%%) · 已穿 %d · 在包 %d · 待获取 %d",
 		progPrefix, bis.ownedCount or 0, bis.totalSlots or 0, bis.pct or 0,
 		bis.equippedCount or 0, bis.bagCount or 0, bis.missingCount or 0))
@@ -2532,6 +2539,9 @@ local function renderBisBuilderTab(report, child, bis, isPvp)
 		bh._slotSub:SetTextColor(T.Unpack(T.Colors.jade))
 	elseif isPvp and (bis.level or 60) < 60 then
 		bh._slotSub:SetText(string.format("%d级战场锁经验合法装备（req<=%d）· 点击卡片换装试穿", bis.level, bis.level))
+		bh._slotSub:SetTextColor(T.Unpack(T.Colors.amberBright))
+	elseif (not isPvp) and (bis.level or 60) == 60 then
+		bh._slotSub:SetText("纯团本前(Pre-Raid)可刷方案 · 12月10日开深穴/海加尔/奥妮克希亚")
 		bh._slotSub:SetTextColor(T.Unpack(T.Colors.amberBright))
 	else
 		bh._slotSub:SetText("点击任意备选直接换装到左侧孔位与3D人物 · 右键搜AH/复制")
