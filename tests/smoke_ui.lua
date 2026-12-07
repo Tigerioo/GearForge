@@ -689,6 +689,22 @@ check(ns.MainWindow.GetDomain() == "pve", "/gf pve switches cleanly back to PVE 
 ns.MainWindow.OpenTab("gear")
 check(_G.GearForgeSlotBtn1._bisPick == nil and _G.GearForgeSlotBtn1._setPiece == nil,
 	"Returning to 装备升级 cleanly restores Paperdoll to live equipped gear")
+-- 6.8 Verify 3-Column Obsidian Forge Studio Sidebar (all PVE/PVP/Cart nav items visible simultaneously, zero hidden menus!)
+check(_G.GearForgeSidebar ~= nil and _G.GearForgeMainWindow:GetWidth() == 868,
+	"MainWindow uses clean 868px 3-Column Studio layout with left GearForgeSidebar")
+for _, navKey in ipairs({ "gear", "bis", "pve_sets", "routes", "pvp_bis", "pvp_sets", "pvp_rank", "cart" }) do
+	local navBtn = _G["GearForgeNav_" .. navKey]
+	check(navBtn ~= nil and navBtn:IsShown(), "Sidebar nav button " .. navKey .. " is always visible without hiding behind submenus")
+end
+check(_G.GearForgeMainWindow._rDesc ~= nil and _G.GearForgeMainWindow._rDesc:GetText() ~= "",
+	"Right workspace header displays 1-line plain-Chinese purpose subtitle (_rDesc)")
+-- Clicking a sidebar nav button directly switches view and updates active indicator
+_G.GearForgeNav_pvp_bis:Click("LeftButton")
+check(ns.GetDB().ui.activeTab == "pvp_bis" and _G.GearForgeNav_pvp_bis._active == true and _G.GearForgeNav_gear._active == false,
+	"Clicking sidebar PVP BiS button switches view directly & moves active indicator")
+_G.GearForgeNav_gear:Click("LeftButton")
+check(ns.GetDB().ui.activeTab == "gear" and _G.GearForgeNav_gear._active == true,
+	"Clicking sidebar 当前换装 button returns cleanly to live gear upgrade view")
 ns.MainWindow.Hide()
 
 -- 7. Exercise all remaining slash commands cleanly

@@ -78,8 +78,10 @@ if missing:
     print(f"MANUAL-CODE MISMATCH: undocumented/unhandled /gf cmds: {missing}")
     sys.exit(1)
 promised_labels = [
-    "装备工坊", "PVE", "PVP", "装备升级", "BiS搭配", "PVE套装", "获取路线",
+    "装备工坊", "PVE 成长", "PVP 战场", "采购工具",
+    "当前换装", "PVE BiS", "PVE套装", "刷本/任务",
     "PVP BiS", "PVP套装", "军衔战场", "购物清单",
+    "当前：团本前", "P1 12/10开放", "深穴/海加尔/黑龙",
     "海加尔T1(12/10)", "地下城", "练级套", "R12-13紫装", "R7-10蓝装", "战场套",
     "R1-14军衔", "暗矛群岛", "阿拉希", "战歌", "奥山",
     "3D 试穿整套", "打印套装清单", "仅本阵营", "60团本前",
@@ -156,6 +158,16 @@ assert(ns.BisTags and ns.BisTags.Meta and ns.BisTags.Meta.levels == 5 and ns.Bis
 assert(ns.GearSets and ns.GearSets.Meta and ns.GearSets.Meta.pveSets >= 70 and ns.GearSets.Meta.pvpSets >= 70 and ns.GearSets.Meta.ranks == 14 and ns.GearSets.Meta.bgs == 4, "Expected >=70 Pre-Raid/P1 PVE sets, >=70 PVP sets, 14 ranks & 4 BGs")
 assert(ns.PvpBis and ns.PvpBis.Meta and ns.PvpBis.Meta.levels == 5 and ns.PvpBis.Meta.uniqueItems >= 1500, "Expected 5 PVP BiS brackets (19/29/39/49/60) & >=1500 unique items")
 assert(ns.Items[19972] and ns.Items[273298] and ns.Items[274444] and ns.Items[274445], "Twink staples & Forever universal PvP insignias missing from Items.lua!")
+local phCount = 0
+for _, it in pairs(ns.Items) do
+    if it.name and it.name:match("^装备 #") then phCount = phCount + 1 end
+end
+assert(phCount == 0, "Zero placeholder 装备 # names allowed in Items.lua (found " .. phCount .. ")")
+local enBossCount = 0
+for _, dr in pairs(ns.DungeonDrops) do
+    if dr.boss and dr.boss:match("[A-Za-z][A-Za-z][A-Za-z]") then enBossCount = enBossCount + 1 end
+end
+assert(enBossCount == 0, "Zero English boss names allowed in DungeonDrops.lua (found " .. enBossCount .. ")")
 assert(ns.QuestUpgrades[1792], "Missing quest 1792 Whirlwind Weapon")
 print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d P1 ONY drops (0 MC/BWL/AQ/Naxx), %d PVE sets, %d PVP sets, %d PVE BiS + %d PVP BiS.",
     ns.ItemsMeta.total, ns.QuestUpgradesMeta.count, ns.DungeonDropsMeta.count, ns.DungeonDropsMeta.raids,

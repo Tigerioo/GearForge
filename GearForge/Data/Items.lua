@@ -5969,7 +5969,7 @@ I[263435]={inv=28,ilvl=10,req=0,q=2,cls=4,sub=8,clsM=1024,name="乌尔森德里�
 I[263935]={inv=17,ilvl=15,req=10,q=2,cls=2,sub=10,name="艾露纳长杖",s={str=3,agi=3,dmin=25,dmax=38,spd=3100}}
 I[263936]={inv=13,ilvl=15,req=10,q=2,cls=2,sub=15,boe=true,name="风铸短刃",s={ap=2,dmin=12,dmax=22,spd=2200}}
 I[263937]={inv=17,ilvl=15,req=10,q=2,cls=2,sub=10,boe=true,name="觅天者巨杖",s={int=3,spi=3,sp=5,heal=15,dmin=12,dmax=18,spd=2000}}
-I[267090]={inv=2,ilvl=44,req=0,q=2,cls=4,sub=0,name="装备 #267090",s={sta=8,blockValue=8}}
+I[267090]={inv=2,ilvl=44,req=0,q=2,cls=4,sub=0,name="Semblance of Twilight",s={sta=8,blockValue=8}}
 I[267369]={inv=17,ilvl=31,req=0,q=3,cls=2,sub=8,clsM=2,name="狼毒草",s={sta=9,int=10,dmin=69,dmax=105,spd=3400}}
 I[268484]={inv=17,ilvl=31,req=0,q=2,cls=2,sub=8,clsM=2,name="月银之刃",s={sta=7,int=7,dmin=57,dmax=86,spd=3400}}
 I[268873]={inv=12,ilvl=62,req=55,q=4,cls=4,sub=0,name="树皮熊怪防御者",s={}}
@@ -6048,7 +6048,7 @@ I[270076]={inv=9,ilvl=40,req=0,q=2,cls=4,sub=2,name="潮汐护腕",s={str=5,agi=
 I[270077]={inv=7,ilvl=40,req=0,q=2,cls=4,sub=3,name="暗流护腿",s={str=9,agi=6,sta=8,armor=202}}
 I[270079]={inv=5,ilvl=41,req=0,q=2,cls=4,sub=1,name="巫医的长袍",s={int=17,armor=54}}
 I[270080]={inv=9,ilvl=40,req=0,q=2,cls=4,sub=2,name="阿拉希腕带",s={str=7,agi=5,armor=48}}
-I[270081]={inv=11,ilvl=44,req=0,q=3,cls=4,sub=0,name="装备 #270081",s={int=12,sp=5,heal=5}}
+I[270081]={inv=11,ilvl=44,req=0,q=3,cls=4,sub=0,name="Purified Ring",s={int=12,sp=5,heal=5}}
 I[270084]={inv=26,ilvl=43,req=0,q=2,cls=2,sub=19,name="狩猎大师的魔杖",s={sp=7,heal=7,dmin=36,dmax=68,spd=1500}}
 I[270085]={inv=17,ilvl=43,req=0,q=2,cls=2,sub=8,name="狩猎大师的魔剑",s={str=12,sp=14,heal=14,dmin=62,dmax=94,spd=2400}}
 I[270086]={inv=10,ilvl=43,req=0,q=2,cls=4,sub=1,name="大号食人魔手套",s={int=11,sp=4,heal=4,armor=35}}
@@ -6060,11 +6060,11 @@ I[270091]={inv=9,ilvl=44,req=0,q=2,cls=4,sub=2,name="海狗的破旧腕轮",s={a
 I[270092]={inv=13,ilvl=45,req=0,q=2,cls=2,sub=7,name="黑水阔剑",s={str=5,agi=5,dmin=35,dmax=66,spd=1900}}
 I[270093]={inv=1,ilvl=45,req=0,q=2,cls=4,sub=1,name="黑水软帽",s={int=17,sp=6,heal=6,armor=48}}
 I[270094]={inv=8,ilvl=45,req=0,q=2,cls=4,sub=2,name="黑色雏龙战靴",s={agi=9,spi=9,armor=84}}
-I[270095]={inv=2,ilvl=47,req=0,q=2,cls=4,sub=0,name="装备 #270095",s={ap=12,mpr=2}}
+I[270095]={inv=2,ilvl=47,req=0,q=2,cls=4,sub=0,name="Medal of Valor",s={ap=12,mpr=2}}
 I[270096]={inv=5,ilvl=46,req=0,q=2,cls=4,sub=4,name="反叛者胸甲",s={str=14,sta=10,armor=446}}
 I[270097]={inv=7,ilvl=46,req=0,q=2,cls=4,sub=3,name="弓箭手护腿",s={agi=17,sta=6,armor=222}}
-I[270098]={inv=3,ilvl=48,req=0,q=2,cls=4,sub=2,name="装备 #270098",s={agi=4,sta=13,armor=96}}
-I[270099]={inv=1,ilvl=49,req=0,q=3,cls=4,sub=1,name="装备 #270099",s={sp=18,heal=18,mpr=8,armor=57}}
+I[270098]={inv=3,ilvl=48,req=0,q=2,cls=4,sub=2,name="Dank Shoulderpads",s={agi=4,sta=13,armor=96}}
+I[270099]={inv=1,ilvl=49,req=0,q=3,cls=4,sub=1,name="Magister Cowl",s={sp=18,heal=18,mpr=8,armor=57}}
 I[270100]={inv=9,ilvl=47,req=0,q=2,cls=4,sub=2,name="海盗腕轮",s={sta=10,ap=6,armor=55}}
 I[270101]={inv=8,ilvl=49,req=0,q=2,cls=4,sub=2,name="侏儒水上漂",s={str=10,sta=10,armor=90}}
 I[270102]={inv=9,ilvl=51,req=0,q=2,cls=4,sub=2,name="抛射物重定向器",s={str=5,agi=10,armor=59}}
@@ -6835,8 +6835,8 @@ I[274291]={inv=1,ilvl=36,req=31,q=3,cls=4,sub=3,dung=true,name="Polished Skullca
 I[274292]={inv=25,ilvl=36,req=31,q=3,cls=2,sub=16,dung=true,name="Houndmaster Boomerang",s={sta=4,ap=4,dmin=27,dmax=51,spd=1800}}
 I[274293]={inv=26,ilvl=39,req=34,q=3,cls=2,sub=18,dung=true,name="Spellsever Crossbow",s={ap=8,dmin=40,dmax=60,spd=2400}}
 I[274294]={inv=8,ilvl=39,req=34,q=2,cls=4,sub=1,dung=true,name="Library Walkers",s={int=9,sp=5,heal=13,armor=35}}
-I[274380]={inv=9,ilvl=42,req=37,q=3,cls=4,sub=1,dung=true,name="装备 #274380",s={agi=9,sta=-6,spi=-6,armor=27}}
-I[274381]={inv=17,ilvl=43,req=38,q=3,cls=2,sub=10,dung=true,name="装备 #274381",s={spi=20,hit=1,spellHit=1,spFrost=59,dmin=63,dmax=95,spd=2800}}
+I[274380]={inv=9,ilvl=42,req=37,q=3,cls=4,sub=1,dung=true,name="Decaying Flesh Bands",s={agi=9,sta=-6,spi=-6,armor=27}}
+I[274381]={inv=17,ilvl=43,req=38,q=3,cls=2,sub=10,dung=true,name="Coldbringer Spine",s={spi=20,hit=1,spellHit=1,spFrost=59,dmin=63,dmax=95,spd=2800}}
 I[274383]={inv=13,ilvl=58,req=0,q=2,cls=2,sub=15,name="卡奈的小刀",s={agi=9,ap=10,dmin=41,dmax=77,spd=1700}}
 I[274384]={inv=2,ilvl=58,req=0,q=2,cls=4,sub=0,name="难以辨认的狗牌",s={sta=5,int=4,sp=13,heal=13}}
 I[274385]={inv=2,ilvl=42,req=37,q=3,cls=4,sub=0,dung=true,name="Abomination Chain",s={sta=10,ap=6,defense=3}}
@@ -6873,8 +6873,8 @@ I[274919]={inv=26,ilvl=40,req=0,q=2,cls=2,sub=19,name="见习牧师的魔杖",s=
 I[274920]={inv=13,ilvl=40,req=0,q=2,cls=2,sub=7,name="暮光雕刻刀",s={sta=4,ap=10,dmin=39,dmax=73,spd=2500}}
 I[274928]={inv=13,ilvl=39,req=0,q=2,cls=2,sub=0,name="柯里的砍肉斧",s={sta=6,defense=2,dmin=30,dmax=56,spd=2000}}
 I[274929]={inv=17,ilvl=39,req=0,q=2,cls=2,sub=1,name="赫利的伐木斧",s={str=7,dmin=73,dmax=110,spd=3300}}
-I[274931]={inv=9,ilvl=38,req=0,q=2,cls=4,sub=2,name="装备 #274931",s={agi=5,spi=5,armor=47}}
-I[274932]={inv=9,ilvl=38,req=0,q=2,cls=4,sub=2,name="装备 #274932",s={sta=5,sp=6,heal=6,armor=47}}
+I[274931]={inv=9,ilvl=38,req=0,q=2,cls=4,sub=2,name="Fur-Lined Bracers",s={agi=5,spi=5,armor=47}}
+I[274932]={inv=9,ilvl=38,req=0,q=2,cls=4,sub=2,name="Coyote Hide Wraps",s={sta=5,sp=6,heal=6,armor=47}}
 I[274938]={inv=5,ilvl=40,req=0,q=2,cls=4,sub=2,name="豺狼人皮外套",s={agi=11,spi=11,armor=110}}
 I[274939]={inv=7,ilvl=40,req=0,q=2,cls=4,sub=3,name="南哨护腿",s={str=13,sta=8,armor=202}}
 I[274940]={inv=17,ilvl=40,req=0,q=2,cls=2,sub=6,name="失衡的长棍",s={str=13,sta=8,dmin=69,dmax=104,spd=3000}}
@@ -6884,21 +6884,21 @@ I[274943]={inv=7,ilvl=40,req=0,q=2,cls=4,sub=3,name="豺狼人粉碎者护腿",s
 I[274944]={inv=17,ilvl=40,req=0,q=2,cls=2,sub=6,name="血吻突击者",s={sta=11,ap=18,dmin=74,dmax=111,spd=3200}}
 I[274946]={inv=20,ilvl=40,req=0,q=2,cls=4,sub=1,name="豺狼人血长袍",s={spi=11,sp=11,heal=11,armor=53}}
 I[274948]={inv=21,ilvl=42,req=0,q=2,cls=2,sub=15,name="爆破引线港药水瓶",s={int=7,sp=21,heal=64,dmin=20,dmax=38,spd=1800}}
-I[274952]={inv=13,ilvl=42,req=0,q=2,cls=2,sub=15,name="装备 #274952",s={dmin=32,dmax=60,spd=1900}}
+I[274952]={inv=13,ilvl=42,req=0,q=2,cls=2,sub=15,name="Jom-jom's Gabbar",s={dmin=32,dmax=60,spd=1900}}
 I[274955]={inv=2,ilvl=42,req=0,q=2,cls=4,sub=0,name="克洛布洛克的挡石",s={str=7,blockValue=10}}
 I[274957]={inv=10,ilvl=38,req=0,q=2,cls=4,sub=2,name="扛木工",s={str=11,armor=66}}
-I[274959]={inv=1,ilvl=39,req=0,q=2,cls=4,sub=3,name="装备 #274959",s={sta=13,ap=12,armor=184}}
+I[274959]={inv=1,ilvl=39,req=0,q=2,cls=4,sub=3,name="Farholde Horns",s={sta=13,ap=12,armor=184}}
 I[274961]={inv=11,ilvl=39,req=0,q=2,cls=4,sub=0,name="蛮族杀手指环",s={int=6}}
-I[274962]={inv=7,ilvl=42,req=0,q=2,cls=4,sub=2,name="装备 #274962",s={str=8,sta=11,spi=6,armor=148}}
+I[274962]={inv=7,ilvl=42,req=0,q=2,cls=4,sub=2,name="Crocskin Waders",s={str=8,sta=11,spi=6,armor=148}}
 I[274963]={inv=17,ilvl=42,req=0,q=2,cls=2,sub=6,name="覆盖着腐肉的鱼叉",s={dmin=62,dmax=94,spd=2500}}
 I[274968]={inv=2,ilvl=60,req=55,q=3,cls=4,sub=0,name="精锐中士徽记",s={sta=16,spi=7}}
 I[274969]={inv=2,ilvl=60,req=55,q=3,cls=4,sub=0,name="精锐军士长的徽记",s={sta=16,spi=7}}
 I[275005]={inv=5,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Chest",s={}}
 I[275006]={inv=1,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Helmet",s={}}
-I[275011]={inv=17,ilvl=46,req=0,q=2,cls=2,sub=5,name="装备 #275011",s={str=13,sta=13,dmin=99,dmax=150,spd=3500}}
-I[275021]={inv=10,ilvl=44,req=0,q=3,cls=4,sub=1,name="装备 #275021",s={spi=12,sp=15,heal=15,armor=40}}
-I[275023]={inv=7,ilvl=44,req=0,q=3,cls=4,sub=1,name="装备 #275023",s={spi=13,sp=9,heal=26,armor=56}}
-I[275025]={inv=13,ilvl=44,req=0,q=3,cls=2,sub=4,name="装备 #275025",s={str=10,sta=4,dmin=54,dmax=101,spd=2600}}
+I[275011]={inv=17,ilvl=46,req=0,q=2,cls=2,sub=5,name="Thud Hammer",s={str=13,sta=13,dmin=99,dmax=150,spd=3500}}
+I[275021]={inv=10,ilvl=44,req=0,q=3,cls=4,sub=1,name="Prisoner Handwraps",s={spi=12,sp=15,heal=15,armor=40}}
+I[275023]={inv=7,ilvl=44,req=0,q=3,cls=4,sub=1,name="Bolder'ok Loincloth",s={spi=13,sp=9,heal=26,armor=56}}
+I[275025]={inv=13,ilvl=44,req=0,q=3,cls=2,sub=4,name="Dunston's Ogre Duster",s={str=10,sta=4,dmin=54,dmax=101,spd=2600}}
 I[275028]={inv=1,ilvl=45,req=0,q=2,cls=4,sub=1,name="暮光矿灯",s={sta=12,sp=13,heal=13,armor=48}}
 I[275043]={inv=11,ilvl=45,req=0,q=3,cls=4,sub=0,name="血领主之环",s={sta=7,int=6,sp=9,heal=9}}
 I[275044]={inv=11,ilvl=45,req=0,q=3,cls=4,sub=0,name="血腥运动指环",s={sta=6,ap=22,hpr=5}}
@@ -6907,7 +6907,7 @@ I[275046]={inv=16,ilvl=46,req=0,q=2,cls=4,sub=1,name="暮光霸主披风",s={sta
 I[275049]={inv=14,ilvl=46,req=0,q=2,cls=4,sub=6,name="法霍德堡垒",s={str=9,sta=5,armor=1436}}
 I[275050]={inv=16,ilvl=46,req=0,q=2,cls=4,sub=1,name="邪教徒披风",s={sta=9,sp=4,heal=11,armor=30}}
 I[275051]={inv=14,ilvl=46,req=0,q=2,cls=4,sub=6,name="暮光屏障",s={str=9,sta=5,armor=1436}}
-I[275052]={inv=15,ilvl=39,req=0,q=2,cls=2,sub=2,name="装备 #275052",s={ap=10,dmin=32,dmax=61,spd=2800}}
+I[275052]={inv=15,ilvl=39,req=0,q=2,cls=2,sub=2,name="Orc Bone Bow",s={ap=10,dmin=32,dmax=61,spd=2800}}
 I[275290]={inv=14,ilvl=14,req=0,q=2,cls=4,sub=6,name="雷铸保卫者",s={str=1,sta=1,armor=311}}
 I[275438]={inv=8,ilvl=58,req=0,q=2,cls=4,sub=4,name="哀悼胫甲",s={str=13,sp=9,heal=26,armor=379}}
 I[275439]={inv=15,ilvl=57,req=0,q=2,cls=2,sub=2,name="枪焰骨弓",s={dmin=52,dmax=97,spd=2800}}
@@ -7201,7 +7201,7 @@ I[279270]={inv=16,ilvl=65,req=60,q=4,cls=4,sub=1,clsM=1088,boe=true,name="天地
 I[279273]={inv=26,ilvl=65,req=60,q=4,cls=2,sub=3,boe=true,name="豪华狙击步枪十七型",s={sta=8,spi=6,rap=21,dmin=64,dmax=120,spd=2500}}
 I[279388]={inv=9,ilvl=25,req=0,q=2,cls=4,sub=3,name="Brewer's Bracers",s={str=4,sta=2,armor=80}}
 I[279391]={inv=1,ilvl=23,req=0,q=1,cls=4,sub=1,name="陶拉祖头带",s={armor=28}}
-I[279480]={inv=17,ilvl=47,req=1,q=3,cls=2,sub=5,name="装备 #279480",s={str=14,dmin=112,dmax=168,spd=3400}}
+I[279480]={inv=17,ilvl=47,req=1,q=3,cls=2,sub=5,name="Bigger Rock on Bigger Stick",s={str=14,dmin=112,dmax=168,spd=3400}}
 I[279835]={inv=16,ilvl=36,req=1,q=2,cls=4,sub=1,name="Vine Pruner's Cloak",s={sta=6,sp=5,heal=5,armor=24}}
 I[279836]={inv=6,ilvl=36,req=1,q=2,cls=4,sub=3,name="Thorn Protecting Girdle",s={sta=8,ap=12,armor=122}}
 I[279837]={inv=2,ilvl=36,req=1,q=2,cls=4,sub=0,name="Fallen Guard's Pendant",s={str=3}}
@@ -7217,10 +7217,10 @@ I[279846]={inv=6,ilvl=36,req=1,q=2,cls=4,sub=2,name="Larcenist's Belt",s={agi=6,
 I[279847]={inv=26,ilvl=36,req=1,q=2,cls=2,sub=19,name="Unstable Power Core",s={sta=4,dmin=35,dmax=66,spd=1700}}
 I[279848]={inv=16,ilvl=36,req=1,q=2,cls=4,sub=1,name="Construct Cloak",s={str=5,spi=5,armor=24}}
 I[279849]={inv=10,ilvl=36,req=1,q=2,cls=4,sub=2,name="Runebound Gloves",s={sta=7,spi=4,ap=12,armor=64}}
-I[279852]={inv=13,ilvl=47,req=1,q=3,cls=2,sub=4,name="装备 #279852",s={str=4,dmin=57,dmax=107,spd=2600}}
-I[279853]={inv=17,ilvl=47,req=1,q=3,cls=2,sub=10,name="装备 #279853",s={str=10,spi=18,sp=33,heal=101,hpr=22,dmin=80,dmax=121,spd=3300}}
-I[279859]={inv=2,ilvl=46,req=1,q=2,cls=4,sub=0,name="装备 #279859",s={sta=5,spi=6,ap=8}}
-I[279860]={inv=9,ilvl=46,req=1,q=2,cls=4,sub=1,name="装备 #279860",s={sta=5,spi=7,sp=5,heal=5,armor=26}}
+I[279852]={inv=13,ilvl=47,req=1,q=3,cls=2,sub=4,name="Rock on Stick",s={str=4,dmin=57,dmax=107,spd=2600}}
+I[279853]={inv=17,ilvl=47,req=1,q=3,cls=2,sub=10,name="Stick No Rock",s={str=10,spi=18,sp=33,heal=101,hpr=22,dmin=80,dmax=121,spd=3300}}
+I[279859]={inv=2,ilvl=46,req=1,q=2,cls=4,sub=0,name="Indoctrinated Choker",s={sta=5,spi=6,ap=8}}
+I[279860]={inv=9,ilvl=46,req=1,q=2,cls=4,sub=1,name="Convert's Bindings",s={sta=5,spi=7,sp=5,heal=5,armor=26}}
 I[279864]={inv=17,ilvl=23,req=1,q=2,cls=2,sub=8,name="畸形劈刀",s={sta=6,ap=4,dmin=40,dmax=60,spd=3300}}
 I[279865]={inv=16,ilvl=23,req=1,q=2,cls=4,sub=1,name="坟墓罩袍",s={str=3,sta=3,armor=18}}
 I[279867]={inv=11,ilvl=23,req=1,q=2,cls=4,sub=0,name="阵亡男爵的徽记之戒",s={sta=3,defense=1}}
@@ -7231,9 +7231,9 @@ I[279874]={inv=21,ilvl=24,req=1,q=2,cls=2,sub=4,name="缝合者",s={sta=3,sp=10,
 I[279875]={inv=9,ilvl=24,req=1,q=2,cls=4,sub=2,name="备件护腕",s={agi=3,sta=3,armor=37}}
 I[279876]={inv=13,ilvl=24,req=1,q=2,cls=2,sub=7,name="瘟疫之牙",s={dmin=18,dmax=34,spd=2100}}
 I[279877]={inv=10,ilvl=24,req=1,q=2,cls=4,sub=1,name="枯萎手套",s={sp=5,heal=5,armor=24}}
-I[279882]={inv=6,ilvl=42,req=1,q=2,cls=4,sub=3,name="装备 #279882",s={sta=4,int=9,ap=12,armor=134}}
-I[279883]={inv=9,ilvl=42,req=1,q=2,cls=4,sub=1,name="装备 #279883",s={sta=7,sp=7,heal=7,armor=24}}
-I[279884]={inv=16,ilvl=42,req=1,q=2,cls=4,sub=1,name="装备 #279884",s={sta=7,spi=3,defense=3,armor=28}}
+I[279882]={inv=6,ilvl=42,req=1,q=2,cls=4,sub=3,name="Rusted Troll War Belt",s={sta=4,int=9,ap=12,armor=134}}
+I[279883]={inv=9,ilvl=42,req=1,q=2,cls=4,sub=1,name="Mutinous Cuffs",s={sta=7,sp=7,heal=7,armor=24}}
+I[279884]={inv=16,ilvl=42,req=1,q=2,cls=4,sub=1,name="South Seas Shroud",s={sta=7,spi=3,defense=3,armor=28}}
 I[279888]={inv=7,ilvl=40,req=1,q=2,cls=4,sub=2,name="Tidesoaked Leggings",s={str=5,sta=8,spi=7,armor=96}}
 I[279889]={inv=3,ilvl=40,req=1,q=2,cls=4,sub=1,name="Naga Priestess's Mantle",s={sta=8,spi=6,sp=3,heal=10,armor=40}}
 I[279894]={inv=26,ilvl=18,req=1,q=3,cls=2,sub=3,name="校准过的火筒",s={sta=3,dmin=15,dmax=29,spd=2300}}
@@ -7243,7 +7243,7 @@ I[279897]={inv=6,ilvl=17,req=1,q=2,cls=4,sub=2,name="积灰的腰带",s={agi=2,s
 I[279898]={inv=23,ilvl=17,req=1,q=2,cls=4,sub=0,name="矮人巨著",s={spi=1,sp=3,heal=3}}
 I[279899]={inv=16,ilvl=17,req=1,q=2,cls=4,sub=1,name="墓穴披风",s={sta=2,ap=3,armor=15}}
 I[279900]={inv=7,ilvl=17,req=1,q=2,cls=4,sub=2,name="深墓长裤",s={agi=3,spi=3,armor=64}}
-I[279930]={inv=1,ilvl=42,req=1,q=2,cls=4,sub=2,name="装备 #279930",s={int=12,spi=5,sp=8,heal=8,armor=93}}
+I[279930]={inv=1,ilvl=42,req=1,q=2,cls=4,sub=2,name="Saltseer's Helm",s={int=12,spi=5,sp=8,heal=8,armor=93}}
 I[280095]={inv=9,ilvl=17,req=0,q=2,cls=4,sub=3,name="墓穴行者护腕",s={str=2,spi=2,armor=69}}
 I[280096]={inv=10,ilvl=17,req=0,q=2,cls=4,sub=1,name="盗墓者手套",s={sta=1,int=2,armor=19}}
 I[280306]={inv=6,ilvl=35,req=30,q=2,cls=4,sub=1,name="奇想束腰",s={armor=26}}
@@ -7427,7 +7427,7 @@ I[281587]={inv=13,ilvl=60,req=1,q=3,cls=2,sub=7,name="巨胁剥皮刃",s={str=5,
 I[281588]={inv=17,ilvl=60,req=1,q=3,cls=2,sub=6,name="自然的裁汰",s={sta=26,ap=23,armor=115,dmin=135,dmax=204,spd=3300}}
 I[281634]={inv=11,ilvl=35,req=0,q=3,cls=4,sub=0,name="野外研究员指环",s={agi=7,sta=7}}
 I[281635]={inv=11,ilvl=35,req=0,q=3,cls=4,sub=0,name="大慈善家的戒指",s={int=5,sp=10,heal=10}}
-I[281650]={inv=14,ilvl=43,req=38,q=3,cls=4,sub=6,name="装备 #281650",s={sta=9,defense=3,armor=1410}}
+I[281650]={inv=14,ilvl=43,req=38,q=3,cls=4,sub=6,name="Dragonscale Buckler",s={sta=9,defense=3,armor=1410}}
 I[281657]={inv=2,ilvl=41,req=36,q=3,cls=4,sub=0,name="被腐蚀的河林坠饰",s={str=6,agi=9,spi=6}}
 I[281665]={inv=13,ilvl=46,req=41,q=3,cls=2,sub=4,name="暮光铸锤",s={dmin=54,dmax=101,spd=2500}}
 I[281673]={inv=11,ilvl=28,req=0,q=2,cls=4,sub=0,name="牺牲指环",s={str=3,int=5}}
@@ -7512,7 +7512,7 @@ I[284713]={inv=7,ilvl=37,req=32,q=2,cls=4,sub=3,name="Accursed Legguards",s={str
 I[284715]={inv=11,ilvl=22,req=17,q=3,cls=4,sub=0,dung=true,name="大副的戒指",s={str=4,sta=5}}
 I[284716]={inv=11,ilvl=70,req=60,q=4,cls=4,sub=0,name="良配之戒",s={str=18,sta=10}}
 I[284717]={inv=13,ilvl=35,req=30,q=2,cls=2,sub=0,name="Royal Satyr Slicer",s={spi=3,ap=9,dmin=29,dmax=55,spd=2300}}
-I[285063]={inv=8,ilvl=47,req=42,q=3,cls=4,sub=4,name="装备 #285063",s={str=9,sta=13,defense=6,armor=343}}
+I[285063]={inv=8,ilvl=47,req=42,q=3,cls=4,sub=4,name="Black Brood Battleguards",s={str=9,sta=13,defense=6,armor=343}}
 I[285089]={inv=11,ilvl=39,req=34,q=2,cls=4,sub=0,name="Swamp Roamer's Band",s={sta=6}}
 I[285095]={inv=2,ilvl=40,req=35,q=2,cls=4,sub=0,name="Twitching Eye",s={sta=6}}
 I[285100]={inv=25,ilvl=40,req=35,q=2,cls=2,sub=16,name="Serrated Raptor Teeth",s={agi=4,dmin=23,dmax=44,spd=1700}}
@@ -7568,7 +7568,7 @@ I[286536]={inv=5,ilvl=19,req=14,q=2,cls=4,sub=2,boe=true,name="土狼皮甲",s={
 I[286537]={inv=13,ilvl=26,req=21,q=2,cls=2,sub=4,name="雷蹄蜥蜴之角",s={dmin=19,dmax=37,spd=2100}}
 I[286540]={inv=17,ilvl=27,req=22,q=3,cls=2,sub=8,name="天空之刃",s={str=10,sta=8,sp=6,heal=6,dmin=56,dmax=105,spd=3600}}
 I[286541]={inv=23,ilvl=27,req=22,q=2,cls=4,sub=0,name="巴尔丹酒杯",s={sta=3,spi=4}}
-I[286569]={inv=7,ilvl=48,req=43,q=2,cls=4,sub=1,name="装备 #286569",s={int=14,spFire=17,armor=55}}
+I[286569]={inv=7,ilvl=48,req=43,q=2,cls=4,sub=1,name="Firebird Leggings",s={int=14,spFire=17,armor=55}}
 I[286728]={inv=13,ilvl=8,req=0,q=1,cls=2,sub=4,name="Kolkar Hammer",s={dmin=5,dmax=11,spd=2400}}
 I[286729]={inv=15,ilvl=8,req=0,q=1,cls=2,sub=2,name="Kolkar Bow",s={dmin=5,dmax=10,spd=2800}}
 I[286730]={inv=13,ilvl=12,req=0,q=2,cls=2,sub=15,name="Pristine Orcish Dagger",s={agi=1,dmin=10,dmax=20,spd=2400}}
@@ -7595,29 +7595,29 @@ I[286978]={inv=5,ilvl=23,req=18,q=3,cls=4,sub=1,dung=true,name="Rotmender's Robe
 I[286979]={inv=10,ilvl=22,req=17,q=3,cls=4,sub=1,dung=true,name="Rotmender's Gloves",s={int=3,spi=8,armor=25}}
 I[286980]={inv=6,ilvl=22,req=17,q=3,cls=4,sub=1,dung=true,name="Rotmender's Sash",s={sta=6,int=6,armor=22}}
 I[286981]={inv=9,ilvl=21,req=16,q=3,cls=4,sub=3,dung=true,name="Death Bindings",s={str=5,spi=2,armor=82}}
-I[286984]={inv=2,ilvl=33,req=28,q=3,cls=4,sub=0,dung=true,name="装备 #286984",s={str=5,agi=8}}
+I[286984]={inv=2,ilvl=33,req=28,q=3,cls=4,sub=0,dung=true,name="Mark of the Marsh",s={str=5,agi=8}}
 I[286987]={inv=8,ilvl=33,req=28,q=3,cls=4,sub=1,dung=true,name="Violet Sorcerer's Sandals",s={sta=7,int=11,armor=34}}
 I[286988]={inv=7,ilvl=34,req=29,q=3,cls=4,sub=1,dung=true,name="Violet Sorcerer's Leggings",s={int=13,spi=5,sp=12,heal=12,armor=44}}
 I[286989]={inv=10,ilvl=33,req=28,q=3,cls=4,sub=1,dung=true,name="Violet Sorcerer's Wraps",s={int=9,hit=1,spellHit=1,armor=31}}
-I[286994]={inv=16,ilvl=33,req=28,q=3,cls=4,sub=1,dung=true,name="装备 #286994",s={int=8,hit=0.5,spellHit=0.5,armor=25}}
-I[286995]={inv=2,ilvl=33,req=28,q=3,cls=4,sub=0,dung=true,name="装备 #286995",s={sta=8,sp=6,heal=6}}
+I[286994]={inv=16,ilvl=33,req=28,q=3,cls=4,sub=1,dung=true,name="Tattered Kirin Tor Cloak",s={int=8,hit=0.5,spellHit=0.5,armor=25}}
+I[286995]={inv=2,ilvl=33,req=28,q=3,cls=4,sub=0,dung=true,name="Guardian's Emblem",s={sta=8,sp=6,heal=6}}
 I[287012]={inv=10,ilvl=45,req=40,q=3,cls=4,sub=4,name="Krol'dok Warplate Gauntlets",s={}}
 I[287013]={inv=7,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Legplates",s={}}
 I[287014]={inv=3,ilvl=46,req=41,q=3,cls=4,sub=4,name="Krol'dok Warplate Pauldrons",s={}}
 I[287019]={inv=1,ilvl=53,req=48,q=3,cls=4,sub=2,name="Defias Enforcer's Mask",s={}}
 I[287020]={inv=5,ilvl=54,req=49,q=3,cls=4,sub=2,name="Defias Enforcer's Chest",s={}}
 I[287021]={inv=8,ilvl=53,req=48,q=3,cls=4,sub=2,name="Defias Enforcer's Prowlers",s={}}
-I[287059]={inv=25,ilvl=10,req=1,q=2,cls=2,sub=16,name="装备 #287059",s={str=1,dmin=6,dmax=13,spd=2000}}
-I[287060]={inv=25,ilvl=11,req=1,q=2,cls=2,sub=16,name="装备 #287060",s={dmin=6,dmax=13,spd=1800}}
-I[287061]={inv=25,ilvl=12,req=1,q=2,cls=2,sub=16,name="装备 #287061",s={sta=1,dmin=7,dmax=14,spd=1900}}
-I[287062]={inv=25,ilvl=14,req=1,q=2,cls=2,sub=16,name="装备 #287062",s={agi=1,dmin=7,dmax=14,spd=1600}}
-I[287064]={inv=25,ilvl=23,req=1,q=2,cls=2,sub=16,name="装备 #287064",s={agi=1,dmin=11,dmax=22,spd=1600}}
-I[287066]={inv=25,ilvl=30,req=1,q=2,cls=2,sub=16,name="装备 #287066",s={agi=2,spi=2,dmin=19,dmax=37,spd=2000}}
-I[287067]={inv=25,ilvl=32,req=1,q=2,cls=2,sub=16,name="装备 #287067",s={str=3,spi=3,dmin=18,dmax=35,spd=1800}}
-I[287069]={inv=25,ilvl=34,req=1,q=2,cls=2,sub=16,name="装备 #287069",s={ap=7,dmin=21,dmax=39,spd=1900}}
-I[287070]={inv=25,ilvl=45,req=40,q=3,cls=2,sub=16,dung=true,name="装备 #287070",s={str=3,crit=0.5,spellCrit=0.5,dmin=55,dmax=104,spd=2900}}
-I[287071]={inv=25,ilvl=41,req=1,q=2,cls=2,sub=16,name="装备 #287071",s={agi=3,dmin=21,dmax=41,spd=1500}}
-I[287072]={inv=25,ilvl=42,req=1,q=2,cls=2,sub=16,name="装备 #287072",s={sta=4,dmin=31,dmax=59,spd=2100}}
+I[287059]={inv=25,ilvl=10,req=1,q=2,cls=2,sub=16,name="Footman's Pocketknife",s={str=1,dmin=6,dmax=13,spd=2000}}
+I[287060]={inv=25,ilvl=11,req=1,q=2,cls=2,sub=16,name="Rezlak's Spare Knife",s={dmin=6,dmax=13,spd=1800}}
+I[287061]={inv=25,ilvl=12,req=1,q=2,cls=2,sub=16,name="Cheese Knife",s={sta=1,dmin=7,dmax=14,spd=1900}}
+I[287062]={inv=25,ilvl=14,req=1,q=2,cls=2,sub=16,name="Darnassian Knife",s={agi=1,dmin=7,dmax=14,spd=1600}}
+I[287064]={inv=25,ilvl=23,req=1,q=2,cls=2,sub=16,name="Beastculler's Knife",s={agi=1,dmin=11,dmax=22,spd=1600}}
+I[287066]={inv=25,ilvl=30,req=1,q=2,cls=2,sub=16,name="Wizlo's Tuning Wrench",s={agi=2,spi=2,dmin=19,dmax=37,spd=2000}}
+I[287067]={inv=25,ilvl=32,req=1,q=2,cls=2,sub=16,name="Dragonmaw Skinflayer",s={str=3,spi=3,dmin=18,dmax=35,spd=1800}}
+I[287069]={inv=25,ilvl=34,req=1,q=2,cls=2,sub=16,name="Yeti Skinner",s={ap=7,dmin=21,dmax=39,spd=1900}}
+I[287070]={inv=25,ilvl=45,req=40,q=3,cls=2,sub=16,dung=true,name="Skypierce Javelin",s={str=3,crit=0.5,spellCrit=0.5,dmin=55,dmax=104,spd=2900}}
+I[287071]={inv=25,ilvl=41,req=1,q=2,cls=2,sub=16,name="Goblin Switchblade",s={agi=3,dmin=21,dmax=41,spd=1500}}
+I[287072]={inv=25,ilvl=42,req=1,q=2,cls=2,sub=16,name="Bladewhisper's Namesake",s={sta=4,dmin=31,dmax=59,spd=2100}}
 
 ns.BOEByInv = {
 	[1] = {4368,4373,4385,10499,10542,10545,10502,10503,10506,10588,10726,10504,15999,16008,250528,250529,250530,250531,250532,252447,252448,252504,252505,252506,252507,253949,253951,253953,253955,253957,253959,7048,4724,250498,250499,250500,250501,250502,253975,253977,253979,253981,253983,253985,3392,7050,4322,3836,4323,5753,6204,7915,277040,277042,277044,277046,277048,277050,277052,277054,2621,3011,3345,4393,254015,1280,3837,5624,9375,2620,2622,2955,8174,250537,2623,8176,2624,1624,10008,5608,8201,7922,8345,7931,8191,10024,7934,10032,10033,250543,7937,10025,8208,8348,10041,252581,12410,15086,252597,14111,15094,252555,12417,12427,13866,15080,12633,16983,250593,12612,12636,12640,14130,250599,252482,252485,252561,252604,252605,254135,254137,12620,14140,20551,250597,19998,19999,279253,22757,22759},

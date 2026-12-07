@@ -71,16 +71,29 @@ local extState = {
 }
 
 local PVE_TABS = {
-	{ key = "gear",     label = "装备升级", w = 74 },
-	{ key = "bis",      label = "BiS搭配",  w = 72 },
-	{ key = "pve_sets", label = "PVE套装",  w = 74 },
-	{ key = "routes",   label = "获取路线", w = 74 },
+	{ key = "gear",     label = "当前换装", desc = "按17个部位对比当前装备，筛选任务/副本/装绑升级" },
+	{ key = "bis",      label = "PVE BiS",  desc = "20-60级团本前全专精BiS搭配，左侧3D整套试穿" },
+	{ key = "pve_sets", label = "PVE套装",  desc = "地下城T0/T0.5、练级套与12月10日海加尔T1图鉴" },
+	{ key = "routes",   label = "刷本/任务", desc = "按做任务 / 用钱买 / 下5人本三路汇总最高提升" },
 }
 
 local PVP_TABS = {
-	{ key = "pvp_bis",  label = "PVP BiS",  w = 76 },
-	{ key = "pvp_sets", label = "PVP套装",  w = 76 },
-	{ key = "pvp_rank", label = "军衔战场", w = 78 },
+	{ key = "pvp_bis",  label = "PVP BiS",  desc = "19/29/39/49小号战场与60级满级PVP 3D配装" },
+	{ key = "pvp_sets", label = "PVP套装",  desc = "R12-13紫装、R7-10蓝装与战场套（含联盟萨满/部落骑士）" },
+	{ key = "pvp_rank", label = "军衔战场", desc = "R1-R14荣誉军衔进度与暗矛/阿拉希/战歌/奥山声望" },
+}
+
+local TAB_SUBTITLES = {
+	gear     = "点左侧孔位换部位 · 右键装备卡直搜拍卖行/复制名",
+	overview = "跨17个部位汇总里程碑神装与最高性价比升级",
+	search   = "跨全库当前可获取装备模糊检索 · 点清空返回孔位",
+	bis      = "左侧默认摆满最优BiS · 点任意孔位从右栏选配换装",
+	pve_sets = "点套装高亮左侧槽位并3D整套试穿 · 绿字为已激活加成",
+	routes   = "三路一眼看清去哪做任务、买装绑或刷5人本最划算",
+	pvp_bis  = "支持19/29/39/49小号战场与60级PVP · 点孔位选配试穿",
+	pvp_sets = "自动匹配本阵营军衔与战场套装 · 含联盟萨满/部落骑士",
+	pvp_rank = "查看R1-R14荣誉周数与四大战场声望可穿装备",
+	cart     = "大号加清单 · 换小号开拍卖行一键连点买齐",
 }
 
 local PVE_SET_CATS = {
@@ -1308,7 +1321,7 @@ local function createWindow()
 	local db = ns.GetDB()
 
 	win = CreateFrame("Frame", "GearForgeMainWindow", UIParent)
-	win:SetSize(748, 578)
+	win:SetSize(868, 576)
 	win:SetFrameStrata("HIGH")
 	if win.SetToplevel then win:SetToplevel(true) end
 	win:SetClampedToScreen(true)
@@ -1337,94 +1350,47 @@ local function createWindow()
 	win:SetPoint(p[1], _G[p[2]] or UIParent, p[3], p[4], p[5])
 	win:SetScale(ns.GetUIScale and ns.GetUIScale() or db.ui.scale or 1.0)
 
-	-- 1. Header Bar (Logo + [PVE|PVP] Domain Switcher + Contextual Tabs + Cart + Close)
+	-- 1. Clean Unified Top Bar (Brand + Character Status/Spec/Budget + Always-On Global Search + Close)
 	local header = CreateFrame("Frame", nil, win)
-	header:SetHeight(36)
+	header:SetHeight(42)
 	header:SetPoint("TOPLEFT", win, "TOPLEFT", 1, -1)
 	header:SetPoint("TOPRIGHT", win, "TOPRIGHT", -1, -1)
 	T.StylePanel(header, T.Colors.bgHeader, T.Colors.divider)
 
-	local logo = T.CreateGlyph(header, "forge", 12, T.Colors.amber)
-	logo:SetPoint("LEFT", header, "LEFT", 10, 0)
+	local logo = T.CreateGlyph(header, "forge", 13, T.Colors.amber)
+	logo:SetPoint("LEFT", header, "LEFT", 12, 0)
 
-	local title = T.CreateFontString(header, 12, T.Colors.amberBright, "LEFT")
+	local title = T.CreateFontString(header, 13, T.Colors.amberBright, "LEFT")
 	title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
 	title:SetText("装备工坊")
 
-	-- Segmented [ PVE | PVP ] Domain Switcher
-	local domWrap = CreateFrame("Frame", nil, header)
-	domWrap:SetSize(96, 24)
-	domWrap:SetPoint("LEFT", header, "LEFT", 100, 0)
-	T.StylePanel(domWrap, T.Colors.bgInset, T.Colors.borderAccent)
+	local hDiv = header:CreateTexture(nil, "ARTWORK")
+	hDiv:SetTexture(T.WHITE)
+	hDiv:SetVertexColor(T.Unpack(T.Colors.divider))
+	hDiv:SetSize(1, 24)
+	hDiv:SetPoint("LEFT", header, "LEFT", 124, 0)
 
-	local pveDomBtn = T.CreateGhostButton(domWrap, 45, 20, "PVE", T.Colors.amberBright, true)
-	pveDomBtn:SetPoint("LEFT", domWrap, "LEFT", 2, 0)
-	pveDomBtn:SetScript("OnClick", function() MainWindow.SetDomain("pve", true) end)
-	domainButtons["pve"] = pveDomBtn
-
-	local pvpDomBtn = T.CreateGhostButton(domWrap, 45, 20, "PVP", T.Colors.red, true)
-	pvpDomBtn:SetPoint("RIGHT", domWrap, "RIGHT", -2, 0)
-	pvpDomBtn:SetScript("OnClick", function() MainWindow.SetDomain("pvp", true) end)
-	domainButtons["pvp"] = pvpDomBtn
-
-	-- Contextual PVE Tabs (4 tabs)
-	local tx = 204
-	for _, def in ipairs(PVE_TABS) do
-		local tb = T.CreateGhostButton(header, def.w, 24, def.label, T.Colors.textSub, true)
-		tb:SetPoint("LEFT", header, "LEFT", tx, 0)
-		tb:SetScript("OnClick", function() MainWindow.OpenTab(def.key) end)
-		tabButtons[def.key] = tb
-		tx = tx + def.w + 4
-	end
-
-	-- Contextual PVP Tabs (3 tabs, occupy same header slot when PVP domain active)
-	local ptx = 204
-	for _, def in ipairs(PVP_TABS) do
-		local tb = T.CreateGhostButton(header, def.w, 24, def.label, T.Colors.textSub, true)
-		tb:SetPoint("LEFT", header, "LEFT", ptx, 0)
-		tb:SetScript("OnClick", function() MainWindow.OpenTab(def.key) end)
-		tb:Hide()
-		tabButtons[def.key] = tb
-		ptx = ptx + def.w + 4
-	end
-
-	local closeBtn = T.CreateIconButton(header, 22, "close", T.Colors.textSub, "关闭主窗口（/gf 重新打开）")
-	closeBtn:SetPoint("RIGHT", header, "RIGHT", -8, 0)
-	closeBtn:SetScript("OnClick", function() MainWindow.Hide() end)
-
-	local cartBtn = T.CreateGhostButton(header, 82, 22, "购物清单", T.Colors.jade, true)
-	cartBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
-	cartBtn:SetScript("OnClick", function() MainWindow.OpenTab("cart") end)
-	win._cartBtn = cartBtn
-	tabButtons["cart"] = cartBtn
-
-	-- 2. Left Column: Character Status Bar + 17-Slot PaperdollPanel (width 316)
-	local statusCard = CreateFrame("Frame", nil, win)
-	statusCard:SetSize(316, 48)
-	statusCard:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 10, -8)
-	T.StylePanel(statusCard, T.Colors.bgCard, T.Colors.border)
-
-	local charTitle = T.CreateFontString(statusCard, 12, T.Colors.text, "LEFT")
-	charTitle:SetPoint("TOPLEFT", statusCard, "TOPLEFT", 10, -6)
-	charTitle:SetWidth(206)
+	local charTitle = T.CreateFontString(header, 12, T.Colors.text, "LEFT")
+	charTitle:SetPoint("TOPLEFT", header, "TOPLEFT", 134, -5)
+	charTitle:SetWidth(202)
 	charTitle:SetWordWrap(false)
 	win._charTitle = charTitle
 
-	local specBtn = T.CreateGhostButton(statusCard, 82, 20, "武器战", T.Colors.amberBright, true)
-	specBtn:SetPoint("TOPRIGHT", statusCard, "TOPRIGHT", -8, -5)
+	local charSub = T.CreateFontString(header, 10, T.Colors.textSub, "LEFT")
+	charSub:SetPoint("TOPLEFT", charTitle, "BOTTOMLEFT", 0, -2)
+	charSub:SetWidth(202)
+	charSub:SetWordWrap(false)
+	win._charSub = charSub
+
+	local specBtn = T.CreateGhostButton(header, 78, 24, "武器战", T.Colors.amberBright, true)
+	specBtn:SetPoint("LEFT", header, "LEFT", 340, 0)
 	local specChev = T.CreateGlyph(specBtn, "chevron_down", 7, T.Colors.amberBright)
 	specChev:SetPoint("RIGHT", specBtn, "RIGHT", -5, 0)
 	specBtn:SetScript("OnClick", toggleSpecMenu)
 	win._specBtn = specBtn
 
-	local charSub = T.CreateFontString(statusCard, 10, T.Colors.textSub, "LEFT")
-	charSub:SetPoint("TOPLEFT", charTitle, "BOTTOMLEFT", 0, -4)
-	charSub:SetWidth(214)
-	charSub:SetWordWrap(false)
-	win._charSub = charSub
-
-	local budgetBtn = T.CreateGhostButton(statusCard, 82, 18, "预算40%", T.Colors.jade, true)
-	budgetBtn:SetPoint("BOTTOMRIGHT", statusCard, "BOTTOMRIGHT", -8, 4)
+	local budgetBtn = T.CreateGhostButton(header, 68, 24, "预算40%", T.Colors.jade, true)
+	budgetBtn:SetPoint("LEFT", specBtn, "RIGHT", 5, 0)
 	budgetBtn:SetScript("OnClick", function()
 		local curDb = ns.GetDB()
 		local cur = ns.BUDGET_MODES[curDb.budget or "balanced"] or ns.BUDGET_MODES.balanced
@@ -1434,30 +1400,19 @@ local function createWindow()
 	end)
 	win._budgetBtn = budgetBtn
 
-	local pd = ns.PaperdollPanel.Create(win, function(slotID)
-		MainWindow.SelectSlot(slotID)
-	end)
-	if pd then
-		pd:SetPoint("TOPLEFT", statusCard, "BOTTOMLEFT", 0, -6)
-	end
-	win._paperdoll = pd
+	local closeBtn = T.CreateIconButton(header, 22, "close", T.Colors.textSub, "关闭主窗口（/gf 重新打开）")
+	closeBtn:SetPoint("RIGHT", header, "RIGHT", -10, 0)
+	closeBtn:SetScript("OnClick", function() MainWindow.Hide() end)
 
-	-- 3. Right Column: Global Gear Search Bar + Slot Inspector / Tab Detail Workspace (width 402)
-	local rightPane = CreateFrame("Frame", nil, win)
-	rightPane:SetPoint("TOPLEFT", statusCard, "TOPRIGHT", 10, 0)
-	rightPane:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -10, 32)
-	win._rightPane = rightPane
-
-	-- Global All-Item Search Bar (always accessible at top of rightPane; searches all 7,600+ gear items!)
-	local searchBar = CreateFrame("Frame", "GearForgeSearchBar", rightPane)
-	searchBar:SetHeight(26)
-	searchBar:SetPoint("TOPLEFT", rightPane, "TOPLEFT", 0, 0)
-	searchBar:SetPoint("TOPRIGHT", rightPane, "TOPRIGHT", 0, 0)
+	-- Global All-Item Search Bar embedded cleanly in Top Bar (always 1 click away from ANY view!)
+	local searchBar = CreateFrame("Frame", "GearForgeSearchBar", header)
+	searchBar:SetSize(324, 26)
+	searchBar:SetPoint("RIGHT", closeBtn, "LEFT", -10, 0)
 	win._searchBar = searchBar
 
 	local searchWrap = CreateFrame("Frame", nil, searchBar)
 	searchWrap:SetPoint("TOPLEFT", searchBar, "TOPLEFT", 0, 0)
-	searchWrap:SetPoint("BOTTOMRIGHT", searchBar, "BOTTOMRIGHT", -84, 0)
+	searchWrap:SetPoint("BOTTOMRIGHT", searchBar, "BOTTOMRIGHT", -78, 0)
 	T.StylePanel(searchWrap, T.Colors.bgInset, T.Colors.border)
 	win._searchWrap = searchWrap
 
@@ -1466,9 +1421,9 @@ local function createWindow()
 
 	local searchHint = T.CreateFontString(searchWrap, 10, T.Colors.textDim, "LEFT")
 	searchHint:SetPoint("LEFT", searchWrap, "LEFT", 24, 0)
-	searchHint:SetPoint("RIGHT", searchWrap, "RIGHT", -40, 0)
+	searchHint:SetPoint("RIGHT", searchWrap, "RIGHT", -38, 0)
 	searchHint:SetWordWrap(false)
-	searchHint:SetText("搜全库装备：名称 / 副本 / 任务 / 编号...")
+	searchHint:SetText("搜全库：名称 / 副本 / 编号...")
 	win._searchHint = searchHint
 
 	local clearSearchBtn = T.CreateGhostButton(searchWrap, 36, 18, "清空", T.Colors.textSub, false)
@@ -1478,7 +1433,7 @@ local function createWindow()
 
 	local searchBox = CreateFrame("EditBox", "GearForgeSearchBox", searchWrap)
 	searchBox:SetPoint("TOPLEFT", searchWrap, "TOPLEFT", 24, -2)
-	searchBox:SetPoint("BOTTOMRIGHT", searchWrap, "BOTTOMRIGHT", -42, 2)
+	searchBox:SetPoint("BOTTOMRIGHT", searchWrap, "BOTTOMRIGHT", -40, 2)
 	if searchBox.SetAutoFocus then searchBox:SetAutoFocus(false) end
 	if searchBox.SetMaxLetters then searchBox:SetMaxLetters(48) end
 	if searchBox.SetFont and STANDARD_TEXT_FONT then searchBox:SetFont(STANDARD_TEXT_FONT, 13, "") end
@@ -1531,7 +1486,7 @@ local function createWindow()
 	end)
 	win._searchBox = searchBox
 
-	local scopeBtn = T.CreateGhostButton(searchBar, 78, 26, "全职业", T.Colors.jade, true)
+	local scopeBtn = T.CreateGhostButton(searchBar, 74, 26, "全职业", T.Colors.jade, true)
 	scopeBtn:SetPoint("RIGHT", searchBar, "RIGHT", 0, 0)
 	scopeBtn:SetScript("OnClick", function()
 		searchOnlyUsable = not searchOnlyUsable
@@ -1539,20 +1494,170 @@ local function createWindow()
 	end)
 	win._searchScopeBtn = scopeBtn
 
-	-- Right Pane Top Header
+	-- 2. Column 1: Left Grouped Navigation Sidebar (ALL PVE / PVP / Cart features visible at a single glance!)
+	local sidebar = CreateFrame("Frame", "GearForgeSidebar", win)
+	sidebar:SetSize(116, 496)
+	sidebar:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 10, -8)
+	T.StylePanel(sidebar, T.Colors.bgHeader, T.Colors.border)
+	win._sidebar = sidebar
+
+	local function createSidebarBtn(def, yOff, accentCol)
+		local btn = CreateFrame("Button", "GearForgeNav_" .. def.key, sidebar)
+		btn:SetSize(104, 28)
+		btn:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 6, -yOff)
+		T.StylePanel(btn, T.Colors.bgHeader, T.Colors.bgHeader)
+
+		local bar = btn:CreateTexture(nil, "OVERLAY")
+		bar:SetTexture(T.WHITE)
+		bar:SetSize(3, 20)
+		bar:SetPoint("LEFT", btn, "LEFT", 2, 0)
+		bar:SetVertexColor(T.Unpack(accentCol))
+		bar:Hide()
+		btn._bar = bar
+
+		local lbl = T.CreateFontString(btn, 11, T.Colors.textSub, "LEFT")
+		lbl:SetPoint("LEFT", btn, "LEFT", 11, 0)
+		lbl:SetWidth(90)
+		lbl:SetWordWrap(false)
+		lbl:SetText(def.label)
+		btn._label = lbl
+		btn._accentCol = accentCol
+
+		function btn:SetLabel(txt) self._label:SetText(txt) end
+		function btn:SetActive(active)
+			self._active = (active == true)
+			if self._active then
+				self._bar:Show()
+				self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgCard))
+				T.SetBorderColor(self, T.Colors.borderAccent)
+				self._label:SetTextColor(T.Unpack(T.Colors.amberBright))
+			else
+				self._bar:Hide()
+				self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHeader))
+				T.SetBorderColor(self, T.Colors.bgHeader)
+				self._label:SetTextColor(T.Unpack(T.Colors.textSub))
+			end
+		end
+
+		btn:SetScript("OnEnter", function(self)
+			if not self._active then
+				self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHover))
+				self._label:SetTextColor(T.Unpack(T.Colors.text))
+			end
+			if GameTooltip and def.desc then
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:SetText(def.label, T.Unpack(accentCol))
+				GameTooltip:AddLine(def.desc, 0.90, 0.87, 0.84, true)
+				GameTooltip:Show()
+			end
+		end)
+		btn:SetScript("OnLeave", function(self)
+			if not self._active then
+				self._gfBg:SetVertexColor(T.Unpack(T.Colors.bgHeader))
+				self._label:SetTextColor(T.Unpack(T.Colors.textSub))
+			end
+			if GameTooltip then GameTooltip:Hide() end
+		end)
+		btn:SetScript("OnClick", function() MainWindow.OpenTab(def.key) end)
+		tabButtons[def.key] = btn
+		return btn
+	end
+
+	-- Group 1: PVE 成长
+	local pveHdr = T.CreateFontString(sidebar, 10, T.Colors.amberBright, "LEFT")
+	pveHdr:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 10, -10)
+	pveHdr:SetText("PVE 成长")
+	local navY = 28
+	for _, def in ipairs(PVE_TABS) do
+		createSidebarBtn(def, navY, T.Colors.amberBright)
+		navY = navY + 31
+	end
+
+	local sep1 = T.CreateDivider(sidebar)
+	sep1:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 8, -(navY + 5))
+	sep1:SetWidth(100)
+	navY = navY + 14
+
+	-- Group 2: PVP 战场
+	local pvpHdr = T.CreateFontString(sidebar, 10, T.Colors.orange, "LEFT")
+	pvpHdr:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 10, -navY)
+	pvpHdr:SetText("PVP 战场")
+	navY = navY + 18
+	for _, def in ipairs(PVP_TABS) do
+		createSidebarBtn(def, navY, T.Colors.orange)
+		navY = navY + 31
+	end
+
+	local sep2 = T.CreateDivider(sidebar)
+	sep2:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 8, -(navY + 5))
+	sep2:SetWidth(100)
+	navY = navY + 14
+
+	-- Group 3: 采购工具
+	local toolHdr = T.CreateFontString(sidebar, 10, T.Colors.jade, "LEFT")
+	toolHdr:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 10, -navY)
+	toolHdr:SetText("采购工具")
+	navY = navY + 18
+	local cartBtn = createSidebarBtn(
+		{ key = "cart", label = "购物清单", desc = "大号加清单，换小号开拍卖行一键连点买齐" },
+		navY,
+		T.Colors.jade
+	)
+	win._cartBtn = cartBtn
+
+	-- Bottom Server Phase Badge (keeps user crystal-clear on WoW: Forever Pre-Raid / Dec 10 P1 schedule!)
+	local phaseBox = CreateFrame("Frame", nil, sidebar)
+	phaseBox:SetSize(104, 52)
+	phaseBox:SetPoint("BOTTOMLEFT", sidebar, "BOTTOMLEFT", 6, 8)
+	T.StylePanel(phaseBox, T.Colors.bgInset, T.Colors.divider)
+	local ph1 = T.CreateFontString(phaseBox, 10, T.Colors.amberBright, "CENTER")
+	ph1:SetPoint("TOPLEFT", phaseBox, "TOPLEFT", 4, -6)
+	ph1:SetWidth(96)
+	ph1:SetText("当前：团本前")
+	local ph2 = T.CreateFontString(phaseBox, 9, T.Colors.textSub, "CENTER")
+	ph2:SetPoint("TOPLEFT", ph1, "BOTTOMLEFT", 0, -3)
+	ph2:SetWidth(96)
+	ph2:SetText("P1 12/10开放")
+	local ph3 = T.CreateFontString(phaseBox, 9, T.Colors.jade, "CENTER")
+	ph3:SetPoint("TOPLEFT", ph2, "BOTTOMLEFT", 0, -2)
+	ph3:SetWidth(96)
+	ph3:SetText("深穴/海加尔/黑龙")
+
+	-- 3. Column 2: Center 17-Slot Paperdoll + Tall 3D DressUp Stage (316 x 496)
+	local pd = ns.PaperdollPanel.Create(win, function(slotID)
+		MainWindow.SelectSlot(slotID)
+	end)
+	if pd then
+		pd:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 8, 0)
+	end
+	win._paperdoll = pd
+
+	-- 4. Column 3: Focused Right Workspace (408 x 496 — ZERO top search clutter!)
+	local rightPane = CreateFrame("Frame", nil, win)
+	rightPane:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 332, 0)
+	rightPane:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -10, 32)
+	win._rightPane = rightPane
+
+	-- Right Pane Title + 1-line Plain-Chinese Purpose Subtitle (starts immediately at y=0!)
 	local rHead = CreateFrame("Frame", nil, rightPane)
-	rHead:SetHeight(24)
-	rHead:SetPoint("TOPLEFT", searchBar, "BOTTOMLEFT", 0, -6)
-	rHead:SetPoint("TOPRIGHT", searchBar, "BOTTOMRIGHT", 0, -6)
+	rHead:SetHeight(34)
+	rHead:SetPoint("TOPLEFT", rightPane, "TOPLEFT", 0, 0)
+	rHead:SetPoint("TOPRIGHT", rightPane, "TOPRIGHT", 0, 0)
 	win._rHead = rHead
 
 	local rTitle = T.CreateFontString(rHead, 12, T.Colors.amberBright, "LEFT")
-	rTitle:SetPoint("LEFT", rHead, "LEFT", 2, 0)
-	rTitle:SetWidth(286)
+	rTitle:SetPoint("TOPLEFT", rHead, "TOPLEFT", 2, -1)
+	rTitle:SetWidth(298)
 	rTitle:SetWordWrap(false)
 	win._rTitle = rTitle
 
-	local modeBtn = T.CreateGhostButton(rHead, 92, 22, "全身总览", T.Colors.jade, true)
+	local rDesc = T.CreateFontString(rHead, 10, T.Colors.textDim, "LEFT")
+	rDesc:SetPoint("TOPLEFT", rTitle, "BOTTOMLEFT", 0, -3)
+	rDesc:SetWidth(298)
+	rDesc:SetWordWrap(false)
+	win._rDesc = rDesc
+
+	local modeBtn = T.CreateGhostButton(rHead, 92, 24, "全身总览", T.Colors.jade, true)
 	modeBtn:SetPoint("RIGHT", rHead, "RIGHT", 0, 0)
 	modeBtn:SetScript("OnClick", function()
 		viewOverview = not viewOverview
@@ -1560,9 +1665,9 @@ local function createWindow()
 	end)
 	win._modeBtn = modeBtn
 
-	-- Current Equipped Baseline Card (shown in Per-Slot Gear Browser mode)
+	-- Current Equipped Baseline Card (full-width text — ZERO premature '...' truncation!)
 	local baseCard = CreateFrame("Frame", nil, rightPane)
-	baseCard:SetHeight(56)
+	baseCard:SetHeight(52)
 	baseCard:SetPoint("TOPLEFT", rHead, "BOTTOMLEFT", 0, -6)
 	baseCard:SetPoint("TOPRIGHT", rHead, "BOTTOMRIGHT", 0, -6)
 	T.StylePanel(baseCard, T.Colors.bgCard, T.Colors.border, { accentBar = true, accentColor = T.Colors.jade })
@@ -1588,18 +1693,18 @@ local function createWindow()
 
 	local bLine1 = T.CreateFontString(baseCard, 12, T.Colors.text, "LEFT")
 	bLine1:SetPoint("TOPLEFT", bIcon, "TOPRIGHT", 8, -1)
-	bLine1:SetWidth(272)
+	bLine1:SetWidth(332)
 	bLine1:SetWordWrap(false)
 	baseCard._line1 = bLine1
 
 	local bLine2 = T.CreateFontString(baseCard, 10, T.Colors.textSub, "LEFT")
 	bLine2:SetPoint("TOPLEFT", bLine1, "BOTTOMLEFT", 0, -5)
-	bLine2:SetWidth(262)
+	bLine2:SetWidth(264)
 	bLine2:SetWordWrap(false)
 	baseCard._line2 = bLine2
 
-	local bEnchBtn = T.CreateGhostButton(baseCard, 66, 20, "补附魔", T.Colors.jade, true)
-	bEnchBtn:SetPoint("RIGHT", baseCard, "RIGHT", -8, -8)
+	local bEnchBtn = T.CreateGhostButton(baseCard, 66, 20, "看BiS搭配", T.Colors.jade, true)
+	bEnchBtn:SetPoint("BOTTOMRIGHT", baseCard, "BOTTOMRIGHT", -8, 6)
 	bEnchBtn:Hide()
 	baseCard._enchBtn = bEnchBtn
 	win._baseCard = baseCard
@@ -1792,20 +1897,13 @@ local function setRightHeaderChrome(mode)
 	if win._setsBar then win._setsBar:Hide() end
 	if win._rankBar then win._rankBar:Hide() end
 
-	local showSearch = (mode == true or mode == "slot" or mode == "search" or mode == "overview")
-	if win._searchBar and win._rHead then
-		win._rHead:ClearAllPoints()
-		if showSearch then
-			win._searchBar:Show()
-			win._rHead:SetPoint("TOPLEFT", win._searchBar, "BOTTOMLEFT", 0, -6)
-			win._rHead:SetPoint("TOPRIGHT", win._searchBar, "BOTTOMRIGHT", 0, -6)
-		else
-			win._searchBar:Hide()
-			win._rHead:SetPoint("TOPLEFT", win._rightPane, "TOPLEFT", 0, 0)
-			win._rHead:SetPoint("TOPRIGHT", win._rightPane, "TOPRIGHT", 0, 0)
-		end
+	-- Update plain-Chinese 1-line feature subtitle under rTitle so user ALWAYS knows what this view does
+	if win._rDesc then
+		local subKey = (mode == true or mode == "slot") and "gear" or (type(mode) == "string" and mode or "cart")
+		win._rDesc:SetText(TAB_SUBTITLES[subKey] or TAB_SUBTITLES.gear)
 	end
 
+	-- Search bar now lives permanently in the Top Bar, so rHead stays cleanly pinned at TOPLEFT(0,0)!
 	if mode == true or mode == "slot" then
 		win._baseCard:Show()
 		win._filterBar:ClearAllPoints()
@@ -3929,10 +4027,10 @@ function MainWindow.Refresh()
 		selectedSlotID = report.bestSlotID or 16
 	end
 
-	-- Header cart count badge
+	-- Sidebar cart count badge
 	local cartCnt = ns.ShoppingList and ns.ShoppingList.GetPendingCount and ns.ShoppingList.GetPendingCount() or 0
 	if win._cartBtn then
-		win._cartBtn:SetLabel(cartCnt > 0 and ("清单(" .. tostring(cartCnt) .. ")") or "购物清单")
+		win._cartBtn:SetLabel(cartCnt > 0 and ("购物清单(" .. tostring(cartCnt) .. ")") or "购物清单")
 	end
 
 	-- Character Status Header
@@ -3966,26 +4064,11 @@ function MainWindow.Refresh()
 		end
 	end
 
-	-- Sync [ PVE | PVP ] domain buttons & contextual tab visibility
-	for dk, dbBtn in pairs(domainButtons) do
-		dbBtn:SetActive(dk == activeDomain)
-	end
-	for _, def in ipairs(PVE_TABS) do
-		local tb = tabButtons[def.key]
-		if tb then
-			if activeDomain == "pve" then tb:Show() else tb:Hide() end
-			tb:SetActive(def.key == activeTab)
+	-- Sync all grouped sidebar nav buttons (ALL visible simultaneously, zero hidden menus!)
+	for k, tb in pairs(tabButtons) do
+		if tb and tb.SetActive then
+			tb:SetActive(k == activeTab)
 		end
-	end
-	for _, def in ipairs(PVP_TABS) do
-		local tb = tabButtons[def.key]
-		if tb then
-			if activeDomain == "pvp" then tb:Show() else tb:Hide() end
-			tb:SetActive(def.key == activeTab)
-		end
-	end
-	if tabButtons["cart"] then
-		tabButtons["cart"]:SetActive(activeTab == "cart")
 	end
 
 	-- Sync global search scope toggle & clear button state

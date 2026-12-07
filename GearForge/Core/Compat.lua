@@ -542,26 +542,35 @@ function Compat.OpenProfession(profKey)
 	return false
 end
 
+local requestedItemIDs = {}
+
 function Compat.GetItemName(itemID, fallback)
 	if not finite(itemID) then return fallback or "?" end
 	local staticName = ns.Items and ns.Items[itemID] and ns.Items[itemID].name
-	-- Return zhCN static name immediately; if static name is ASCII-only (newly added Forever item), ask live zhCN client first!
-	if staticName and not staticName:match("^[%w%s%p]+$") then
+	-- Return zhCN static name immediately; if placeholder or ASCII-only (brand-new Forever item), query live zhCN client first!
+	local needsLiveLookup = (not staticName)
+		or (staticName:match("^装备 #") ~= nil)
+		or (staticName:match("^物品 #") ~= nil)
+		or (staticName:match("^[%w%s%p]+$") ~= nil)
+	if staticName and not needsLiveLookup then
 		return staticName
 	end
 	if C_Item and C_Item.GetItemNameByID then
 		local ok, name = pcall(C_Item.GetItemNameByID, itemID)
 		if ok and type(name) == "string" and not isSecret(name) and name ~= "" then
+			if ns.Items and ns.Items[itemID] then ns.Items[itemID].name = name end
 			return name
 		end
 	end
 	if GetItemInfo then
 		local ok, name = pcall(GetItemInfo, itemID)
 		if ok and type(name) == "string" and not isSecret(name) and name ~= "" then
+			if ns.Items and ns.Items[itemID] then ns.Items[itemID].name = name end
 			return name
 		end
 	end
-	if C_Item and C_Item.RequestLoadItemDataByID then
+	if not requestedItemIDs[itemID] and C_Item and C_Item.RequestLoadItemDataByID then
+		requestedItemIDs[itemID] = true
 		pcall(C_Item.RequestLoadItemDataByID, itemID)
 	end
 	return staticName or fallback or ("物品 #" .. tostring(itemID))

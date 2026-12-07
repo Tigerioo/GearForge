@@ -190,6 +190,65 @@ HORDE_PVP_PREFIXES = (
     "军团士兵", "百夫长", "勇士", "血卫士", "石头守卫", "督军", "高阶督军", "将军", "斥候", "步兵",
 )
 
+# Chinese translations for all Classic / Forever 5-man boss names that lack zhCN strings in Codex
+EN_BOSS_ZH = {
+    "Azshir the Sleepless": "永醒的艾希尔",
+    "Baelog": "巴尔洛戈",
+    "Bannok Grimaxe": "班诺克·巨斧",
+    "Blind Hunter": "盲眼猎手",
+    "Bruegal Ironknuckle": "布鲁高·铁拳",
+    "Burning Felguard": "燃烧地狱卫士",
+    "Chest of The Seven": "七贤宝箱",
+    "Crystal Fang": "水晶之牙",
+    "Dark Iron Ambassador": "黑铁大使",
+    "Death Knight Darkreaver": "死亡骑士达克雷尔",
+    "Deviate Faerie Dragon": "变异精灵龙",
+    "Dragonmaw Saboteur": "龙喉破坏者",
+    "Dustwraith": "灰尘怨灵",
+    "Earthcaller Halmgar": "唤地者哈穆加",
+    "Fallen Champion": "死灵勇士",
+    "Ghok Bashguud": "霍克·巴什古德",
+    "Goraluk Anvilcrack": "古拉鲁克",
+    "Guzzler": "黑铁酒吧",
+    "Gyth": "盖斯",
+    "Ironspine": "铁脊死灵",
+    "Jed Runewatcher": "杰德",
+    "Kirtonos the Herald": "传令官基尔图诺斯",
+    "Marsh Crocolisk": "沼泽鳄鱼",
+    "Meshlok the Harvester": "收割者麦什洛克",
+    "Miner Johnson": "矿工约翰森",
+    "Ogom the Wretched": "可悲的奥戈姆",
+    "Olaf": "奥拉夫",
+    "Panzor the Invincible": "无敌的潘佐尔",
+    "Ras Frostwhisper": "莱斯·霜语",
+    "Scarlet Commander Mograine": "血色指挥官莫格莱尼",
+    "Sneed's Shredder": "斯尼德的伐木机",
+    "Solakar Flamewreath": "索拉卡·火冠",
+    "Spawn of Hakkar": "哈卡的后代",
+    "Spider": "副本蜘蛛首领",
+    "Spirestone Battle Lord": "尖石统帅",
+    "Spirestone Butcher": "尖石屠夫",
+    "Spirestone Lord Magus": "尖石首席法师",
+    "The Baron": "瑞文戴尔男爵",
+    "Tribute": "厄运北贡品箱",
+    "Verek": "维雷克",
+    "Zerillis": "泽雷利斯",
+    "秩序竞技场: Anub'shiah": "秩序竞技场 · 阿努希尔",
+    "秩序竞技场: Eviscerator": "秩序竞技场 · 剜眼者",
+    "秩序竞技场: Gorosh the Dervish": "秩序竞技场 · 修行者高罗什",
+    "秩序竞技场: Grizzle": "秩序竞技场 · 格里兹尔",
+    "秩序竞技场: Hedrum the Creeper": "秩序竞技场 · 爬行者赫杜姆",
+    "秩序竞技场: Ok'thor the Breaker": "秩序竞技场 · 破坏者奥科索尔",
+}
+
+
+def localize_boss_name(name: str) -> str:
+    s = sanitize(name or "")
+    if not s:
+        return "副本首领"
+    return EN_BOSS_ZH.get(s, s)
+
+
 # Known BoP crafted class-specific epics (never sold on AH)
 BOP_CRAFTED_IDS = {
     14152, 14153, 14154, # Robe of the Archmage / Void / Truefaith Vestments
@@ -764,8 +823,16 @@ def main():
     npcs = parse_points_db("Polestar_QuestDB/Npcs.lua", "npcs")
     objs = parse_points_db("Polestar_QuestDB/Objects.lua", "objects")
 
+    web_item_names = {}
+    web_names_path = os.path.join(ROOT, "tools", "forever_zh_item_cache.json")
+    if os.path.exists(web_names_path):
+        try:
+            web_item_names = {int(k): v for k, v in json.load(open(web_names_path, encoding="utf-8")).items() if v}
+        except Exception:
+            web_item_names = {}
+
     def item_zh_name(iid: int) -> str:
-        n = zh_names["item"].get(iid) or gear_zh_names.get(iid) or forever_en_names.get(iid)
+        n = zh_names["item"].get(iid) or gear_zh_names.get(iid) or forever_en_names.get(iid) or web_item_names.get(iid)
         if not n or n.startswith("OLD"):
             n = f"装备 #{iid}"
         return sanitize(n)
@@ -1031,11 +1098,11 @@ def main():
                 boss, dzone = gsrc.split("|", 1)
                 if dzone in DUNGEON_CATALOG and not boss.startswith(("任务奖励", "商人", "世界掉落")):
                     dkey, dmin, dmax, dmap, dx, dy = DUNGEON_CATALOG[dzone]
-                    dung_rec = { "dungeon": dzone, "boss": sanitize(boss), "key": dkey, "minLv": dmin, "maxLv": dmax }
+                    dung_rec = { "dungeon": dzone, "boss": localize_boss_name(boss), "key": dkey, "minLv": dmin, "maxLv": dmax }
             if not dung_rec and citem and citem.get("dungInst") in CODEX_DUNG_ZH:
                 dzone = CODEX_DUNG_ZH[citem["dungInst"]]
                 dkey, dmin, dmax, dmap, dx, dy = DUNGEON_CATALOG[dzone]
-                dung_rec = { "dungeon": dzone, "boss": sanitize(citem.get("dungBoss") or "副本首领"), "key": dkey, "minLv": dmin, "maxLv": dmax }
+                dung_rec = { "dungeon": dzone, "boss": localize_boss_name(citem.get("dungBoss") or "副本首领"), "key": dkey, "minLv": dmin, "maxLv": dmax }
 
         # 3b. 7 Classic Raid Boss Drops (Lv.60 Endgame)
         raid_rec = None

@@ -4,7 +4,7 @@
 ## Notes: Obsidian Forge PVE/PVP dual-domain pure-gear workbench, independent 17-slot PVE & PVP BiS (Lv.19/29/39/49 Twink BG + Lv.60) outfit builders, PVE/PVP Sets (Hyjal T1, Classic T0-T3, R7-R13, BG Sets), R1-R14 Rank & 4 Battlegrounds guide, and AH BOE companion for WoW: Forever 1.60.1.
 ## Notes-zhCN: 魔兽世界无限服黑曜工坊装备工坊：PVE/PVP双板块纯装备工作台、17槽全身升级评估、独立PVE BiS（20-60级）与PVP BiS（19/29/39/49小号战场+60级）3D试衣搭配、PVE/PVP全套装图鉴（海加尔T1/经典T0-T3/R7-R13/战场套）、R1-R14军衔与暗矛/阿拉希/战歌/奥山战场声望装、全库装备秒搜与拍卖行装绑全扫。
 ## Author: Tigerio
-## Version: 2.2.0
+## Version: 2.3.0
 ## IconTexture: Interface\Icons\INV_Sword_04
 ## AddonCompartmentFunc: GearForge_OnAddonCompartmentClick
 ## OptionalDeps: Polestar, Auctionator, TradeSkillMaster, CraftForge

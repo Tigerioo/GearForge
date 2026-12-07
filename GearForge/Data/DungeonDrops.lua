@@ -121,7 +121,7 @@ D[1930]={dungeon="死亡矿井",boss="任何敌人",key="DM",minLv=17,maxLv=26}
 D[1934]={dungeon="死亡矿井",boss="任何敌人",key="DM",minLv=17,maxLv=26}
 D[1935]={dungeon="影牙城堡",boss="任何敌人",key="SFK",minLv=22,maxLv=30}
 D[1936]={dungeon="死亡矿井",boss="任何敌人",key="DM",minLv=17,maxLv=26}
-D[1937]={dungeon="死亡矿井",boss="Sneed's Shredder",key="DM",minLv=17,maxLv=26}
+D[1937]={dungeon="死亡矿井",boss="斯尼德的伐木机",key="DM",minLv=17,maxLv=26}
 D[1943]={dungeon="死亡矿井",boss="任何敌人",key="DM",minLv=17,maxLv=26}
 D[1944]={dungeon="死亡矿井",boss="任何敌人",key="DM",minLv=17,maxLv=26}
 D[1945]={dungeon="死亡矿井",boss="任何敌人",key="DM",minLv=17,maxLv=26}
@@ -150,14 +150,14 @@ D[2077]={dungeon="黑暗深渊",boss="阿奎尼斯男爵",key="BFD",minLv=24,max
 D[2078]={dungeon="死亡矿井",boss="矿工约翰森",key="DM",minLv=17,maxLv=26}
 D[2079]={dungeon="死亡矿井",boss="迪菲亚哨兵",key="DM",minLv=17,maxLv=26}
 D[2080]={dungeon="血色修道院",boss="瑟克恩",key="SM",minLv=28,maxLv=44}
-D[2084]={dungeon="湿地挖掘场",boss="Dragonmaw Saboteur",key="EXCV",minLv=26,maxLv=33}
+D[2084]={dungeon="湿地挖掘场",boss="龙喉破坏者",key="EXCV",minLv=26,maxLv=33}
 D[2098]={dungeon="暴风城监狱",boss="巴基尔·斯瑞德",key="STK",minLv=22,maxLv=30}
 D[2099]={dungeon="黑石深渊",boss="铁怒队长",key="BRD",minLv=52,maxLv=60}
 D[2100]={dungeon="沉没的神庙",boss="阿塔莱巫医",key="ST",minLv=50,maxLv=56}
 D[2140]={dungeon="奥达曼",boss="暗炉暗法师",key="ULD",minLv=41,maxLv=51}
 D[2163]={dungeon="沉没的神庙",boss="阿塔莱战士",key="ST",minLv=50,maxLv=56}
 D[2164]={dungeon="奥达曼",boss="加加恩·火锤",key="ULD",minLv=41,maxLv=51}
-D[2169]={dungeon="死亡矿井",boss="Sneed's Shredder",key="DM",minLv=17,maxLv=26}
+D[2169]={dungeon="死亡矿井",boss="斯尼德的伐木机",key="DM",minLv=17,maxLv=26}
 D[2194]={dungeon="影牙城堡",boss="阿鲁高的虚空行者",key="SFK",minLv=22,maxLv=30}
 D[2205]={dungeon="影牙城堡",boss="任何敌人",key="SFK",minLv=22,maxLv=30}
 D[2236]={dungeon="影牙城堡",boss="阿鲁高的虚空行者",key="SFK",minLv=22,maxLv=30}
@@ -194,8 +194,8 @@ D[2879]={dungeon="哀嚎洞穴",boss="克雷什",key="WC",minLv=15,maxLv=25}
 D[2911]={dungeon="影牙城堡",boss="阿鲁高的虚空行者",key="SFK",minLv=22,maxLv=30}
 D[2912]={dungeon="暴风城监狱",boss="巴基尔·斯瑞德",key="STK",minLv=22,maxLv=30}
 D[2915]={dungeon="沉没的神庙",boss="阿塔莱战士",key="ST",minLv=50,maxLv=56}
-D[2941]={dungeon="暴风城监狱",boss="Bruegal Ironknuckle",key="STK",minLv=22,maxLv=30}
-D[2942]={dungeon="暴风城监狱",boss="Bruegal Ironknuckle",key="STK",minLv=22,maxLv=30}
+D[2941]={dungeon="暴风城监狱",boss="布鲁高·铁拳",key="STK",minLv=22,maxLv=30}
+D[2942]={dungeon="暴风城监狱",boss="布鲁高·铁拳",key="STK",minLv=22,maxLv=30}
 D[2957]={dungeon="奥达曼",boss="暗炉暗法师",key="ULD",minLv=41,maxLv=51}
 D[2958]={dungeon="奥达曼",boss="暗炉暗法师",key="ULD",minLv=41,maxLv=51}
 D[2961]={dungeon="奥达曼",boss="暗炉暗法师",key="ULD",minLv=41,maxLv=51}
@@ -266,7 +266,7 @@ D[3208]={dungeon="祖尔法拉克",boss="泽雷利斯",key="ZF",minLv=44,maxLv=5
 D[3210]={dungeon="诺莫瑞根",boss="粘性辐射尘",key="GNOM",minLv=29,maxLv=38}
 D[3211]={dungeon="死亡矿井",boss="拉克佐",key="DM",minLv=17,maxLv=26}
 D[3212]={dungeon="影牙城堡",boss="盲眼守卫奥杜",key="SFK",minLv=22,maxLv=30}
-D[3228]={dungeon="暴风城监狱",boss="Bruegal Ironknuckle",key="STK",minLv=22,maxLv=30}
+D[3228]={dungeon="暴风城监狱",boss="布鲁高·铁拳",key="STK",minLv=22,maxLv=30}
 D[3230]={dungeon="影牙城堡",boss="吞噬者芬鲁斯",key="SFK",minLv=22,maxLv=30}
 D[3282]={dungeon="死亡矿井",boss="迪菲亚哨兵",key="DM",minLv=17,maxLv=26}
 D[3283]={dungeon="死亡矿井",boss="迪菲亚哨兵",key="DM",minLv=17,maxLv=26}
@@ -432,12 +432,12 @@ D[5213]={dungeon="血色修道院",boss="铁脊死灵",key="SM",minLv=28,maxLv=4
 D[5214]={dungeon="剃刀沼泽",boss="盲眼猎手",key="RFK",minLv=29,maxLv=38}
 D[5215]={dungeon="剃刀高地",boss="拉戈斯诺特",key="RFD",minLv=37,maxLv=46}
 D[5216]={dungeon="祖尔法拉克",boss="灰尘怨灵",key="ZF",minLv=44,maxLv=54}
-D[5243]={dungeon="哀嚎洞穴",boss="Deviate Faerie Dragon",key="WC",minLv=15,maxLv=25}
+D[5243]={dungeon="哀嚎洞穴",boss="变异精灵龙",key="WC",minLv=15,maxLv=25}
 D[5266]={dungeon="黑石深渊",boss="厄炉工匠",key="BRD",minLv=52,maxLv=60}
 D[5267]={dungeon="黑石塔下层",boss="大酋长雷德·黑手",key="LBRS",minLv=55,maxLv=60}
 D[5404]={dungeon="哀嚎洞穴",boss="安娜科德拉",key="WC",minLv=15,maxLv=25}
-D[5443]={dungeon="死亡矿井",boss="Miner Johnson",key="DM",minLv=17,maxLv=26}
-D[5444]={dungeon="死亡矿井",boss="Miner Johnson",key="DM",minLv=17,maxLv=26}
+D[5443]={dungeon="死亡矿井",boss="矿工约翰森",key="DM",minLv=17,maxLv=26}
+D[5444]={dungeon="死亡矿井",boss="矿工约翰森",key="DM",minLv=17,maxLv=26}
 D[5616]={dungeon="祖尔法拉克",boss="多个首领",key="ZF",minLv=44,maxLv=54}
 D[5756]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
 D[5819]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
@@ -533,7 +533,7 @@ D[6627]={dungeon="哀嚎洞穴",boss="吞噬者穆坦努斯",key="WC",minLv=15,m
 D[6629]={dungeon="哀嚎洞穴",boss="永生者沃尔丹",key="WC",minLv=15,maxLv=25}
 D[6630]={dungeon="哀嚎洞穴",boss="永生者沃尔丹",key="WC",minLv=15,maxLv=25}
 D[6631]={dungeon="哀嚎洞穴",boss="永生者沃尔丹",key="WC",minLv=15,maxLv=25}
-D[6632]={dungeon="哀嚎洞穴",boss="Deviate Faerie Dragon",key="WC",minLv=15,maxLv=25}
+D[6632]={dungeon="哀嚎洞穴",boss="变异精灵龙",key="WC",minLv=15,maxLv=25}
 D[6633]={dungeon="影牙城堡",boss="屠夫拉佐克劳",key="SFK",minLv=22,maxLv=30}
 D[6641]={dungeon="洛丹伦废墟",boss="洛丹伦上尉",key="LORD",minLv=15,maxLv=22}
 D[6642]={dungeon="洛丹伦废墟",boss="洛丹伦上尉",key="LORD",minLv=15,maxLv=22}
@@ -544,16 +544,16 @@ D[6682]={dungeon="剃刀沼泽",boss="亡语者贾格巴",key="RFK",minLv=29,max
 D[6685]={dungeon="剃刀沼泽",boss="亡语者贾格巴",key="RFK",minLv=29,maxLv=38}
 D[6686]={dungeon="剃刀沼泽",boss="主宰拉姆塔斯",key="RFK",minLv=29,maxLv=38}
 D[6687]={dungeon="剃刀沼泽",boss="主宰拉姆塔斯",key="RFK",minLv=29,maxLv=38}
-D[6688]={dungeon="剃刀沼泽",boss="Earthcaller Halmgar",key="RFK",minLv=29,maxLv=38}
-D[6689]={dungeon="剃刀沼泽",boss="Earthcaller Halmgar",key="RFK",minLv=29,maxLv=38}
+D[6688]={dungeon="剃刀沼泽",boss="唤地者哈穆加",key="RFK",minLv=29,maxLv=38}
+D[6689]={dungeon="剃刀沼泽",boss="唤地者哈穆加",key="RFK",minLv=29,maxLv=38}
 D[6690]={dungeon="剃刀沼泽",boss="暴怒的阿迦赛罗斯",key="RFK",minLv=29,maxLv=38}
 D[6691]={dungeon="剃刀沼泽",boss="暴怒的阿迦赛罗斯",key="RFK",minLv=29,maxLv=38}
 D[6692]={dungeon="剃刀沼泽",boss="卡尔加·刺肋",key="RFK",minLv=29,maxLv=38}
 D[6693]={dungeon="剃刀沼泽",boss="卡尔加·刺肋",key="RFK",minLv=29,maxLv=38}
 D[6694]={dungeon="剃刀沼泽",boss="卡尔加·刺肋",key="RFK",minLv=29,maxLv=38}
-D[6695]={dungeon="剃刀沼泽",boss="Blind Hunter",key="RFK",minLv=29,maxLv=38}
-D[6696]={dungeon="剃刀沼泽",boss="Blind Hunter",key="RFK",minLv=29,maxLv=38}
-D[6697]={dungeon="剃刀沼泽",boss="Blind Hunter",key="RFK",minLv=29,maxLv=38}
+D[6695]={dungeon="剃刀沼泽",boss="盲眼猎手",key="RFK",minLv=29,maxLv=38}
+D[6696]={dungeon="剃刀沼泽",boss="盲眼猎手",key="RFK",minLv=29,maxLv=38}
+D[6697]={dungeon="剃刀沼泽",boss="盲眼猎手",key="RFK",minLv=29,maxLv=38}
 D[6901]={dungeon="黑暗深渊",boss="瑟拉吉斯",key="BFD",minLv=24,maxLv=32}
 D[6902]={dungeon="黑暗深渊",boss="瑟拉吉斯",key="BFD",minLv=24,maxLv=32}
 D[6903]={dungeon="黑暗深渊",boss="暮光领主克尔里斯",key="BFD",minLv=24,maxLv=32}
@@ -587,14 +587,14 @@ D[7682]={dungeon="血色修道院 - 墓地",boss="审讯员韦沙斯",key="SM_GY
 D[7683]={dungeon="血色修道院 - 墓地",boss="审讯员韦沙斯",key="SM_GY",minLv=28,maxLv=36}
 D[7684]={dungeon="血色修道院 - 墓地",boss="血法师萨尔诺斯",key="SM_GY",minLv=28,maxLv=36}
 D[7685]={dungeon="血色修道院 - 墓地",boss="血法师萨尔诺斯",key="SM_GY",minLv=28,maxLv=36}
-D[7686]={dungeon="血色修道院 - 墓地",boss="Ironspine",key="SM_GY",minLv=28,maxLv=36}
-D[7687]={dungeon="血色修道院 - 墓地",boss="Ironspine",key="SM_GY",minLv=28,maxLv=36}
-D[7688]={dungeon="血色修道院 - 墓地",boss="Ironspine",key="SM_GY",minLv=28,maxLv=36}
-D[7689]={dungeon="血色修道院 - 墓地",boss="Fallen Champion",key="SM_GY",minLv=28,maxLv=36}
-D[7690]={dungeon="血色修道院 - 墓地",boss="Fallen Champion",key="SM_GY",minLv=28,maxLv=36}
-D[7691]={dungeon="血色修道院 - 墓地",boss="Fallen Champion",key="SM_GY",minLv=28,maxLv=36}
-D[7708]={dungeon="血色修道院 - 墓地",boss="Azshir the Sleepless",key="SM_GY",minLv=28,maxLv=36}
-D[7709]={dungeon="血色修道院 - 墓地",boss="Azshir the Sleepless",key="SM_GY",minLv=28,maxLv=36}
+D[7686]={dungeon="血色修道院 - 墓地",boss="铁脊死灵",key="SM_GY",minLv=28,maxLv=36}
+D[7687]={dungeon="血色修道院 - 墓地",boss="铁脊死灵",key="SM_GY",minLv=28,maxLv=36}
+D[7688]={dungeon="血色修道院 - 墓地",boss="铁脊死灵",key="SM_GY",minLv=28,maxLv=36}
+D[7689]={dungeon="血色修道院 - 墓地",boss="死灵勇士",key="SM_GY",minLv=28,maxLv=36}
+D[7690]={dungeon="血色修道院 - 墓地",boss="死灵勇士",key="SM_GY",minLv=28,maxLv=36}
+D[7691]={dungeon="血色修道院 - 墓地",boss="死灵勇士",key="SM_GY",minLv=28,maxLv=36}
+D[7708]={dungeon="血色修道院 - 墓地",boss="永醒的艾希尔",key="SM_GY",minLv=28,maxLv=36}
+D[7709]={dungeon="血色修道院 - 墓地",boss="永醒的艾希尔",key="SM_GY",minLv=28,maxLv=36}
 D[7710]={dungeon="血色修道院 - 图书馆",boss="驯犬者洛克希",key="SM_LIB",minLv=32,maxLv=39}
 D[7711]={dungeon="血色修道院 - 图书馆",boss="奥法师杜安",key="SM_LIB",minLv=32,maxLv=39}
 D[7712]={dungeon="血色修道院 - 图书馆",boss="奥法师杜安",key="SM_LIB",minLv=32,maxLv=39}
@@ -606,14 +606,14 @@ D[7719]={dungeon="血色修道院 - 军械库",boss="赫洛德",key="SM_ARM",min
 D[7720]={dungeon="血色修道院 - 大教堂",boss="大检察官怀特迈恩",key="SM_CAT",minLv=36,maxLv=44}
 D[7721]={dungeon="血色修道院 - 大教堂",boss="大检察官怀特迈恩",key="SM_CAT",minLv=36,maxLv=44}
 D[7722]={dungeon="血色修道院 - 大教堂",boss="大检察官怀特迈恩",key="SM_CAT",minLv=36,maxLv=44}
-D[7723]={dungeon="血色修道院 - 大教堂",boss="Scarlet Commander Mograine",key="SM_CAT",minLv=36,maxLv=44}
-D[7724]={dungeon="血色修道院 - 大教堂",boss="Scarlet Commander Mograine",key="SM_CAT",minLv=36,maxLv=44}
-D[7726]={dungeon="血色修道院 - 大教堂",boss="Scarlet Commander Mograine",key="SM_CAT",minLv=36,maxLv=44}
+D[7723]={dungeon="血色修道院 - 大教堂",boss="血色指挥官莫格莱尼",key="SM_CAT",minLv=36,maxLv=44}
+D[7724]={dungeon="血色修道院 - 大教堂",boss="血色指挥官莫格莱尼",key="SM_CAT",minLv=36,maxLv=44}
+D[7726]={dungeon="血色修道院 - 大教堂",boss="血色指挥官莫格莱尼",key="SM_CAT",minLv=36,maxLv=44}
 D[7727]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
 D[7728]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
 D[7729]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
 D[7730]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
-D[7731]={dungeon="血色修道院 - 墓地",boss="Azshir the Sleepless",key="SM_GY",minLv=28,maxLv=36}
+D[7731]={dungeon="血色修道院 - 墓地",boss="永醒的艾希尔",key="SM_GY",minLv=28,maxLv=36}
 D[7736]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
 D[7752]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
 D[7753]={dungeon="血色修道院 - 墓地",boss="任何敌人",key="SM_GY",minLv=28,maxLv=36}
@@ -774,9 +774,9 @@ D[9394]={dungeon="奥达曼",boss="埃瑞克",key="ULD",minLv=41,maxLv=51}
 D[9396]={dungeon="奥达曼",boss="任何敌人",key="ULD",minLv=41,maxLv=51}
 D[9397]={dungeon="奥达曼",boss="任何敌人",key="ULD",minLv=41,maxLv=51}
 D[9398]={dungeon="奥达曼",boss="埃瑞克",key="ULD",minLv=41,maxLv=51}
-D[9401]={dungeon="奥达曼",boss="Baelog",key="ULD",minLv=41,maxLv=51}
+D[9401]={dungeon="奥达曼",boss="巴尔洛戈",key="ULD",minLv=41,maxLv=51}
 D[9402]={dungeon="黑石塔下层",boss="燃棘巫医",key="LBRS",minLv=55,maxLv=60}
-D[9404]={dungeon="奥达曼",boss="Olaf",key="ULD",minLv=41,maxLv=51}
+D[9404]={dungeon="奥达曼",boss="奥拉夫",key="ULD",minLv=41,maxLv=51}
 D[9405]={dungeon="暴风城监狱",boss="巴基尔·斯瑞德",key="STK",minLv=22,maxLv=30}
 D[9406]={dungeon="奥达曼",boss="任何敌人",key="ULD",minLv=41,maxLv=51}
 D[9407]={dungeon="奥达曼",boss="艾隆纳亚",key="ULD",minLv=41,maxLv=51}
@@ -812,8 +812,8 @@ D[9450]={dungeon="诺莫瑞根",boss="群体打击者9-60",key="GNOM",minLv=29,m
 D[9452]={dungeon="诺莫瑞根",boss="粘性辐射尘",key="GNOM",minLv=29,maxLv=38}
 D[9453]={dungeon="诺莫瑞根",boss="粘性辐射尘",key="GNOM",minLv=29,maxLv=38}
 D[9454]={dungeon="诺莫瑞根",boss="粘性辐射尘",key="GNOM",minLv=29,maxLv=38}
-D[9456]={dungeon="诺莫瑞根",boss="Dark Iron Ambassador",key="GNOM",minLv=29,maxLv=38}
-D[9457]={dungeon="诺莫瑞根",boss="Dark Iron Ambassador",key="GNOM",minLv=29,maxLv=38}
+D[9456]={dungeon="诺莫瑞根",boss="黑铁大使",key="GNOM",minLv=29,maxLv=38}
+D[9457]={dungeon="诺莫瑞根",boss="黑铁大使",key="GNOM",minLv=29,maxLv=38}
 D[9458]={dungeon="诺莫瑞根",boss="机械师瑟玛普拉格",key="GNOM",minLv=29,maxLv=38}
 D[9459]={dungeon="诺莫瑞根",boss="机械师瑟玛普拉格",key="GNOM",minLv=29,maxLv=38}
 D[9465]={dungeon="奥达曼",boss="任何敌人",key="ULD",minLv=41,maxLv=51}
@@ -948,11 +948,11 @@ D[10796]={dungeon="沉没的神庙",boss="多个首领",key="ST",minLv=50,maxLv=
 D[10797]={dungeon="沉没的神庙",boss="多个首领",key="ST",minLv=50,maxLv=56}
 D[10798]={dungeon="沉没的神庙",boss="阿塔拉利恩",key="ST",minLv=50,maxLv=56}
 D[10799]={dungeon="沉没的神庙",boss="阿塔拉利恩",key="ST",minLv=50,maxLv=56}
-D[10801]={dungeon="沉没的神庙",boss="Spawn of Hakkar",key="ST",minLv=50,maxLv=56}
-D[10802]={dungeon="沉没的神庙",boss="Spawn of Hakkar",key="ST",minLv=50,maxLv=56}
-D[10803]={dungeon="沉没的神庙",boss="Ogom the Wretched",key="ST",minLv=50,maxLv=56}
-D[10804]={dungeon="沉没的神庙",boss="Ogom the Wretched",key="ST",minLv=50,maxLv=56}
-D[10805]={dungeon="沉没的神庙",boss="Ogom the Wretched",key="ST",minLv=50,maxLv=56}
+D[10801]={dungeon="沉没的神庙",boss="哈卡的后代",key="ST",minLv=50,maxLv=56}
+D[10802]={dungeon="沉没的神庙",boss="哈卡的后代",key="ST",minLv=50,maxLv=56}
+D[10803]={dungeon="沉没的神庙",boss="可悲的奥戈姆",key="ST",minLv=50,maxLv=56}
+D[10804]={dungeon="沉没的神庙",boss="可悲的奥戈姆",key="ST",minLv=50,maxLv=56}
+D[10805]={dungeon="沉没的神庙",boss="可悲的奥戈姆",key="ST",minLv=50,maxLv=56}
 D[10806]={dungeon="沉没的神庙",boss="预言者迦玛兰",key="ST",minLv=50,maxLv=56}
 D[10807]={dungeon="沉没的神庙",boss="预言者迦玛兰",key="ST",minLv=50,maxLv=56}
 D[10808]={dungeon="沉没的神庙",boss="预言者迦玛兰",key="ST",minLv=50,maxLv=56}
@@ -983,28 +983,28 @@ D[11628]={dungeon="黑石深渊",boss="驯犬者格雷布玛尔",key="BRD",minLv
 D[11629]={dungeon="黑石深渊",boss="驯犬者格雷布玛尔",key="BRD",minLv=52,maxLv=60}
 D[11631]={dungeon="黑石深渊",boss="洛考尔",key="BRD",minLv=52,maxLv=60}
 D[11632]={dungeon="黑石深渊",boss="洛考尔",key="BRD",minLv=52,maxLv=60}
-D[11633]={dungeon="黑石深渊",boss="秩序竞技场: Hedrum the Creeper",key="BRD",minLv=52,maxLv=60}
-D[11634]={dungeon="黑石深渊",boss="秩序竞技场: Hedrum the Creeper",key="BRD",minLv=52,maxLv=60}
-D[11635]={dungeon="黑石深渊",boss="秩序竞技场: Hedrum the Creeper",key="BRD",minLv=52,maxLv=60}
-D[11662]={dungeon="黑石深渊",boss="秩序竞技场: Ok'thor the Breaker",key="BRD",minLv=52,maxLv=60}
-D[11665]={dungeon="黑石深渊",boss="秩序竞技场: Ok'thor the Breaker",key="BRD",minLv=52,maxLv=60}
+D[11633]={dungeon="黑石深渊",boss="秩序竞技场 · 爬行者赫杜姆",key="BRD",minLv=52,maxLv=60}
+D[11634]={dungeon="黑石深渊",boss="秩序竞技场 · 爬行者赫杜姆",key="BRD",minLv=52,maxLv=60}
+D[11635]={dungeon="黑石深渊",boss="秩序竞技场 · 爬行者赫杜姆",key="BRD",minLv=52,maxLv=60}
+D[11662]={dungeon="黑石深渊",boss="秩序竞技场 · 破坏者奥科索尔",key="BRD",minLv=52,maxLv=60}
+D[11665]={dungeon="黑石深渊",boss="秩序竞技场 · 破坏者奥科索尔",key="BRD",minLv=52,maxLv=60}
 D[11669]={dungeon="黑石深渊",boss="傀儡统帅阿格曼奇",key="BRD",minLv=52,maxLv=60}
-D[11675]={dungeon="黑石深渊",boss="秩序竞技场: Anub'shiah",key="BRD",minLv=52,maxLv=60}
-D[11677]={dungeon="黑石深渊",boss="秩序竞技场: Anub'shiah",key="BRD",minLv=52,maxLv=60}
-D[11678]={dungeon="黑石深渊",boss="秩序竞技场: Anub'shiah",key="BRD",minLv=52,maxLv=60}
-D[11679]={dungeon="黑石深渊",boss="秩序竞技场: Eviscerator",key="BRD",minLv=52,maxLv=60}
+D[11675]={dungeon="黑石深渊",boss="秩序竞技场 · 阿努希尔",key="BRD",minLv=52,maxLv=60}
+D[11677]={dungeon="黑石深渊",boss="秩序竞技场 · 阿努希尔",key="BRD",minLv=52,maxLv=60}
+D[11678]={dungeon="黑石深渊",boss="秩序竞技场 · 阿努希尔",key="BRD",minLv=52,maxLv=60}
+D[11679]={dungeon="黑石深渊",boss="秩序竞技场 · 剜眼者",key="BRD",minLv=52,maxLv=60}
 D[11684]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",minLv=52,maxLv=60}
-D[11685]={dungeon="黑石深渊",boss="秩序竞技场: Eviscerator",key="BRD",minLv=52,maxLv=60}
-D[11686]={dungeon="黑石深渊",boss="秩序竞技场: Eviscerator",key="BRD",minLv=52,maxLv=60}
-D[11702]={dungeon="黑石深渊",boss="秩序竞技场: Grizzle",key="BRD",minLv=52,maxLv=60}
-D[11703]={dungeon="黑石深渊",boss="秩序竞技场: Grizzle",key="BRD",minLv=52,maxLv=60}
-D[11722]={dungeon="黑石深渊",boss="秩序竞技场: Grizzle",key="BRD",minLv=52,maxLv=60}
-D[11726]={dungeon="黑石深渊",boss="秩序竞技场: Gorosh the Dervish",key="BRD",minLv=52,maxLv=60}
-D[11728]={dungeon="黑石深渊",boss="秩序竞技场: Ok'thor the Breaker",key="BRD",minLv=52,maxLv=60}
-D[11729]={dungeon="黑石深渊",boss="秩序竞技场: Hedrum the Creeper",key="BRD",minLv=52,maxLv=60}
-D[11730]={dungeon="黑石深渊",boss="秩序竞技场: Eviscerator",key="BRD",minLv=52,maxLv=60}
-D[11731]={dungeon="黑石深渊",boss="秩序竞技场: Anub'shiah",key="BRD",minLv=52,maxLv=60}
-D[11735]={dungeon="黑石深渊",boss="Guzzler",key="BRD",minLv=52,maxLv=60}
+D[11685]={dungeon="黑石深渊",boss="秩序竞技场 · 剜眼者",key="BRD",minLv=52,maxLv=60}
+D[11686]={dungeon="黑石深渊",boss="秩序竞技场 · 剜眼者",key="BRD",minLv=52,maxLv=60}
+D[11702]={dungeon="黑石深渊",boss="秩序竞技场 · 格里兹尔",key="BRD",minLv=52,maxLv=60}
+D[11703]={dungeon="黑石深渊",boss="秩序竞技场 · 格里兹尔",key="BRD",minLv=52,maxLv=60}
+D[11722]={dungeon="黑石深渊",boss="秩序竞技场 · 格里兹尔",key="BRD",minLv=52,maxLv=60}
+D[11726]={dungeon="黑石深渊",boss="秩序竞技场 · 修行者高罗什",key="BRD",minLv=52,maxLv=60}
+D[11728]={dungeon="黑石深渊",boss="秩序竞技场 · 破坏者奥科索尔",key="BRD",minLv=52,maxLv=60}
+D[11729]={dungeon="黑石深渊",boss="秩序竞技场 · 爬行者赫杜姆",key="BRD",minLv=52,maxLv=60}
+D[11730]={dungeon="黑石深渊",boss="秩序竞技场 · 剜眼者",key="BRD",minLv=52,maxLv=60}
+D[11731]={dungeon="黑石深渊",boss="秩序竞技场 · 阿努希尔",key="BRD",minLv=52,maxLv=60}
+D[11735]={dungeon="黑石深渊",boss="黑铁酒吧",key="BRD",minLv=52,maxLv=60}
 D[11743]={dungeon="黑石深渊",boss="法拉克斯",key="BRD",minLv=52,maxLv=60}
 D[11744]={dungeon="黑石深渊",boss="法拉克斯",key="BRD",minLv=52,maxLv=60}
 D[11745]={dungeon="黑石深渊",boss="法拉克斯",key="BRD",minLv=52,maxLv=60}
@@ -1013,13 +1013,13 @@ D[11747]={dungeon="黑石深渊",boss="控火师罗格雷恩",key="BRD",minLv=52
 D[11748]={dungeon="黑石深渊",boss="控火师罗格雷恩",key="BRD",minLv=52,maxLv=60}
 D[11749]={dungeon="黑石深渊",boss="控火师罗格雷恩",key="BRD",minLv=52,maxLv=60}
 D[11750]={dungeon="黑石深渊",boss="控火师罗格雷恩",key="BRD",minLv=52,maxLv=60}
-D[11755]={dungeon="黑石深渊",boss="Verek",key="BRD",minLv=52,maxLv=60}
+D[11755]={dungeon="黑石深渊",boss="维雷克",key="BRD",minLv=52,maxLv=60}
 D[11782]={dungeon="黑石深渊",boss="典狱官斯迪尔基斯",key="BRD",minLv=52,maxLv=60}
 D[11783]={dungeon="黑石深渊",boss="典狱官斯迪尔基斯",key="BRD",minLv=52,maxLv=60}
 D[11784]={dungeon="黑石深渊",boss="典狱官斯迪尔基斯",key="BRD",minLv=52,maxLv=60}
-D[11785]={dungeon="黑石深渊",boss="Panzor the Invincible",key="BRD",minLv=52,maxLv=60}
-D[11786]={dungeon="黑石深渊",boss="Panzor the Invincible",key="BRD",minLv=52,maxLv=60}
-D[11787]={dungeon="黑石深渊",boss="Panzor the Invincible",key="BRD",minLv=52,maxLv=60}
+D[11785]={dungeon="黑石深渊",boss="无敌的潘佐尔",key="BRD",minLv=52,maxLv=60}
+D[11786]={dungeon="黑石深渊",boss="无敌的潘佐尔",key="BRD",minLv=52,maxLv=60}
+D[11787]={dungeon="黑石深渊",boss="无敌的潘佐尔",key="BRD",minLv=52,maxLv=60}
 D[11802]={dungeon="黑石深渊",boss="贝尔加",key="BRD",minLv=52,maxLv=60}
 D[11803]={dungeon="黑石深渊",boss="贝尔加",key="BRD",minLv=52,maxLv=60}
 D[11805]={dungeon="黑石深渊",boss="贝尔加",key="BRD",minLv=52,maxLv=60}
@@ -1037,7 +1037,7 @@ D[11820]={dungeon="黑石深渊",boss="安格弗将军",key="BRD",minLv=52,maxLv
 D[11821]={dungeon="黑石深渊",boss="安格弗将军",key="BRD",minLv=52,maxLv=60}
 D[11822]={dungeon="黑石深渊",boss="傀儡统帅阿格曼奇",key="BRD",minLv=52,maxLv=60}
 D[11823]={dungeon="黑石深渊",boss="傀儡统帅阿格曼奇",key="BRD",minLv=52,maxLv=60}
-D[11824]={dungeon="黑石深渊",boss="秩序竞技场: Ok'thor the Breaker",key="BRD",minLv=52,maxLv=60}
+D[11824]={dungeon="黑石深渊",boss="秩序竞技场 · 破坏者奥科索尔",key="BRD",minLv=52,maxLv=60}
 D[11832]={dungeon="黑石深渊",boss="弗莱拉斯大使",key="BRD",minLv=52,maxLv=60}
 D[11839]={dungeon="黑石深渊",boss="弗诺斯·达克维尔",key="BRD",minLv=52,maxLv=60}
 D[11841]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60}
@@ -1047,11 +1047,11 @@ D[11921]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60
 D[11922]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60}
 D[11923]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60}
 D[11924]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",minLv=52,maxLv=60}
-D[11925]={dungeon="黑石深渊",boss="Chest of The Seven",key="BRD",minLv=52,maxLv=60}
-D[11926]={dungeon="黑石深渊",boss="Chest of The Seven",key="BRD",minLv=52,maxLv=60}
-D[11927]={dungeon="黑石深渊",boss="Chest of The Seven",key="BRD",minLv=52,maxLv=60}
+D[11925]={dungeon="黑石深渊",boss="七贤宝箱",key="BRD",minLv=52,maxLv=60}
+D[11926]={dungeon="黑石深渊",boss="七贤宝箱",key="BRD",minLv=52,maxLv=60}
+D[11927]={dungeon="黑石深渊",boss="七贤宝箱",key="BRD",minLv=52,maxLv=60}
 D[11928]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",minLv=52,maxLv=60}
-D[11929]={dungeon="黑石深渊",boss="Chest of The Seven",key="BRD",minLv=52,maxLv=60}
+D[11929]={dungeon="黑石深渊",boss="七贤宝箱",key="BRD",minLv=52,maxLv=60}
 D[11930]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",minLv=52,maxLv=60}
 D[11931]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",minLv=52,maxLv=60}
 D[11932]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",minLv=52,maxLv=60}
@@ -1072,8 +1072,8 @@ D[12464]={dungeon="沉没的神庙",boss="多个首领",key="ST",minLv=50,maxLv=
 D[12465]={dungeon="沉没的神庙",boss="多个首领",key="ST",minLv=50,maxLv=56}
 D[12466]={dungeon="沉没的神庙",boss="多个首领",key="ST",minLv=50,maxLv=56}
 D[12469]={dungeon="祖尔法拉克",boss="灰尘怨灵",key="ZF",minLv=44,maxLv=54}
-D[12470]={dungeon="祖尔法拉克",boss="Zerillis",key="ZF",minLv=44,maxLv=54}
-D[12471]={dungeon="祖尔法拉克",boss="Dustwraith",key="ZF",minLv=44,maxLv=54}
+D[12470]={dungeon="祖尔法拉克",boss="泽雷利斯",key="ZF",minLv=44,maxLv=54}
+D[12471]={dungeon="祖尔法拉克",boss="灰尘怨灵",key="ZF",minLv=44,maxLv=54}
 D[12527]={dungeon="黑石深渊",boss="任何敌人",key="BRD",minLv=52,maxLv=60}
 D[12528]={dungeon="黑石深渊",boss="任何敌人",key="BRD",minLv=52,maxLv=60}
 D[12531]={dungeon="黑石深渊",boss="任何敌人",key="BRD",minLv=52,maxLv=60}
@@ -1094,35 +1094,35 @@ D[12557]={dungeon="黑石深渊",boss="铁炉堡公主茉艾拉·铜须",key="BR
 D[12582]={dungeon="黑石塔下层",boss="指挥官沃恩",key="LBRS",minLv=55,maxLv=60}
 D[12583]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
 D[12587]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
-D[12589]={dungeon="黑石塔上层",boss="Solakar Flamewreath",key="UBRS",minLv=58,maxLv=60}
+D[12589]={dungeon="黑石塔上层",boss="索拉卡·火冠",key="UBRS",minLv=58,maxLv=60}
 D[12590]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
 D[12592]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
 D[12602]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
-D[12603]={dungeon="黑石塔上层",boss="Solakar Flamewreath",key="UBRS",minLv=58,maxLv=60}
-D[12604]={dungeon="黑石塔上层",boss="Jed Runewatcher",key="UBRS",minLv=58,maxLv=60}
-D[12605]={dungeon="黑石塔上层",boss="Jed Runewatcher",key="UBRS",minLv=58,maxLv=60}
-D[12606]={dungeon="黑石塔上层",boss="Solakar Flamewreath",key="UBRS",minLv=58,maxLv=60}
-D[12608]={dungeon="黑石塔下层",boss="Spirestone Butcher",key="LBRS",minLv=55,maxLv=60}
-D[12621]={dungeon="黑石塔下层",boss="Bannok Grimaxe",key="LBRS",minLv=55,maxLv=60}
+D[12603]={dungeon="黑石塔上层",boss="索拉卡·火冠",key="UBRS",minLv=58,maxLv=60}
+D[12604]={dungeon="黑石塔上层",boss="杰德",key="UBRS",minLv=58,maxLv=60}
+D[12605]={dungeon="黑石塔上层",boss="杰德",key="UBRS",minLv=58,maxLv=60}
+D[12606]={dungeon="黑石塔上层",boss="索拉卡·火冠",key="UBRS",minLv=58,maxLv=60}
+D[12608]={dungeon="黑石塔下层",boss="尖石屠夫",key="LBRS",minLv=55,maxLv=60}
+D[12621]={dungeon="黑石塔下层",boss="班诺克·巨斧",key="LBRS",minLv=55,maxLv=60}
 D[12626]={dungeon="黑石塔下层",boss="暗影猎手沃什加斯",key="LBRS",minLv=55,maxLv=60}
-D[12634]={dungeon="黑石塔下层",boss="Bannok Grimaxe",key="LBRS",minLv=55,maxLv=60}
-D[12637]={dungeon="黑石塔下层",boss="Bannok Grimaxe",key="LBRS",minLv=55,maxLv=60}
+D[12634]={dungeon="黑石塔下层",boss="班诺克·巨斧",key="LBRS",minLv=55,maxLv=60}
+D[12637]={dungeon="黑石塔下层",boss="班诺克·巨斧",key="LBRS",minLv=55,maxLv=60}
 D[12651]={dungeon="黑石塔下层",boss="暗影猎手沃什加斯",key="LBRS",minLv=55,maxLv=60}
 D[12653]={dungeon="黑石塔下层",boss="暗影猎手沃什加斯",key="LBRS",minLv=55,maxLv=60}
 D[12709]={dungeon="黑石塔上层",boss="比斯巨兽",key="UBRS",minLv=58,maxLv=60}
-D[12791]={dungeon="黑石深渊",boss="Guzzler",key="BRD",minLv=52,maxLv=60}
-D[12793]={dungeon="黑石深渊",boss="Guzzler",key="BRD",minLv=52,maxLv=60}
+D[12791]={dungeon="黑石深渊",boss="黑铁酒吧",key="BRD",minLv=52,maxLv=60}
+D[12793]={dungeon="黑石深渊",boss="黑铁酒吧",key="BRD",minLv=52,maxLv=60}
 D[12926]={dungeon="黑石塔上层",boss="烈焰卫士艾博希尔",key="UBRS",minLv=58,maxLv=60}
 D[12927]={dungeon="黑石塔上层",boss="烈焰卫士艾博希尔",key="UBRS",minLv=58,maxLv=60}
 D[12929]={dungeon="黑石塔上层",boss="烈焰卫士艾博希尔",key="UBRS",minLv=58,maxLv=60}
-D[12930]={dungeon="黑石塔上层",boss="Jed Runewatcher",key="UBRS",minLv=58,maxLv=60}
+D[12930]={dungeon="黑石塔上层",boss="杰德",key="UBRS",minLv=58,maxLv=60}
 D[12935]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
 D[12936]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
 D[12939]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
 D[12940]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
-D[12952]={dungeon="黑石塔上层",boss="Gyth",key="UBRS",minLv=58,maxLv=60}
-D[12953]={dungeon="黑石塔上层",boss="Gyth",key="UBRS",minLv=58,maxLv=60}
-D[12960]={dungeon="黑石塔上层",boss="Gyth",key="UBRS",minLv=58,maxLv=60}
+D[12952]={dungeon="黑石塔上层",boss="盖斯",key="UBRS",minLv=58,maxLv=60}
+D[12953]={dungeon="黑石塔上层",boss="盖斯",key="UBRS",minLv=58,maxLv=60}
+D[12960]={dungeon="黑石塔上层",boss="盖斯",key="UBRS",minLv=58,maxLv=60}
 D[12963]={dungeon="黑石塔上层",boss="比斯巨兽",key="UBRS",minLv=58,maxLv=60}
 D[12964]={dungeon="黑石塔上层",boss="比斯巨兽",key="UBRS",minLv=58,maxLv=60}
 D[12965]={dungeon="黑石塔上层",boss="比斯巨兽",key="UBRS",minLv=58,maxLv=60}
@@ -1276,22 +1276,22 @@ D[13175]={dungeon="黑石塔下层",boss="指挥官沃恩",key="LBRS",minLv=55,m
 D[13177]={dungeon="黑石塔下层",boss="指挥官沃恩",key="LBRS",minLv=55,maxLv=60}
 D[13178]={dungeon="黑石塔下层",boss="乌洛克",key="LBRS",minLv=55,maxLv=60}
 D[13179]={dungeon="黑石塔下层",boss="指挥官沃恩",key="LBRS",minLv=55,maxLv=60}
-D[13181]={dungeon="黑石塔下层",boss="Burning Felguard",key="LBRS",minLv=55,maxLv=60}
-D[13182]={dungeon="黑石塔下层",boss="Burning Felguard",key="LBRS",minLv=55,maxLv=60}
+D[13181]={dungeon="黑石塔下层",boss="燃烧地狱卫士",key="LBRS",minLv=55,maxLv=60}
+D[13182]={dungeon="黑石塔下层",boss="燃烧地狱卫士",key="LBRS",minLv=55,maxLv=60}
 D[13183]={dungeon="黑石塔下层",boss="烟网蛛后",key="LBRS",minLv=55,maxLv=60}
-D[13184]={dungeon="黑石塔下层",boss="Crystal Fang",key="LBRS",minLv=55,maxLv=60}
-D[13185]={dungeon="黑石塔下层",boss="Crystal Fang",key="LBRS",minLv=55,maxLv=60}
-D[13198]={dungeon="黑石塔下层",boss="Ghok Bashguud",key="LBRS",minLv=55,maxLv=60}
+D[13184]={dungeon="黑石塔下层",boss="水晶之牙",key="LBRS",minLv=55,maxLv=60}
+D[13185]={dungeon="黑石塔下层",boss="水晶之牙",key="LBRS",minLv=55,maxLv=60}
+D[13198]={dungeon="黑石塔下层",boss="霍克·巴什古德",key="LBRS",minLv=55,maxLv=60}
 D[13199]={dungeon="祖尔法拉克",boss="沙怒暗影法师",key="ZF",minLv=44,maxLv=54}
-D[13203]={dungeon="黑石塔下层",boss="Ghok Bashguud",key="LBRS",minLv=55,maxLv=60}
-D[13204]={dungeon="黑石塔下层",boss="Ghok Bashguud",key="LBRS",minLv=55,maxLv=60}
+D[13203]={dungeon="黑石塔下层",boss="霍克·巴什古德",key="LBRS",minLv=55,maxLv=60}
+D[13204]={dungeon="黑石塔下层",boss="霍克·巴什古德",key="LBRS",minLv=55,maxLv=60}
 D[13205]={dungeon="黑石塔下层",boss="奴役者基兹鲁尔",key="LBRS",minLv=55,maxLv=60}
 D[13206]={dungeon="黑石塔下层",boss="奴役者基兹鲁尔",key="LBRS",minLv=55,maxLv=60}
 D[13208]={dungeon="黑石塔下层",boss="奴役者基兹鲁尔",key="LBRS",minLv=55,maxLv=60}
 D[13210]={dungeon="黑石塔下层",boss="哈雷肯",key="LBRS",minLv=55,maxLv=60}
 D[13211]={dungeon="黑石塔下层",boss="哈雷肯",key="LBRS",minLv=55,maxLv=60}
 D[13212]={dungeon="黑石塔下层",boss="哈雷肯",key="LBRS",minLv=55,maxLv=60}
-D[13218]={dungeon="黑石塔下层",boss="Crystal Fang",key="LBRS",minLv=55,maxLv=60}
+D[13218]={dungeon="黑石塔下层",boss="水晶之牙",key="LBRS",minLv=55,maxLv=60}
 D[13244]={dungeon="黑石塔下层",boss="烟网蛛后",key="LBRS",minLv=55,maxLv=60}
 D[13245]={dungeon="哀嚎洞穴",boss="克雷什",key="WC",minLv=15,maxLv=25}
 D[13252]={dungeon="黑石塔下层",boss="军需官兹格雷斯",key="LBRS",minLv=55,maxLv=60}
@@ -1300,13 +1300,13 @@ D[13255]={dungeon="黑石塔下层",boss="暗影猎手沃什加斯",key="LBRS",m
 D[13257]={dungeon="黑石塔下层",boss="暗影猎手沃什加斯",key="LBRS",minLv=55,maxLv=60}
 D[13259]={dungeon="黑石塔下层",boss="乌洛克",key="LBRS",minLv=55,maxLv=60}
 D[13260]={dungeon="黑石塔下层",boss="任何敌人",key="LBRS",minLv=55,maxLv=60}
-D[13261]={dungeon="黑石塔下层",boss="Spirestone Lord Magus",key="LBRS",minLv=55,maxLv=60}
-D[13282]={dungeon="黑石塔下层",boss="Spirestone Lord Magus",key="LBRS",minLv=55,maxLv=60}
-D[13283]={dungeon="黑石塔下层",boss="Spirestone Lord Magus",key="LBRS",minLv=55,maxLv=60}
-D[13284]={dungeon="黑石塔下层",boss="Spirestone Battle Lord",key="LBRS",minLv=55,maxLv=60}
-D[13285]={dungeon="黑石塔下层",boss="Spirestone Battle Lord",key="LBRS",minLv=55,maxLv=60}
-D[13286]={dungeon="黑石塔下层",boss="Spirestone Butcher",key="LBRS",minLv=55,maxLv=60}
-D[13314]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
+D[13261]={dungeon="黑石塔下层",boss="尖石首席法师",key="LBRS",minLv=55,maxLv=60}
+D[13282]={dungeon="黑石塔下层",boss="尖石首席法师",key="LBRS",minLv=55,maxLv=60}
+D[13283]={dungeon="黑石塔下层",boss="尖石首席法师",key="LBRS",minLv=55,maxLv=60}
+D[13284]={dungeon="黑石塔下层",boss="尖石统帅",key="LBRS",minLv=55,maxLv=60}
+D[13285]={dungeon="黑石塔下层",boss="尖石统帅",key="LBRS",minLv=55,maxLv=60}
+D[13286]={dungeon="黑石塔下层",boss="尖石屠夫",key="LBRS",minLv=55,maxLv=60}
+D[13314]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
 D[13340]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
 D[13344]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
 D[13345]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
@@ -1352,8 +1352,8 @@ D[13403]={dungeon="斯坦索姆（主门）",boss="残忍的提米",key="STRAT",
 D[13404]={dungeon="斯坦索姆（主门）",boss="不可宽恕者",key="STRAT",minLv=58,maxLv=60}
 D[13405]={dungeon="斯坦索姆（主门）",boss="不可宽恕者",key="STRAT",minLv=58,maxLv=60}
 D[13408]={dungeon="斯坦索姆（主门）",boss="不可宽恕者",key="STRAT",minLv=58,maxLv=60}
-D[13498]={dungeon="黑石塔上层",boss="Goraluk Anvilcrack",key="UBRS",minLv=58,maxLv=60}
-D[13502]={dungeon="黑石塔上层",boss="Goraluk Anvilcrack",key="UBRS",minLv=58,maxLv=60}
+D[13498]={dungeon="黑石塔上层",boss="古拉鲁克",key="UBRS",minLv=58,maxLv=60}
+D[13502]={dungeon="黑石塔上层",boss="古拉鲁克",key="UBRS",minLv=58,maxLv=60}
 D[13505]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
 D[13529]={dungeon="斯坦索姆（后门）",boss="奈鲁布恩坎",key="STRAT_UD",minLv=58,maxLv=60}
 D[13534]={dungeon="斯坦索姆（后门）",boss="安娜丝塔丽男爵夫人",key="STRAT_UD",minLv=58,maxLv=60}
@@ -1362,18 +1362,18 @@ D[13938]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,m
 D[13944]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[13950]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[13951]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
-D[13952]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
+D[13952]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
 D[13953]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[13954]={dungeon="斯坦索姆（后门）",boss="石脊",key="STRAT_UD",minLv=58,maxLv=60}
-D[13955]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
-D[13956]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
-D[13957]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
-D[13960]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
+D[13955]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
+D[13956]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
+D[13957]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
+D[13960]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
 D[13964]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
-D[13967]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
-D[13969]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
-D[13983]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
-D[14024]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
+D[13967]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
+D[13969]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
+D[13983]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
+D[14024]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
 D[14025]={dungeon="怒焰裂谷",boss="巴扎兰",key="RFC",minLv=13,maxLv=18}
 D[14145]={dungeon="怒焰裂谷",boss="饥饿者塔拉加曼",key="RFC",minLv=13,maxLv=18}
 D[14147]={dungeon="怒焰裂谷",boss="祈求者耶戈什",key="RFC",minLv=13,maxLv=18}
@@ -1381,7 +1381,7 @@ D[14148]={dungeon="怒焰裂谷",boss="饥饿者塔拉加曼",key="RFC",minLv=13
 D[14149]={dungeon="怒焰裂谷",boss="饥饿者塔拉加曼",key="RFC",minLv=13,maxLv=18}
 D[14150]={dungeon="怒焰裂谷",boss="祈求者耶戈什",key="RFC",minLv=13,maxLv=18}
 D[14151]={dungeon="怒焰裂谷",boss="祈求者耶戈什",key="RFC",minLv=13,maxLv=18}
-D[14340]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
+D[14340]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
 D[14364]={dungeon="怒焰裂谷",boss="巴扎兰",key="RFC",minLv=13,maxLv=18}
 D[14365]={dungeon="怒焰裂谷",boss="奥格弗林特",key="RFC",minLv=13,maxLv=18}
 D[14366]={dungeon="怒焰裂谷",boss="奥格弗林特",key="RFC",minLv=13,maxLv=18}
@@ -1467,11 +1467,11 @@ D[14462]={dungeon="厄运之槌",boss="赫尔努拉斯",key="DM_ALL",minLv=55,ma
 D[14463]={dungeon="厄运之槌",boss="特迪斯·扭木",key="DM_ALL",minLv=55,maxLv=60}
 D[14464]={dungeon="黑石塔下层",boss="黑手精英",key="LBRS",minLv=55,maxLv=60}
 D[14465]={dungeon="厄运之槌",boss="践踏者克雷格",key="DM_ALL",minLv=55,maxLv=60}
-D[14487]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[14502]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[14503]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[14522]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[14525]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
+D[14487]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[14502]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[14503]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[14522]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[14525]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
 D[14528]={dungeon="通灵学院",boss="血骨傀儡",key="SCHO",minLv=58,maxLv=60}
 D[14531]={dungeon="通灵学院",boss="血骨傀儡",key="SCHO",minLv=58,maxLv=60}
 D[14536]={dungeon="通灵学院",boss="任何敌人",key="SCHO",minLv=58,maxLv=60}
@@ -1791,7 +1791,7 @@ D[15264]={dungeon="斯坦索姆（主门）",boss="弗雷斯特恩",key="STRAT",
 D[15265]={dungeon="黑石深渊",boss="希尔·丁格",key="BRD",minLv=52,maxLv=60}
 D[15266]={dungeon="斯坦索姆（主门）",boss="邮差马龙",key="STRAT",minLv=58,maxLv=60}
 D[15267]={dungeon="祖尔法拉克",boss="加兹兰卡",key="ZF",minLv=44,maxLv=54}
-D[15268]={dungeon="洛丹伦废墟",boss="Spider",key="LORD",minLv=15,maxLv=22}
+D[15268]={dungeon="洛丹伦废墟",boss="副本蜘蛛首领",key="LORD",minLv=15,maxLv=22}
 D[15269]={dungeon="影牙城堡",boss="狼王南杜斯",key="SFK",minLv=22,maxLv=30}
 D[15270]={dungeon="祖尔法拉克",boss="耐克鲁姆",key="ZF",minLv=44,maxLv=54}
 D[15271]={dungeon="黑石深渊",boss="剜眼者",key="BRD",minLv=52,maxLv=60}
@@ -1878,7 +1878,7 @@ D[15991]={dungeon="厄运之槌",boss="奥兹恩",key="DM_ALL",minLv=55,maxLv=60
 D[16666]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
 D[16667]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[16668]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
-D[16669]={dungeon="黑石塔上层",boss="Gyth",key="UBRS",minLv=58,maxLv=60}
+D[16669]={dungeon="黑石塔上层",boss="盖斯",key="UBRS",minLv=58,maxLv=60}
 D[16670]={dungeon="黑石塔下层",boss="欧莫克大王",key="LBRS",minLv=55,maxLv=60}
 D[16671]={dungeon="通灵学院",boss="任何敌人",key="SCHO",minLv=58,maxLv=60}
 D[16672]={dungeon="黑石塔上层",boss="烈焰卫士艾博希尔",key="UBRS",minLv=58,maxLv=60}
@@ -1898,13 +1898,13 @@ D[16685]={dungeon="黑石塔下层",boss="任何敌人",key="LBRS",minLv=55,maxL
 D[16686]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[16687]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
 D[16688]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
-D[16689]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
+D[16689]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
 D[16690]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
 D[16691]={dungeon="斯坦索姆（后门）",boss="苍白的玛勒基",key="STRAT_UD",minLv=58,maxLv=60}
 D[16692]={dungeon="斯坦索姆（主门）",boss="档案管理员加尔福特",key="STRAT",minLv=58,maxLv=60}
 D[16693]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[16694]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
-D[16695]={dungeon="黑石塔上层",boss="Solakar Flamewreath",key="UBRS",minLv=58,maxLv=60}
+D[16695]={dungeon="黑石塔上层",boss="索拉卡·火冠",key="UBRS",minLv=58,maxLv=60}
 D[16696]={dungeon="黑石塔下层",boss="任何敌人",key="LBRS",minLv=55,maxLv=60}
 D[16697]={dungeon="斯坦索姆（主门）",boss="任何敌人",key="STRAT",minLv=58,maxLv=60}
 D[16698]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
@@ -1943,7 +1943,7 @@ D[16730]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=5
 D[16731]={dungeon="通灵学院",boss="黑暗院长加丁",key="SCHO",minLv=58,maxLv=60}
 D[16732]={dungeon="斯坦索姆（后门）",boss="瑞文戴尔男爵",key="STRAT_UD",minLv=58,maxLv=60}
 D[16733]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
-D[16734]={dungeon="通灵学院",boss="Kirtonos the Herald",key="SCHO",minLv=58,maxLv=60}
+D[16734]={dungeon="通灵学院",boss="传令官基尔图诺斯",key="SCHO",minLv=58,maxLv=60}
 D[16735]={dungeon="黑石塔下层",boss="任何敌人",key="LBRS",minLv=55,maxLv=60}
 D[16736]={dungeon="黑石塔下层",boss="任何敌人",key="LBRS",minLv=55,maxLv=60}
 D[16737]={dungeon="斯坦索姆（后门）",boss="吞咽者拉姆斯登",key="STRAT_UD",minLv=58,maxLv=60}
@@ -1968,8 +1968,8 @@ D[17737]={dungeon="玛拉顿",boss="兰斯利德",key="MARA",minLv=46,maxLv=55}
 D[17738]={dungeon="玛拉顿",boss="被诅咒的塞雷布拉斯",key="MARA",minLv=46,maxLv=55}
 D[17739]={dungeon="玛拉顿",boss="被诅咒的塞雷布拉斯",key="MARA",minLv=46,maxLv=55}
 D[17740]={dungeon="玛拉顿",boss="被诅咒的塞雷布拉斯",key="MARA",minLv=46,maxLv=55}
-D[17741]={dungeon="玛拉顿",boss="Meshlok the Harvester",key="MARA",minLv=46,maxLv=55}
-D[17742]={dungeon="玛拉顿",boss="Meshlok the Harvester",key="MARA",minLv=46,maxLv=55}
+D[17741]={dungeon="玛拉顿",boss="收割者麦什洛克",key="MARA",minLv=46,maxLv=55}
+D[17742]={dungeon="玛拉顿",boss="收割者麦什洛克",key="MARA",minLv=46,maxLv=55}
 D[17745]={dungeon="玛拉顿",boss="诺克赛恩",key="MARA",minLv=46,maxLv=55}
 D[17746]={dungeon="玛拉顿",boss="诺克赛恩",key="MARA",minLv=46,maxLv=55}
 D[17748]={dungeon="玛拉顿",boss="锐刺鞭笞者",key="MARA",minLv=46,maxLv=55}
@@ -1979,13 +1979,13 @@ D[17752]={dungeon="玛拉顿",boss="维利塔恩",key="MARA",minLv=46,maxLv=55}
 D[17754]={dungeon="玛拉顿",boss="维利塔恩",key="MARA",minLv=46,maxLv=55}
 D[17755]={dungeon="玛拉顿",boss="维利塔恩",key="MARA",minLv=46,maxLv=55}
 D[17766]={dungeon="玛拉顿",boss="瑟莱德丝公主",key="MARA",minLv=46,maxLv=55}
-D[17767]={dungeon="玛拉顿",boss="Meshlok the Harvester",key="MARA",minLv=46,maxLv=55}
+D[17767]={dungeon="玛拉顿",boss="收割者麦什洛克",key="MARA",minLv=46,maxLv=55}
 D[17780]={dungeon="玛拉顿",boss="瑟莱德丝公主",key="MARA",minLv=46,maxLv=55}
 D[17943]={dungeon="玛拉顿",boss="兰斯利德",key="MARA",minLv=46,maxLv=55}
-D[18043]={dungeon="黑石深渊",boss="Guzzler",key="BRD",minLv=52,maxLv=60}
-D[18044]={dungeon="黑石深渊",boss="Guzzler",key="BRD",minLv=52,maxLv=60}
-D[18047]={dungeon="黑石塔上层",boss="Goraluk Anvilcrack",key="UBRS",minLv=58,maxLv=60}
-D[18048]={dungeon="黑石塔上层",boss="Goraluk Anvilcrack",key="UBRS",minLv=58,maxLv=60}
+D[18043]={dungeon="黑石深渊",boss="黑铁酒吧",key="BRD",minLv=52,maxLv=60}
+D[18044]={dungeon="黑石深渊",boss="黑铁酒吧",key="BRD",minLv=52,maxLv=60}
+D[18047]={dungeon="黑石塔上层",boss="古拉鲁克",key="UBRS",minLv=58,maxLv=60}
+D[18048]={dungeon="黑石塔上层",boss="古拉鲁克",key="UBRS",minLv=58,maxLv=60}
 D[18082]={dungeon="祖尔法拉克",boss="巫医祖穆拉恩",key="ZF",minLv=44,maxLv=54}
 D[18083]={dungeon="祖尔法拉克",boss="巫医祖穆拉恩",key="ZF",minLv=44,maxLv=54}
 D[18102]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
@@ -2070,26 +2070,26 @@ D[18460]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,m
 D[18462]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
 D[18463]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
 D[18464]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
-D[18475]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18476]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18477]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18478]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18479]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18480]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18481]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18482]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
+D[18475]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18476]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18477]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18478]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18479]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18480]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18481]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18482]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
 D[18483]={dungeon="厄运之槌 - 北",boss="观察者克鲁什",key="DM_N",minLv=57,maxLv=60}
 D[18484]={dungeon="厄运之槌 - 北",boss="观察者克鲁什",key="DM_N",minLv=57,maxLv=60}
 D[18485]={dungeon="厄运之槌 - 北",boss="观察者克鲁什",key="DM_N",minLv=57,maxLv=60}
 D[18490]={dungeon="厄运之槌 - 北",boss="观察者克鲁什",key="DM_N",minLv=57,maxLv=60}
 D[18493]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
 D[18494]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
-D[18495]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
+D[18495]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
 D[18496]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
 D[18497]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
 D[18498]={dungeon="厄运之槌 - 东",boss="任何敌人",key="DM_E",minLv=55,maxLv=60}
-D[18499]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18500]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
+D[18499]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18500]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
 D[18502]={dungeon="厄运之槌 - 北",boss="克罗卡斯",key="DM_N",minLv=57,maxLv=60}
 D[18503]={dungeon="厄运之槌 - 北",boss="克罗卡斯",key="DM_N",minLv=57,maxLv=60}
 D[18505]={dungeon="厄运之槌 - 北",boss="克罗卡斯",key="DM_N",minLv=57,maxLv=60}
@@ -2102,15 +2102,15 @@ D[18524]={dungeon="厄运之槌 - 北",boss="戈多克大王",key="DM_N",minLv=5
 D[18525]={dungeon="厄运之槌 - 北",boss="戈多克大王",key="DM_N",minLv=57,maxLv=60}
 D[18526]={dungeon="厄运之槌 - 北",boss="戈多克大王",key="DM_N",minLv=57,maxLv=60}
 D[18527]={dungeon="厄运之槌 - 北",boss="戈多克大王",key="DM_N",minLv=57,maxLv=60}
-D[18528]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18529]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18530]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18531]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18532]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18533]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18534]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18537]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
-D[18538]={dungeon="厄运之槌 - 北",boss="Tribute",key="DM_N",minLv=57,maxLv=60}
+D[18528]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18529]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18530]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18531]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18532]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18533]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18534]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18537]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
+D[18538]={dungeon="厄运之槌 - 北",boss="厄运北贡品箱",key="DM_N",minLv=57,maxLv=60}
 D[18680]={dungeon="通灵学院",boss="多个首领",key="SCHO",minLv=58,maxLv=60}
 D[18681]={dungeon="通灵学院",boss="多个首领",key="SCHO",minLv=58,maxLv=60}
 D[18682]={dungeon="通灵学院",boss="多个首领",key="SCHO",minLv=58,maxLv=60}
@@ -2121,10 +2121,10 @@ D[18689]={dungeon="通灵学院",boss="詹迪斯·巴罗夫",key="SCHO",minLv=58
 D[18690]={dungeon="通灵学院",boss="詹迪斯·巴罗夫",key="SCHO",minLv=58,maxLv=60}
 D[18691]={dungeon="通灵学院",boss="维克图斯",key="SCHO",minLv=58,maxLv=60}
 D[18692]={dungeon="通灵学院",boss="马杜克·布莱克波尔",key="SCHO",minLv=58,maxLv=60}
-D[18693]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[18694]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[18695]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
-D[18696]={dungeon="通灵学院",boss="Ras Frostwhisper",key="SCHO",minLv=58,maxLv=60}
+D[18693]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[18694]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[18695]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
+D[18696]={dungeon="通灵学院",boss="莱斯·霜语",key="SCHO",minLv=58,maxLv=60}
 D[18697]={dungeon="通灵学院",boss="任何敌人",key="SCHO",minLv=58,maxLv=60}
 D[18698]={dungeon="通灵学院",boss="任何敌人",key="SCHO",minLv=58,maxLv=60}
 D[18699]={dungeon="通灵学院",boss="任何敌人",key="SCHO",minLv=58,maxLv=60}
@@ -2160,10 +2160,10 @@ D[18754]={dungeon="厄运之槌 - 西",boss="赫尔努拉斯",key="DM_W",minLv=5
 D[18755]={dungeon="厄运之槌 - 西",boss="赫尔努拉斯",key="DM_W",minLv=57,maxLv=60}
 D[18756]={dungeon="厄运之槌 - 西",boss="赫尔努拉斯",key="DM_W",minLv=57,maxLv=60}
 D[18757]={dungeon="厄运之槌 - 西",boss="赫尔努拉斯",key="DM_W",minLv=57,maxLv=60}
-D[18758]={dungeon="通灵学院",boss="Death Knight Darkreaver",key="SCHO",minLv=58,maxLv=60}
-D[18759]={dungeon="通灵学院",boss="Death Knight Darkreaver",key="SCHO",minLv=58,maxLv=60}
-D[18760]={dungeon="通灵学院",boss="Death Knight Darkreaver",key="SCHO",minLv=58,maxLv=60}
-D[18761]={dungeon="通灵学院",boss="Death Knight Darkreaver",key="SCHO",minLv=58,maxLv=60}
+D[18758]={dungeon="通灵学院",boss="死亡骑士达克雷尔",key="SCHO",minLv=58,maxLv=60}
+D[18759]={dungeon="通灵学院",boss="死亡骑士达克雷尔",key="SCHO",minLv=58,maxLv=60}
+D[18760]={dungeon="通灵学院",boss="死亡骑士达克雷尔",key="SCHO",minLv=58,maxLv=60}
+D[18761]={dungeon="通灵学院",boss="死亡骑士达克雷尔",key="SCHO",minLv=58,maxLv=60}
 D[19507]={dungeon="血色修道院 - 大教堂",boss="大检察官法尔班克斯",key="SM_CAT",minLv=36,maxLv=44}
 D[19508]={dungeon="血色修道院 - 大教堂",boss="大检察官法尔班克斯",key="SM_CAT",minLv=36,maxLv=44}
 D[19509]={dungeon="血色修道院 - 大教堂",boss="大检察官法尔班克斯",key="SM_CAT",minLv=36,maxLv=44}
@@ -2176,26 +2176,26 @@ D[22207]={dungeon="黑石深渊",boss="达格兰·索瑞森大帝",key="BRD",min
 D[22208]={dungeon="黑石深渊",boss="玛格姆斯",key="BRD",minLv=52,maxLv=60}
 D[22212]={dungeon="黑石深渊",boss="法拉克斯",key="BRD",minLv=52,maxLv=60}
 D[22223]={dungeon="黑石深渊",boss="弗诺斯·达克维尔",key="BRD",minLv=52,maxLv=60}
-D[22225]={dungeon="黑石塔上层",boss="Gyth",key="UBRS",minLv=58,maxLv=60}
+D[22225]={dungeon="黑石塔上层",boss="盖斯",key="UBRS",minLv=58,maxLv=60}
 D[22231]={dungeon="黑石塔下层",boss="指挥官沃恩",key="LBRS",minLv=55,maxLv=60}
 D[22232]={dungeon="黑石塔下层",boss="乌洛克",key="LBRS",minLv=55,maxLv=60}
 D[22234]={dungeon="黑石深渊",boss="洛考尔",key="BRD",minLv=52,maxLv=60}
 D[22240]={dungeon="黑石深渊",boss="审讯官格斯塔恩",key="BRD",minLv=52,maxLv=60}
 D[22241]={dungeon="黑石深渊",boss="典狱官斯迪尔基斯",key="BRD",minLv=52,maxLv=60}
-D[22242]={dungeon="黑石深渊",boss="Verek",key="BRD",minLv=52,maxLv=60}
-D[22245]={dungeon="黑石深渊",boss="Panzor the Invincible",key="BRD",minLv=52,maxLv=60}
+D[22242]={dungeon="黑石深渊",boss="维雷克",key="BRD",minLv=52,maxLv=60}
+D[22245]={dungeon="黑石深渊",boss="无敌的潘佐尔",key="BRD",minLv=52,maxLv=60}
 D[22247]={dungeon="黑石塔上层",boss="大酋长雷德·黑手",key="UBRS",minLv=58,maxLv=60}
 D[22253]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
 D[22254]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60}
 D[22255]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60}
 D[22256]={dungeon="黑石深渊",boss="多个首领",key="BRD",minLv=52,maxLv=60}
-D[22257]={dungeon="黑石深渊",boss="秩序竞技场: Gorosh the Dervish",key="BRD",minLv=52,maxLv=60}
-D[22266]={dungeon="黑石深渊",boss="秩序竞技场: Gorosh the Dervish",key="BRD",minLv=52,maxLv=60}
+D[22257]={dungeon="黑石深渊",boss="秩序竞技场 · 修行者高罗什",key="BRD",minLv=52,maxLv=60}
+D[22266]={dungeon="黑石深渊",boss="秩序竞技场 · 修行者高罗什",key="BRD",minLv=52,maxLv=60}
 D[22267]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
 D[22269]={dungeon="黑石塔上层",boss="达基萨斯将军",key="UBRS",minLv=58,maxLv=60}
-D[22270]={dungeon="黑石深渊",boss="秩序竞技场: Grizzle",key="BRD",minLv=52,maxLv=60}
-D[22271]={dungeon="黑石深渊",boss="秩序竞技场: Gorosh the Dervish",key="BRD",minLv=52,maxLv=60}
-D[22275]={dungeon="黑石深渊",boss="Guzzler",key="BRD",minLv=52,maxLv=60}
+D[22270]={dungeon="黑石深渊",boss="秩序竞技场 · 格里兹尔",key="BRD",minLv=52,maxLv=60}
+D[22271]={dungeon="黑石深渊",boss="秩序竞技场 · 修行者高罗什",key="BRD",minLv=52,maxLv=60}
+D[22275]={dungeon="黑石深渊",boss="黑铁酒吧",key="BRD",minLv=52,maxLv=60}
 D[22301]={dungeon="斯坦索姆（主门）",boss="亚雷恩",key="STRAT",minLv=58,maxLv=60}
 D[22302]={dungeon="黑石塔下层",boss="瓦塔拉克公爵",key="LBRS",minLv=55,maxLv=60}
 D[22303]={dungeon="通灵学院",boss="库尔莫克",key="SCHO",minLv=58,maxLv=60}
@@ -2275,9 +2275,9 @@ D[271098]={dungeon="领主之厅",boss="劫掠者",key="HALL",minLv=13,maxLv=19}
 D[271201]={dungeon="洛丹伦废墟",boss="枯牙",key="LORD",minLv=15,maxLv=22}
 D[271202]={dungeon="洛丹伦废墟",boss="枯牙",key="LORD",minLv=15,maxLv=22}
 D[271203]={dungeon="洛丹伦废墟",boss="枯牙",key="LORD",minLv=15,maxLv=22}
-D[271204]={dungeon="洛丹伦废墟",boss="The Baron",key="LORD",minLv=15,maxLv=22}
-D[271205]={dungeon="洛丹伦废墟",boss="The Baron",key="LORD",minLv=15,maxLv=22}
-D[271206]={dungeon="洛丹伦废墟",boss="The Baron",key="LORD",minLv=15,maxLv=22}
+D[271204]={dungeon="洛丹伦废墟",boss="瑞文戴尔男爵",key="LORD",minLv=15,maxLv=22}
+D[271205]={dungeon="洛丹伦废墟",boss="瑞文戴尔男爵",key="LORD",minLv=15,maxLv=22}
+D[271206]={dungeon="洛丹伦废墟",boss="瑞文戴尔男爵",key="LORD",minLv=15,maxLv=22}
 D[271207]={dungeon="洛丹伦废墟",boss="被遗弃者",key="LORD",minLv=15,maxLv=22}
 D[271208]={dungeon="洛丹伦废墟",boss="被遗弃者",key="LORD",minLv=15,maxLv=22}
 D[271209]={dungeon="洛丹伦废墟",boss="比约克",key="LORD",minLv=15,maxLv=22}
@@ -2382,13 +2382,13 @@ D[274381]={dungeon="剃刀高地",boss="寒冰之王亚门纳尔",key="RFD",minL
 D[274385]={dungeon="剃刀高地",boss="暴食者",key="RFD",minLv=37,maxLv=46}
 D[274428]={dungeon="奥达曼",boss="黑曜石哨兵",key="ULD",minLv=41,maxLv=51}
 D[284715]={dungeon="死亡矿井",boss="重拳先生",key="DM",minLv=17,maxLv=26}
-D[285292]={dungeon="死亡矿井",boss="Sneed's Shredder",key="DM",minLv=17,maxLv=26}
+D[285292]={dungeon="死亡矿井",boss="斯尼德的伐木机",key="DM",minLv=17,maxLv=26}
 D[286977]={dungeon="洛丹伦废墟",boss="肮脏的食尸鬼",key="LORD",minLv=15,maxLv=22}
 D[286978]={dungeon="洛丹伦废墟",boss="任何敌人",key="LORD",minLv=15,maxLv=22}
 D[286979]={dungeon="洛丹伦废墟",boss="任何敌人",key="LORD",minLv=15,maxLv=22}
 D[286980]={dungeon="洛丹伦废墟",boss="任何敌人",key="LORD",minLv=15,maxLv=22}
 D[286981]={dungeon="洛丹伦废墟",boss="骷髅",key="LORD",minLv=15,maxLv=22}
-D[286984]={dungeon="湿地挖掘场",boss="Marsh Crocolisk",key="EXCV",minLv=26,maxLv=33}
+D[286984]={dungeon="湿地挖掘场",boss="沼泽鳄鱼",key="EXCV",minLv=26,maxLv=33}
 D[286987]={dungeon="达拉然城",boss="法力回响",key="DAL",minLv=28,maxLv=36}
 D[286988]={dungeon="达拉然城",boss="法力回响",key="DAL",minLv=28,maxLv=36}
 D[286989]={dungeon="达拉然城",boss="法力回响",key="DAL",minLv=28,maxLv=36}

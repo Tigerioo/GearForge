@@ -274,21 +274,21 @@ function PaperdollPanel.Create(parent, onSelectSlot)
 
 	local T = ns.Theme
 	panel = CreateFrame("Frame", "GearForgePaperdollPanel", parent)
-	panel:SetSize(316, 444)
+	panel:SetSize(316, 496)
 	T.StylePanel(panel, T.Colors.bgCard, T.Colors.border)
 
 	-- Center 3D Model Chamber (between Left 6 slots and Right 8 slots)
 	local stage = CreateFrame("Frame", nil, panel)
-	stage:SetPoint("TOPLEFT", panel, "TOPLEFT", 52, -32)
-	stage:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -52, 74)
+	stage:SetPoint("TOPLEFT", panel, "TOPLEFT", 54, -34)
+	stage:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -54, 78)
 	T.StylePanel(stage, T.Colors.bgInset, T.Colors.border)
 	panel._stage = stage
 
 	-- Top 3D camera control bar (Rotate Left / Right / Zoom In / Out / Reset)
 	local ctrlBar = CreateFrame("Frame", nil, panel)
 	ctrlBar:SetHeight(24)
-	ctrlBar:SetPoint("TOPLEFT", panel, "TOPLEFT", 52, -5)
-	ctrlBar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -52, -5)
+	ctrlBar:SetPoint("TOPLEFT", panel, "TOPLEFT", 54, -6)
+	ctrlBar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -54, -6)
 
 	local ctrlDefs = {
 		{ label = "左转", fn = function() modelFacing = modelFacing - 0.55; setModelUnit() end },
@@ -356,28 +356,28 @@ function PaperdollPanel.Create(parent, onSelectSlot)
 	tryBanner:Hide()
 	panel._tryBanner = tryBanner
 
-	-- Left column: 6 armor slots (40x40, gap 8px)
+	-- Left column: 6 armor slots (40x40, generous 18px rhythm)
 	for i, sdef in ipairs(LEFT_SLOTS) do
 		local b = createSlotButton(panel, sdef, 40)
-		b:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -18 - (i - 1) * 52)
+		b:SetPoint("TOPLEFT", panel, "TOPLEFT", 7, -20 - (i - 1) * 58)
 	end
 
-	-- Right column: 8 slots (38x38, gap 5px -> fits cleanly in 344px!)
+	-- Right column: 8 slots (40x40 symmetrical, 9px gap -> fits cleanly in 404px!)
 	for i, sdef in ipairs(RIGHT_SLOTS) do
-		local b = createSlotButton(panel, sdef, 38)
-		b:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, -12 - (i - 1) * 44)
+		local b = createSlotButton(panel, sdef, 40)
+		b:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -7, -12 - (i - 1) * 49)
 	end
 
 	-- Bottom weapon trio: MainHand / OffHand / Ranged (40x40, centered)
 	for i, sdef in ipairs(BOTTOM_SLOTS) do
 		local b = createSlotButton(panel, sdef, 40)
-		b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 86 + (i - 1) * 52, 26)
+		b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 86 + (i - 1) * 52, 28)
 	end
 
 	-- Bottom concise color legend
 	local legend = T.CreateFontString(panel, 9, T.Colors.textDim, "CENTER")
-	legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 7)
-	legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 7)
+	legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 8)
+	legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 8)
 	legend:SetText("|cff58C98F绿=任务|r  |cff42D4C4青=副本|r  |cffE08E45橙=装绑|r  |cffB86BFA紫=团本|r")
 	panel._legend = legend
 

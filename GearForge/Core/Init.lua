@@ -6,7 +6,7 @@ local ADDON_NAME, ns = ...
 
 local GearForge = {}
 ns.AddonName = ADDON_NAME
-ns.Version = "2.2.0"
+ns.Version = "2.3.0"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
@@ -498,6 +498,23 @@ for _, ev in ipairs({
 		ns.Fire("AUDIT_DIRTY", eventName)
 	end)
 end
+
+local itemLoadPending = false
+ns.RegisterEvent("ITEM_DATA_LOAD_RESULT", function(_, itemID, success)
+	if not success or not itemID then return end
+	if ns.Items and ns.Items[itemID] and ns.Compat and ns.Compat.GetItemName then
+		ns.Compat.GetItemName(itemID)
+	end
+	if not itemLoadPending and ns.MainWindow and ns.MainWindow.IsShown and ns.MainWindow.IsShown() then
+		itemLoadPending = true
+		ns.After(0.25, function()
+			itemLoadPending = false
+			if ns.MainWindow and ns.MainWindow.IsShown and ns.MainWindow.IsShown() then
+				ns.MainWindow.Refresh()
+			end
+		end)
+	end
+end)
 
 ns.RegisterEvent("BANKFRAME_OPENED", function()
 	if ns.Compat and ns.Compat.SnapshotBank then
