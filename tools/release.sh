@@ -3,7 +3,7 @@
 # Runs all 9 verification gates and builds a clean extract-and-play dist/GearForge-v<VERSION>.zip
 set -euo pipefail
 
-ROOT="/Users/tigerio/workspaces/wowaddons/GearForge"
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$ROOT"
 
 VERSION="${1:-$(awk -F': ' '/^## Version:/{gsub(/\r/,"",$2); print $2}' GearForge/GearForge.toc)}"
@@ -28,7 +28,7 @@ zip -r -9 "$ZIP_PATH" GearForge \
     -x "__MACOSX/*" > /dev/null
 
 echo "==> Verifying archive structure & checksum..."
-unzip -l "$ZIP_PATH" | head -n 12
+unzip -l "$ZIP_PATH" | sed -n '1,12p'
 TOTAL_FILES="$(unzip -Z1 "$ZIP_PATH" | grep -cv '/$')"
 SIZE_H="$(du -h "$ZIP_PATH" | awk '{print $1}')"
 SHA="$(shasum -a 256 "$ZIP_PATH" | awk '{print $1}')"

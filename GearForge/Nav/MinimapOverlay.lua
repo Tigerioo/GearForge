@@ -11,6 +11,7 @@ local sqrt, cos, sin, max = math.sqrt, math.cos, math.sin, math.max
 
 local holder
 local trailPool = {}
+local visibleDots = 0
 local tickAccum = 0
 local flowPhase = 0
 
@@ -53,20 +54,14 @@ local function acquireDot(idx)
 end
 
 local function hideFrom(idx)
-	for i = idx, #trailPool do
+	for i = idx, visibleDots do
 		trailPool[i]:Hide()
 	end
+	visibleDots = idx - 1
 end
 
-local function updateRadar(elapsed)
+local function updateRadar(_, elapsed)
 	if not (holder and Minimap and Minimap:IsShown()) then return end
-	local db = ns.GetDB()
-	if not (db.nav and db.nav.showMinimapRadar)
-		or not (ns.Navigator and ns.Navigator.IsNavActive()) then
-		hideFrom(1)
-		return
-	end
-
 	flowPhase = (flowPhase + (elapsed or 0.05) * 0.7) % 1.0
 	tickAccum = tickAccum + (elapsed or 0.05)
 	if tickAccum < 0.05 then return end
@@ -97,20 +92,16 @@ local function updateRadar(elapsed)
 	local rotateFacing = C.IsMinimapRotating() and C.GetPlayerFacing() or nil
 
 	local pts = navState.points
-	local startIdx, bestD = 1, math.huge
-	for i = 1, #pts do
-		local d = sqrt((pts[i].x - pwx)^2 + (pts[i].y - pwy)^2)
-		if d < bestD then bestD, startIdx = d, i end
-	end
-
+	local _, startIdx, projX, projY = ns.NavBridge.ProjectPath(pwx, pwy, pts)
 	local spacingYards = max(14, radiusYards * 0.14)
 	local carry = spacingYards * (1 - flowPhase)
 	local px0, py0 = pwx, pwy
 	local used = 0
 
-	for i = startIdx, #pts do
+	for i = startIdx - 1, #pts do
 		local ax, ay = px0, py0
-		local bx, by = pts[i].x, pts[i].y
+		local bx, by = projX, projY
+		if i >= startIdx then bx, by = pts[i].x, pts[i].y end
 		local seg = sqrt((bx - ax)^2 + (by - ay)^2)
 		if seg > 0.5 then
 			local dist = carry
@@ -130,7 +121,8 @@ local function updateRadar(elapsed)
 						dot:Show()
 					end
 				elseif clipped then
-					break
+					hideFrom(used + 1)
+					return
 				end
 				dist = dist + spacingYards
 			end
@@ -143,19 +135,25 @@ local function updateRadar(elapsed)
 	hideFrom(used + 1)
 end
 
-local function attachToMinimap()
+local function refreshRadar()
+	if not holder then return end
+	local db = ns.GetDB()
+	if db.nav and db.nav.showMinimapRadar and ns.Navigator.IsNavActive() then
+		holder:SetScript("OnUpdate", updateRadar)
+		holder:Show()
+		updateRadar(holder, 0.05)
+	else
+		holder:SetScript("OnUpdate", nil)
+		hideFrom(1)
+		holder:Hide()
+	end
+end
+
+ns.On("ADDON_READY", function()
 	if holder or not (Minimap and type(CreateFrame) == "function") then return end
 	holder = CreateFrame("Frame", "GearForgeMinimapOverlay", Minimap)
 	holder:SetAllPoints(Minimap)
 	holder:SetFrameLevel((Minimap:GetFrameLevel() or 2) + 5)
-	holder:SetScript("OnUpdate", function(_, elapsed)
-		updateRadar(elapsed)
-	end)
-end
-
-ns.On("ADDON_READY", attachToMinimap)
-ns.On("NAV_CHANGED", function()
-	if not (ns.Navigator and ns.Navigator.IsNavActive()) then
-		hideFrom(1)
-	end
+	refreshRadar()
 end)
+ns.On("NAV_CHANGED", refreshRadar)

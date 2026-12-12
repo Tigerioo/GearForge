@@ -1539,6 +1539,7 @@ I[7559]={inv=23,ilvl=19,req=14,q=2,cls=4,sub=0,boe=true,name="符文藤条",s={s
 I[7606]={inv=10,ilvl=22,req=0,q=2,cls=4,sub=3,name="极地护手",s={str=4,spi=2,armor=109}}
 I[7607]={inv=26,ilvl=22,req=0,q=2,cls=2,sub=19,name="紫貂魔杖",s={spi=2,dmin=21,dmax=40,spd=1800}}
 I[7608]={inv=23,ilvl=21,req=16,q=2,cls=4,sub=0,dung=true,name="优质酒杯",s={int=3,spi=1}}
+I[7609]={inv=23,ilvl=35,req=30,q=2,cls=4,sub=0,name="琥珀手杖",s={}}
 I[7610]={inv=23,ilvl=41,req=36,q=2,cls=4,sub=0,dung=true,name="极光之球",s={int=7,spi=4}}
 I[7611]={inv=23,ilvl=46,req=41,q=2,cls=4,sub=0,dung=true,name="虔诚手杖",s={sta=3,int=9}}
 I[7673]={inv=2,ilvl=47,req=0,q=3,cls=4,sub=0,name="塔瓦斯德的魔法项链",s={sta=10,int=1,spi=10}}
@@ -7899,4 +7900,4 @@ ns.BOEByInv = {
 	[26] = {276694,4362,11287,286750,286753,11288,281925,4369,4372,4379,6315,4383,282710,11289,5245,13063,13137,217287,13038,10508,13064,249144,10510,249234,15995,249232,16004,13248,249237,249385,16007,18282,279246,279273},
 }
 
-ns.ItemsMeta = { total = 7869, questItems = 1922, boeItems = 1522, dungeonItems = 2351, raidItems = 632, specialItems = 846 }
+ns.ItemsMeta = { total = 7870, questItems = 1922, boeItems = 1522, dungeonItems = 2351, raidItems = 632, specialItems = 846 }

@@ -5,7 +5,8 @@
 -- 10-slot Forever enchants, Consumable self-cook vs AH comparison, Camp/Sleeping Bag audit,
 -- and Opt-In navigation default (navActive = false).
 
-local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
+local TEST_DIR = arg[0]:match("^(.*[/])") or "./"
+local ROOT = TEST_DIR .. "../GearForge"
 
 local passed, failed = 0, 0
 local function check(cond, msg)
@@ -130,6 +131,16 @@ for _, f in ipairs({
 end
 
 ns.InitDB()
+
+-- Isolate the focused regression suites from each other and from legacy fixtures.
+if arg[1] == "--review" then
+	local suite = assert(arg[2], "expected review suite name")
+	assert(suite:match("^%a+$"))
+	local run = assert(loadfile(TEST_DIR .. "review_" .. suite .. ".lua"))()
+	run(ns, mockState, check)
+	print(string.format("==> Review %s: %d passed, %d failed.", suite, passed, failed))
+	os.exit(failed == 0 and 0 or 1)
+end
 
 ---------------------------------------------------------------------------
 section("1. Forever 16001 GUID SavedVariables, Secret Values & Opt-In Default")
@@ -304,7 +315,7 @@ local ahTight = ns.AHUpgradeScanner.Scan(snapWar39, covered, {
 	budgetRatio = 0.20,
 	getPriceFn = function() return 60000, "scan" end, -- 6g > 5.08g
 })
-check(#ahTight.affordable == 0 and ahTight.overBudgetCount == #ahTight.funnel,
+check(#ahTight.affordable == 0 and ahTight.overBudgetCount > 0 and ahTight.overBudgetCount == ahTight.pricedCount,
 	"Conservative 20% budget filters all 6g items when wallet is 25.4g")
 
 ---------------------------------------------------------------------------
@@ -380,6 +391,7 @@ check(ohFound and nkFound, "Lv.60 Mage audits BOTH Forever NECK & OFFHAND slots"
 section("8. ConsumableAdvisor: Buff Detection & Self-Cook vs AH Cost Compare")
 ---------------------------------------------------------------------------
 local consRep = ns.ConsumableAdvisor.Audit(snapWar39, {
+	isRecipeKnownFn = function() return true end,
 	buffs = {},
 	weaponEnch = false,
 	getBagCountFn = function() return 0 end,
@@ -655,24 +667,160 @@ _G.C_AuctionHouse = {
 	ConfirmCommoditiesPurchase = function(iid, qty) if iid == 11137 and qty == 6 then commConfirmed = commConfirmed + 1 end end,
 }
 mockState.money = 500000 -- 50g
--- Trigger AUCTION_HOUSE_SHOW + ITEM_SEARCH_RESULTS_UPDATED for 3840 -> ReadyListing populated -> QuickBuyReady!
-ns.DispatchEvent("AUCTION_HOUSE_SHOW")
-ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
-local readyBOE = ns.PriceEngine.GetReadyListing(3840)
-check(readyBOE ~= nil and readyBOE.auctionID == 9001 and readyBOE.buyoutAmount == 25000, "PriceEngine captures ready BOE listing for 1-click buy")
-local boughtBOE = ns.PriceEngine.QuickBuyReady(3840, 1)
-check(boughtBOE == true and bidsPlaced == 1, "QuickBuyReady places PlaceBid buyout for BOE item")
-check(ns.ShoppingList.GetPendingCount() == 1, "Buying BOE automatically decrements pending count via AH_PURCHASE_SENT")
+do
+	local PE, SL, AH = ns.PriceEngine, ns.ShoppingList, _G.C_AuctionHouse
+	local oldTimer, timers = _G.C_Timer, {}
+	_G.C_Timer = { After = function(delay, fn)
+		if delay >= 2 then timers[#timers + 1] = fn else fn() end
+	end }
+	ns.DispatchEvent("AUCTION_HOUSE_SHOW")
+	local boe = SL.GetNextPending()
+	ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+	check(not PE.GetReadyListing(3840), "Passive results never arm a purchase")
+	PE.SearchItemInAH(3840)
+	ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+	local ready = PE.GetReadyListing(3840)
+	check(ready and ready.auctionID == 9001 and ready.buyoutAmount == 25000, "Explicit search selects a priced auction")
+	mockState.money = 0
+	check(not PE.QuickBuyReady(3840, 1, boe.key) and bidsPlaced == 0, "Empty wallet blocks gear purchase")
+	mockState.money = 500000
+	check(PE.QuickBuyReady(3840, 1, boe.key) and bidsPlaced == 1, "Gear purchase is submitted once")
+	check(not PE.QuickBuyReady(3840, 1, boe.key) and bidsPlaced == 1, "Duplicate submission is blocked")
+	ns.DispatchEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 9002)
+	check(SL.GetPendingCount() == 2, "Submitting or receiving another auction's receipt does not complete a row")
+	ns.DispatchEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 9001)
+	check(SL.GetPendingCount() == 1, "Matching auction receipt completes gear row")
 
--- Commodity 2-step purchase with safety guard
-ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
-local boughtComm = ns.PriceEngine.QuickBuyReady(11137, 6)
-check(boughtComm == true and commStarted == 1, "QuickBuyReady starts commodity purchase for 6x Dream Dust")
-ns.DispatchEvent("COMMODITY_PRICE_UPDATED", 1500, 9000)
-check(commConfirmed == 1 and ns.ShoppingList.GetPendingCount() == 0, "COMMODITY_PRICE_UPDATED confirms safe purchase & marks cart complete")
-local cleared = ns.ShoppingList.ClearBought()
-check(cleared == 2 and #ns.ShoppingList.GetItems() == 0, "ClearBought removes completed shopping items cleanly")
-ns.DispatchEvent("AUCTION_HOUSE_CLOSED")
+	PE.SearchItemInAH(11137, nil, 6)
+	ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
+	check(PE.QuickBuyReady(11137, 6, dustRow.key, 9000) and commStarted == 1, "Commodity quote requested")
+	check(not PE.QuickBuyReady(11137, 6, dustRow.key, 9000) and commStarted == 1, "Cannot issue duplicate quote")
+	ns.DispatchEvent("COMMODITY_PRICE_UPDATED", 1500, 9000)
+	check(commConfirmed == 0 and SL.GetPendingCount() == 1, "No automatic charge on commodity quote")
+	check(PE.QuickBuyReady(11137, 6, dustRow.key, 9000) and commConfirmed == 1, "A second click confirms the exact total")
+	ns.DispatchEvent("COMMODITY_PURCHASED", 11137, 5)
+	ns.DispatchEvent("COMMODITY_PURCHASED", 11138, 6)
+	ns.DispatchEvent("COMMODITY_PURCHASE_SUCCEEDED")
+	check(SL.GetPendingCount() == 1, "Wrong or unidentifiable receipt cannot advance cart")
+	ns.DispatchEvent("COMMODITY_PURCHASED", 11137, 6)
+	check(SL.GetPendingCount() == 0 and SL.ClearBought() == 2, "Exact receipt resolves the commodity purchase")
+
+	local z = SL.Add({ itemID = 3840, forChar = "Z", qty = 2 })
+	local a = SL.Add({ itemID = 3840, forChar = "A", qty = 2 })
+	PE.SearchItemInAH(3840)
+	AH.GetNumItemSearchResults = function() return 2 end
+	AH.GetItemSearchResultInfo = function(_, i)
+		if i == 1 then return { auctionID = 123, minBid = 1 } end
+		return { auctionID = 456, buyoutAmount = 20000 }
+	end
+	ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+	check(PE.GetBuyQuote(3840, 2) == 20000 and PE.GetUnitPrice(3840) == 20000, "Bid-only listings never supply the buyout price")
+	AH.PlaceBid = function() return false end
+	check(not PE.QuickBuyReady(3840, 2, a.key) and not PE.GetPendingPurchase() and a.bought == 0 and z.bought == 0,
+		"An explicit false bid result leaves both cart rows pending")
+	AH.PlaceBid = function() end
+	PE.SearchItemInAH(3840)
+	ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+	PE.QuickBuyReady(3840, 2, a.key)
+	ns.DispatchEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 456)
+	ns.DispatchEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 456)
+	mockState.itemCounts[3840] = 1
+	ns.DispatchEvent("BAG_UPDATE_DELAYED")
+	mockState.itemCounts[3840] = nil
+	check(a.bought == 1 and z.bought == 0, "Same item, two characters: one matching receipt is applied once, ignoring bag changes")
+	PE.SearchItemInAH(3840)
+	ns.DispatchEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3840 })
+	PE.QuickBuyReady(3840, 2, z.key)
+	timers[#timers]()
+	check(z.unverified == 1 and z.bought == 0 and not PE.GetPendingPurchase(), "Receipt timeout preserves a manual reconciliation marker")
+	check(SL.ResolveUnverified(z.key, true) and z.bought == 1, "Manual reconciliation uses only the submitted quantity")
+	SL.ClearAll()
+	local row = SL.Add({ itemID = 11137, qty = 5 })
+	AH.GetNumCommoditySearchResults = function() return 2 end
+	AH.GetCommoditySearchResultInfo = function(_, i)
+		if i == 1 then return { unitPrice = 25, quantity = 4 } end
+		return { unitPrice = 1, quantity = 1 }
+	end
+	PE.SearchItemInAH(11137)
+	ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
+	check(PE.GetBuyQuote(11137, 5) == 101 and PE.FormatBuyPrice(101) == "1银1铜", "Tiered total includes exact copper")
+	check(not PE.GetBuyQuote(11137, 6) and not PE.QuickBuyReady(11137, 6, row.key), "Insufficient stock rejects the whole order")
+	PE.QuickBuyReady(11137, 5, row.key, 101)
+	check(not SL.ClearAll() and SL.FindByKey(row.key) == row, "An in-flight quote protects its cart row")
+	ns.DispatchEvent("COMMODITY_PRICE_UPDATED", 30, 150)
+	check(PE.GetBuyQuote(11137, 5) == 150 and not PE.QuickBuyReady(11137, 5, row.key, 101), "A stale amount does not confirm a higher price")
+	mockState.money = 149
+	check(not PE.QuickBuyReady(11137, 5, row.key, 150) and row.bought == 0, "Confirm checks current wallet again")
+	mockState.money = 500000
+	for _, event in ipairs({"COMMODITY_PURCHASE_FAILED", "AUCTION_HOUSE_CLOSED"}) do
+		PE.SearchItemInAH(11137, nil, 5)
+		ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
+		PE.QuickBuyReady(11137, 5, row.key, 101)
+		ns.DispatchEvent("COMMODITY_PRICE_UPDATED", 30, 150)
+		PE.QuickBuyReady(11137, 5, row.key, 150)
+		ns.DispatchEvent(event)
+		ns.DispatchEvent("COMMODITY_PURCHASED", 11137, 5)
+		check(row.bought == 0 and row.unverified == 5 and not PE.GetPendingPurchase(),
+			"Ambiguous result retains the submitted quantity and ignores late events: " .. event)
+		if event == "AUCTION_HOUSE_CLOSED" then ns.DispatchEvent("AUCTION_HOUSE_SHOW") end
+		PE.SearchItemInAH(11137, nil, 5)
+		ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
+		check(not PE.QuickBuyReady(11137, 5, row.key, 101) and SL.ResolveUnverified(row.key, false)
+			and row.bought == 0 and not row.unverified, "Manual verification is required before retrying")
+	end
+	SL.ClearAll()
+	local main = SL.Add({ itemID = 11137, qty = 1 })
+	mockState.guid = "Player-0-SECOND"
+	local other = SL.Add({ itemID = 11137, qty = 2 })
+	check(main.key ~= other.key and main.forGUID ~= other.forGUID, "Identical character names on different realms do not merge")
+	local updates = 0
+	local function onCart() updates = updates + 1 end
+	ns.On("SHOPPING_LIST_UPDATED", onCart)
+	local mats = { { itemID = 11137, qty = 3, slotName = "胸甲" }, { itemID = 11137, qty = 2, slotName = "项链" } }
+	SL.AddMany(mats, { fillMissing = true })
+	SL.AddMany(mats, { fillMissing = true })
+	check(other.qty == 5 and updates == 1, "Automatic restock is idempotent and emits one update for two sources")
+	ns.Off("SHOPPING_LIST_UPDATED", onCart)
+	SL.ClearAll()
+	mockState.guid = "Player-0-BANKALT1"
+
+	PE.RecordPrice(11137, 100)
+	local gotPrice, gotTotal
+	PE.StartBatchScan({ 11137, 310000 }, "Test", function(p, t) gotPrice, gotTotal = p, t end)
+	ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 310000)
+	local stats = PE.GetScanStatus()
+	check(gotPrice == 2 and gotTotal == 2 and stats.cached == 1 and stats.live == 1, "Cached and queried items count toward the same total")
+	PE.StartBatchScan({ 320000 })
+	timers[#timers]()
+	check(not PE.IsOutOfStock(320000) and not PE.IsScanning() and PE.GetScanStatus().failed == 1, "A timeout is not a stock observation")
+	PE.RecordPrice(320001, 22)
+	PE.RecordUnlisted(320001)
+	PE.StartBatchScan({ 320001 })
+	check(PE.IsScanning(), "An unlisted record with a prior positive price cannot satisfy a fresh scan")
+	AH.GetNumCommoditySearchResults = function() return 0 end
+	AH.HasFullCommoditySearchResults = function() return true end
+	ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 320001)
+	check(PE.GetScanStatus().empty == 1 and PE.GetScanStatus().priced == 0, "Confirmed empty results are counted separately")
+	for i, checkFull in ipairs({false, function() return false end, function() error("unavailable") end}) do
+		local id = 320010 + i
+		AH.HasFullCommoditySearchResults = checkFull or nil
+		PE.RecordPrice(id, 22)
+		PE.SearchItemInAH(id)
+		ns.DispatchEvent("COMMODITY_SEARCH_RESULTS_UPDATED", id)
+		check(not PE.IsOutOfStock(id) and PE.GetAHPrice(id) == 22 and PE.GetSearchState().status == "error",
+			"Unknown or partial empty results keep the last price and allow retry")
+	end
+	AH.IsThrottledMessageSystemReady = function() return false end
+	PE.StartBatchScan({ 320002 })
+	timers[#timers]()
+	check(not PE.IsScanning() and not PE.IsOutOfStock(320002), "Throttle timeout exits without assigning stock")
+	AH.IsThrottledMessageSystemReady = function() return true end
+	PE.SearchItemInAH(11137)
+	timers[#timers]()
+	check(PE.GetSearchState().status == "error", "No reply to manual search allows retry")
+	ns.DispatchEvent("AUCTION_HOUSE_CLOSED")
+	_G.C_Timer = oldTimer
+end
 _G.AuctionHouseFrame = nil
 _G.C_AuctionHouse = nil
 

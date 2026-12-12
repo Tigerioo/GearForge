@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/Users/tigerio/workspaces/wowaddons/GearForge"
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 ADDON="$ROOT/GearForge"
+cd "$ROOT"
 
 echo "==> 1. Checking GearForge.toc file references & Interface 16001..."
 grep -q "^## Interface: 16001$" "$ADDON/GearForge.toc" || { echo "ERROR: Interface must be 16001"; exit 1; }
@@ -31,7 +32,7 @@ python3 - <<'EOF'
 import glob, sys
 BAD = ["−", "▾", "▶", "✓", "★", "»", "→", "–", "○", "●"]
 hits = []
-for path in sorted(glob.glob("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/**/*.lua", recursive=True)):
+for path in sorted(glob.glob("./GearForge/**/*.lua", recursive=True)):
     with open(path, encoding="utf-8") as f:
         for i, line in enumerate(f, 1):
             code = line.split("--", 1)[0]
@@ -49,7 +50,7 @@ echo "==> 4. Layout Anchor Conflict Audit (D-01 regression gate)..."
 python3 - <<'EOF'
 import glob, re, sys
 bad = []
-for path in sorted(glob.glob("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/**/*.lua", recursive=True)):
+for path in sorted(glob.glob("./GearForge/**/*.lua", recursive=True)):
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
     for i in range(len(lines) - 1):
@@ -68,9 +69,9 @@ EOF
 echo "==> 5. User Manual vs Code Parity Audit..."
 python3 - <<'EOF'
 import glob, re, sys
-manual = open("/Users/tigerio/workspaces/wowaddons/GearForge/docs/USER_MANUAL.md", encoding="utf-8").read()
-init_lua = open("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Core/Init.lua", encoding="utf-8").read()
-lua_all = "\n".join(open(p, encoding="utf-8").read() for p in sorted(glob.glob("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/**/*.lua", recursive=True)))
+manual = open("./docs/USER_MANUAL.md", encoding="utf-8").read()
+init_lua = open("./GearForge/Core/Init.lua", encoding="utf-8").read()
+lua_all = "\n".join(open(p, encoding="utf-8").read() for p in sorted(glob.glob("./GearForge/**/*.lua", recursive=True)))
 doc_cmds = sorted(set(re.findall(r"`/gf\s+([a-z]+)", manual)))
 assert len(doc_cmds) >= 10, f"Expected >=10 /gf commands in manual, got {doc_cmds}"
 missing = [c for c in doc_cmds if f'cmd == "{c}"' not in init_lua]
@@ -102,7 +103,7 @@ echo "==> 6. Brand Independence & Obsidian Forge Palette Audit..."
 python3 - <<'EOF'
 import glob, sys
 bad = []
-for path in sorted(glob.glob("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/**/*", recursive=True)):
+for path in sorted(glob.glob("./GearForge/**/*", recursive=True)):
     if not path.endswith((".lua", ".toc")):
         continue
     txt = open(path, encoding="utf-8").read()
@@ -113,9 +114,9 @@ if bad:
     for p, t in bad:
         print(f"BRAND LEFTOVER {p}: {t}")
     sys.exit(1)
-theme = open("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Core/Theme.lua", encoding="utf-8").read()
+theme = open("./GearForge/Core/Theme.lua", encoding="utf-8").read()
 assert "AddLeftAccentBar" in theme and "#171412" in theme and "#E08E45" in theme and "#42D4C4" in theme
-assert "GearForgeHintBanner" in open("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/UI/HintBanner.lua", encoding="utf-8").read()
+assert "GearForgeHintBanner" in open("./GearForge/UI/HintBanner.lua", encoding="utf-8").read()
 print("    Brand 100% independent & Obsidian Forge palette verified.")
 EOF
 
@@ -123,7 +124,7 @@ echo "==> 7. Forever 1.60.1 Data Integrity Assertions..."
 luajit -e '
 local ns = {}
 for _, fn in ipairs({"Zones.lua", "Items.lua", "DungeonDrops.lua", "BisTags.lua", "QuestUpgrades.lua", "Milestones.lua", "NpcCoords.lua", "Enchants.lua", "Consumables.lua", "CampBuffs.lua"}) do
-    assert(loadfile("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data/" .. fn))("GearForge", ns)
+    assert(loadfile("./GearForge/Data/" .. fn))("GearForge", ns)
 end
 assert(ns.Items[6975] and ns.Items[6975].name == "旋风之斧", "Missing 6975 Whirlwind Axe")
 assert(ns.Items[17705] and ns.Items[17705].name == "痛击之刃", "Missing 17705 Thrash Blade")
@@ -168,6 +169,10 @@ print(string.format("    Data OK: %d items, %d quests, %d 5-man drops, %d raid d
 
 echo "==> 8. Running automated unit test suite..."
 luajit "$ROOT/tests/run_tests.lua"
+for suite in core scoring navigation; do
+    luajit "$ROOT/tests/run_tests.lua" --review "$suite"
+done
+python3 -B "$ROOT/tests/review_cache.py"
 
 echo "==> 9. Running full UI, HintBanner, AHCompanion & Nav smoke test..."
 luajit "$ROOT/tests/smoke_ui.lua"

@@ -89,9 +89,14 @@ Zones.ByID = {
 	[209]  = { name = "祖尔法拉克",       cont = 1 },
 	[229]  = { name = "黑石塔",           cont = 0 },
 	[230]  = { name = "黑石深渊",         cont = 0 },
+	[234]  = { name = "厄运之槌",         cont = 1 },
+	[242]  = { name = "黑石深渊",         cont = 0 },
 	[249]  = { name = "奥妮克希亚的巢穴", cont = 1 },
+	[253]  = { name = "黑石塔",           cont = 0 },
 	[289]  = { name = "通灵学院",         cont = 0 },
+	[300]  = { name = "剃刀高地",         cont = 1 },
 	[309]  = { name = "祖尔格拉布",       cont = 0 },
+	[317]  = { name = "斯坦索姆",         cont = 0 },
 	[320]  = { name = "安其拉神殿",       cont = 1 },
 	[329]  = { name = "斯坦索姆",         cont = 0 },
 	[349]  = { name = "玛拉顿",           cont = 1 },
@@ -358,57 +363,57 @@ Zones.Teleports = {
 
 -- Verified Inns for Hearthstone (GetBindLocation) Matching (zhCN + enUS)
 Zones.Inns = {
-	{ c = 0, wx = 399.7, wy = -2119.8, mapID = 1425, x = 399.7, y = 41.57, name = "鹰巢山", aliases = { "鹰巢山", "蛮锤城堡", "Aerie Peak", "Wildhammer Keep" } },
-	{ c = 1, wx = 2781.0, wy = -433.1, mapID = 1440, x = 2781.0, y = 49.22, name = "阿斯特兰纳", aliases = { "阿斯特兰纳", "Astranaar" } },
-	{ c = 1, wx = 6406.3, wy = 515.5, mapID = 1439, x = 6406.3, y = 515.5, name = "奥伯丁", aliases = { "奥伯丁", "Auberdine" } },
+	{ c = 0, wx = 399.7, wy = -2119.8, mapID = 1425, x = 14.15, y = 41.57, name = "鹰巢山", aliases = { "鹰巢山", "蛮锤城堡", "Aerie Peak", "Wildhammer Keep" } },
+	{ c = 1, wx = 2781.0, wy = -433.1, mapID = 1440, x = 36.99, y = 49.22, name = "阿斯特兰纳", aliases = { "阿斯特兰纳", "Astranaar" } },
+	{ c = 1, wx = 6406.3, wy = 515.5, mapID = 1439, x = 37.04, y = 44.13, name = "奥伯丁", aliases = { "奥伯丁", "Auberdine" } },
 	{ c = 1, wx = -2365.2, wy = -347.4, mapID = 1412, x = 45.93, y = 64.16, name = "血蹄村", aliases = { "血蹄村", "Bloodhoof Village" } },
-	{ c = 0, wx = -14457.6, wy = 495.3, mapID = 1434, x = 27.04, y = 495.3, name = "藏宝海湾", aliases = { "藏宝海湾", "Booty Bay" } },
-	{ c = 1, wx = -4460.0, wy = 243.1, mapID = 1444, x = 74.8, y = 243.1, name = "莫沙彻营地", aliases = { "莫沙彻营地", "Camp Mojache" } },
+	{ c = 0, wx = -14457.6, wy = 495.3, mapID = 1434, x = 27.04, y = 77.31, name = "藏宝海湾", aliases = { "藏宝海湾", "Booty Bay" } },
+	{ c = 1, wx = -4460.0, wy = 243.1, mapID = 1444, x = 74.8, y = 45.18, name = "莫沙彻营地", aliases = { "莫沙彻营地", "Camp Mojache" } },
 	{ c = 1, wx = -2376.4, wy = -1995.9, mapID = 1413, x = 45.58, y = 59.04, name = "陶拉祖营地", aliases = { "陶拉祖营地", "Camp Taurajo" } },
-	{ c = 1, wx = -6868.0, wy = 730.0, mapID = 1451, x = 51.89, y = 730.0, name = "塞纳里奥要塞", aliases = { "塞纳里奥要塞", "Cenarion Hold" } },
-	{ c = 1, wx = 10127.9, wy = 2224.8, mapID = 1457, x = 10127.9, y = 2224.8, name = "达纳苏斯", aliases = { "达纳苏斯", "工匠区", "Craftsmen's Terrace", "Darnassus" } },
+	{ c = 1, wx = -6868.0, wy = 730.0, mapID = 1451, x = 51.89, y = 39.16, name = "塞纳里奥要塞", aliases = { "塞纳里奥要塞", "Cenarion Hold" } },
+	{ c = 1, wx = 10127.9, wy = 2224.8, mapID = 1457, x = 67.42, y = 15.65, name = "达纳苏斯", aliases = { "达纳苏斯", "工匠区", "Craftsmen's Terrace", "Darnassus" } },
 	{ c = 0, wx = -10516.0, wy = -1161.2, mapID = 1431, x = 73.87, y = 44.41, name = "夜色镇", aliases = { "夜色镇", "Darkshire" } },
 	{ c = 0, wx = -3827.9, wy = -832.1, mapID = 1437, x = 10.7, y = 60.95, name = "米奈希尔港", aliases = { "米奈希尔港", "深水旅店", "Deepwater Tavern", "Menethil Harbor" } },
-	{ c = 1, wx = 9802.1, wy = 982.6, mapID = 1438, x = 9802.1, y = 982.6, name = "多兰纳尔", aliases = { "多兰纳尔", "Dolanaar" } },
-	{ c = 1, wx = 6695.4, wy = -4673.2, mapID = 1452, x = 6695.4, y = 38.83, name = "永望镇", aliases = { "永望镇", "Everlook" } },
+	{ c = 1, wx = 9802.1, wy = 982.6, mapID = 1438, x = 55.62, y = 59.79, name = "多兰纳尔", aliases = { "多兰纳尔", "Dolanaar" } },
+	{ c = 1, wx = 6695.4, wy = -4673.2, mapID = 1452, x = 61.36, y = 38.83, name = "永望镇", aliases = { "永望镇", "Everlook" } },
 	{ c = 0, wx = -9186.9, wy = -5023.8, mapID = 2548, x = 64.58, y = 84.13, name = "法霍德要塞", aliases = { "法霍德要塞", "Farholde Keep" } },
-	{ c = 1, wx = -4381.7, wy = 3289.3, mapID = 1444, x = 30.97, y = 3289.3, name = "羽月要塞", aliases = { "羽月要塞", "Feathermoon Stronghold" } },
+	{ c = 1, wx = -4381.7, wy = 3289.3, mapID = 1444, x = 30.97, y = 43.49, name = "羽月要塞", aliases = { "羽月要塞", "Feathermoon Stronghold" } },
 	{ c = 1, wx = -5477.9, wy = -2460.4, mapID = 1441, x = 46.07, y = 51.52, name = "乱风岗", aliases = { "乱风岗", "Freewind Post" } },
 	{ c = 1, wx = -7158.9, wy = -3841.9, mapID = 1446, x = 52.51, y = 27.91, name = "加基森", aliases = { "加基森", "Gadgetzan" } },
-	{ c = 0, wx = 2269.5, wy = 244.4, mapID = 1420, x = 2269.5, y = 244.4, name = "布瑞尔", aliases = { "布瑞尔", "恐惧之末旅店", "Gallows' End Tavern", "Brill" } },
-	{ c = 0, wx = -9462.6, wy = 16.2, mapID = 1429, x = 43.77, y = 16.2, name = "闪金镇", aliases = { "闪金镇", "狮王之傲旅店", "Goldshire" } },
-	{ c = 0, wx = -12434.4, wy = 211.4, mapID = 1434, x = 31.49, y = 211.4, name = "格罗姆高营地", aliases = { "格罗姆高营地", "Grom'gol Base Camp" } },
+	{ c = 0, wx = 2269.5, wy = 244.4, mapID = 1420, x = 61.72, y = 52.05, name = "布瑞尔", aliases = { "布瑞尔", "恐惧之末旅店", "Gallows' End Tavern", "Brill" } },
+	{ c = 0, wx = -9462.6, wy = 16.2, mapID = 1429, x = 43.77, y = 65.8, name = "闪金镇", aliases = { "闪金镇", "狮王之傲旅店", "Goldshire" } },
+	{ c = 0, wx = -12434.4, wy = 211.4, mapID = 1434, x = 31.49, y = 29.75, name = "格罗姆高营地", aliases = { "格罗姆高营地", "Grom'gol Base Camp" } },
 	{ c = 0, wx = -912.4, wy = -3524.9, mapID = 1417, x = 73.84, y = 32.46, name = "落锤镇", aliases = { "落锤镇", "Hammerfall" } },
 	{ c = 0, wx = -4840.7, wy = -857.1, mapID = 1455, x = 18.15, y = 51.45, name = "铁炉堡", aliases = { "铁炉堡", "Ironforge" } },
 	{ c = 0, wx = -6650.1, wy = -2149.3, mapID = 1418, x = 2.82, y = 45.86, name = "卡加斯", aliases = { "卡加斯", "Kargath" } },
 	{ c = 0, wx = -9224.0, wy = -2157.1, mapID = 1433, x = 21.92, y = 44.82, name = "湖畔镇", aliases = { "湖畔镇", "Lakeshire" } },
-	{ c = 0, wx = 2300.8, wy = -5345.1, mapID = 1423, x = 2300.8, y = 48.52, name = "圣光之愿礼拜堂", aliases = { "圣光之愿礼拜堂", "Light's Hope Chapel" } },
-	{ c = 1, wx = 255.7, wy = 1253.9, mapID = 1443, x = 255.7, y = 1253.9, name = "尼耶尔前哨站", aliases = { "尼耶尔前哨站", "Nijel's Point" } },
-	{ c = 1, wx = 1634.0, wy = -4439.4, mapID = 1454, x = 1634.0, y = 68.41, name = "奥格瑞玛", aliases = { "奥格瑞玛", "Orgrimmar" } },
+	{ c = 0, wx = 2300.8, wy = -5345.1, mapID = 1423, x = 71.8, y = 48.52, name = "圣光之愿礼拜堂", aliases = { "圣光之愿礼拜堂", "Light's Hope Chapel" } },
+	{ c = 1, wx = 255.7, wy = 1253.9, mapID = 1443, x = 66.27, y = 6.55, name = "尼耶尔前哨站", aliases = { "尼耶尔前哨站", "Nijel's Point" } },
+	{ c = 1, wx = 1634.0, wy = -4439.4, mapID = 1454, x = 54.1, y = 68.41, name = "奥格瑞玛", aliases = { "奥格瑞玛", "Orgrimmar" } },
 	{ c = 0, wx = -8212.0, wy = -5712.0, mapID = 2548, x = 78.77, y = 53.98, name = "粉火港", aliases = { "粉火港", "Powderfuse Port" } },
 	{ c = 1, wx = -1050.1, wy = -3664.8, mapID = 1413, x = 62.05, y = 39.41, name = "棘齿城", aliases = { "棘齿城", "Ratchet" } },
-	{ c = 1, wx = 340.5, wy = -4686.1, mapID = 1411, x = 340.5, y = 41.64, name = "剃刀岭", aliases = { "剃刀岭", "Razor Hill" } },
+	{ c = 1, wx = 340.5, wy = -4686.1, mapID = 1411, x = 51.51, y = 41.64, name = "剃刀岭", aliases = { "剃刀岭", "Razor Hill" } },
 	{ c = 0, wx = -622.1, wy = -4583.4, mapID = 1425, x = 78.14, y = 81.38, name = "恶齿村", aliases = { "恶齿村", "Revantusk Village" } },
 	{ c = 0, wx = -7925.5, wy = -4705.2, mapID = 2548, x = 58.01, y = 45.12, name = "罗格玛尔", aliases = { "罗格玛尔", "Rog'mar" } },
-	{ c = 0, wx = -10653.2, wy = 1166.6, mapID = 1436, x = 52.86, y = 1166.6, name = "哨兵岭", aliases = { "哨兵岭", "Sentinel Hill" } },
-	{ c = 1, wx = -1592.8, wy = 3150.3, mapID = 1443, x = 24.09, y = 3150.3, name = "葬影村", aliases = { "葬影村", "Shadowprey Village" } },
-	{ c = 2991, wx = 3353.1, wy = 1838.8, mapID = 2521, x = 3353.1, y = 1838.8, name = "申达尔村", aliases = { "申达尔村", "Shen'dar Village" } },
+	{ c = 0, wx = -10653.2, wy = 1166.6, mapID = 1436, x = 52.86, y = 53.71, name = "哨兵岭", aliases = { "哨兵岭", "Sentinel Hill" } },
+	{ c = 1, wx = -1592.8, wy = 3150.3, mapID = 1443, x = 24.09, y = 68.21, name = "葬影村", aliases = { "葬影村", "Shadowprey Village" } },
+	{ c = 2991, wx = 3353.1, wy = 1838.8, mapID = 2521, x = 43.01, y = 43.23, name = "申达尔村", aliases = { "申达尔村", "Shen'dar Village" } },
 	{ c = 0, wx = -857.2, wy = -570.8, mapID = 1424, x = 51.17, y = 58.93, name = "南海镇", aliases = { "南海镇", "Southshore" } },
-	{ c = 1, wx = 2341.7, wy = -2566.8, mapID = 1440, x = 2341.7, y = 60.65, name = "碎木岗哨", aliases = { "碎木岗哨", "Splintertree Post" } },
+	{ c = 1, wx = 2341.7, wy = -2566.8, mapID = 1440, x = 73.99, y = 60.65, name = "碎木岗哨", aliases = { "碎木岗哨", "Splintertree Post" } },
 	{ c = 0, wx = -10487.3, wy = -3258.8, mapID = 1435, x = 45.16, y = 56.66, name = "斯通纳德", aliases = { "斯通纳德", "Stonard" } },
-	{ c = 1, wx = 2729.8, wy = 1498.1, mapID = 1442, x = 2729.8, y = 1498.1, name = "石爪峰", aliases = { "石爪峰", "Stonetalon Peak" } },
-	{ c = 0, wx = -8867.7, wy = 673.6, mapID = 1453, x = 60.39, y = 673.6, name = "暴风城", aliases = { "暴风城", "贸易区", "Stormwind City" } },
+	{ c = 1, wx = 2729.8, wy = 1498.1, mapID = 1442, x = 35.79, y = 5.74, name = "石爪峰", aliases = { "石爪峰", "Stonetalon Peak" } },
+	{ c = 0, wx = -8867.7, wy = 673.6, mapID = 1453, x = 60.39, y = 75.27, name = "暴风城", aliases = { "暴风城", "贸易区", "Stormwind City" } },
 	{ c = 0, wx = -5377.9, wy = -2973.8, mapID = 1432, x = 35.53, y = 48.4, name = "塞尔萨玛", aliases = { "塞尔萨玛", "烈酒旅店", "Stoutlager Inn", "Thelsamar" } },
-	{ c = 1, wx = 5111.0, wy = -3384.2, mapID = 2482, x = 5111.0, y = 51.55, name = "永恒之巅", aliases = { "永恒之巅", "Summit of Eternity" } },
-	{ c = 1, wx = 893.6, wy = 927.7, mapID = 1442, x = 893.6, y = 927.7, name = "烈日石居", aliases = { "烈日石居", "Sun Rock Retreat" } },
+	{ c = 1, wx = 5111.0, wy = -3384.2, mapID = 2482, x = 70.87, y = 51.55, name = "永恒之巅", aliases = { "永恒之巅", "Summit of Eternity" } },
+	{ c = 1, wx = 893.6, wy = 927.7, mapID = 1442, x = 47.47, y = 62.13, name = "烈日石居", aliases = { "烈日石居", "Sun Rock Retreat" } },
 	{ c = 0, wx = -6.0, wy = -942.3, mapID = 1424, x = 62.78, y = 19.03, name = "塔伦米尔", aliases = { "塔伦米尔", "Tarren Mill" } },
 	{ c = 1, wx = -406.9, wy = -2645.4, mapID = 1413, x = 51.99, y = 29.89, name = "十字路口", aliases = { "十字路口", "The Crossroads", "Crossroads" } },
-	{ c = 0, wx = 510.8, wy = 1636.4, mapID = 1421, x = 510.8, y = 1636.4, name = "瑟伯切尔", aliases = { "瑟伯切尔", "The Sepulcher" } },
+	{ c = 0, wx = 510.8, wy = 1636.4, mapID = 1421, x = 43.18, y = 41.28, name = "瑟伯切尔", aliases = { "瑟伯切尔", "The Sepulcher" } },
 	{ c = 1, wx = -3616.0, wy = -4471.0, mapID = 1445, x = 66.59, y = 45.22, name = "塞拉摩", aliases = { "塞拉摩", "塞拉摩岛", "Theramore Isle" } },
-	{ c = 1, wx = -1300.3, wy = 38.5, mapID = 1456, x = 45.81, y = 38.5, name = "雷霆崖", aliases = { "雷霆崖", "Thunder Bluff" } },
+	{ c = 1, wx = -1300.3, wy = 38.5, mapID = 1456, x = 45.81, y = 64.71, name = "雷霆崖", aliases = { "雷霆崖", "Thunder Bluff" } },
 	{ c = 0, wx = -5601.5, wy = -531.4, mapID = 1426, x = 47.38, y = 52.52, name = "卡拉诺斯", aliases = { "卡拉诺斯", "雷酒酿制厂", "Thunderbrew Distillery", "Kharanos" } },
-	{ c = 0, wx = 1635.4, wy = 223.3, mapID = 1458, x = 1635.4, y = 223.3, name = "幽暗城", aliases = { "幽暗城", "Undercity" } },
-	{ c = 2991, wx = 2263.6, wy = 771.9, mapID = 2521, x = 2263.6, y = 771.9, name = "瓦拉纳尔", aliases = { "瓦拉纳尔", "Valanaar" } },
+	{ c = 0, wx = 1635.4, wy = 223.3, mapID = 1458, x = 67.74, y = 37.89, name = "幽暗城", aliases = { "幽暗城", "Undercity" } },
+	{ c = 2991, wx = 2263.6, wy = 771.9, mapID = 2521, x = 62.19, y = 72.61, name = "瓦拉纳尔", aliases = { "瓦拉纳尔", "Valanaar" } },
 }
 
 function Zones.Get(uiMapID) return Zones.ByID[uiMapID] end
@@ -449,20 +454,32 @@ function Zones.FindInnByBindName(bindName)
 	return nil
 end
 
+-- A map without a point is useful for the zone label only. (0,0) is the
+-- placeholder used by older generated quest records for unknown coordinates.
+function Zones.IsWaypoint(mapID, x, y)
+	return type(mapID) == "number" and mapID > 0 and mapID < math.huge
+		and type(x) == "number" and x >= 0 and x <= 100
+		and type(y) == "number" and y >= 0 and y <= 100 and (x ~= 0 or y ~= 0)
+end
+
 function Zones.FindNearestAuctioneer(playerMapID, px, py, playerFaction)
 	playerFaction = playerFaction or "Alliance"
-	local pCont = playerMapID and Zones.GetContinent(playerMapID) or nil
+	local toWorld = (ns.Compat and ns.Compat.MapToWorld) or Zones.MapToWorldStatic
+	local c, wx, wy = toWorld(playerMapID, px, py)
+	local pCont = c or Zones.GetContinent(playerMapID)
 	local best, bestScore = nil, math.huge
 	for _, ah in ipairs(Zones.Auctioneers) do
 		if Zones.MatchesFaction(ah.faction, playerFaction) then
+			local ac, ax, ay = toWorld(ah.mapID, ah.x, ah.y)
 			local score
-			if playerMapID and ah.mapID == playerMapID then
-				local dx, dy = ah.x - (px or 50), ah.y - (py or 50)
-				score = math.sqrt(dx * dx + dy * dy)
+			if c and c == ac and wx and wy and ax and ay then
+				score = (wx - ax)^2 + (wy - ay)^2
+			elseif ah.mapID == playerMapID then
+				score = 0
 			elseif pCont and Zones.GetContinent(ah.mapID) == pCont then
-				score = 500 + (ah.faction == playerFaction and 0 or 200)
+				score = 1e12
 			else
-				score = 2000 + (ah.faction == playerFaction and 0 or 500)
+				score = 2e12
 			end
 			if score < bestScore then bestScore, best = score, ah end
 		end

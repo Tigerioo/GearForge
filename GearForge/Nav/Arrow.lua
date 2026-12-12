@@ -24,7 +24,6 @@ end
 local frame
 local curAngle = 0
 local lastPosX, lastPosY, lastSampleT, smoothSpeed = nil, nil, 0, 7
-local navTickAccum = 0
 
 local function savePosition()
 	if not frame then return end
@@ -142,7 +141,9 @@ local function createFrame()
 	nextBtn:SetPoint("RIGHT", stopBtn, "LEFT", -4, 0)
 	nextBtn:SetScript("OnClick", function()
 		if ns.NavBridge then
-			ns.NavBridge.NextStep()
+			if not (IsShiftKeyDown and IsShiftKeyDown() and ns.NavBridge.AvoidUnknownFlights()) then
+				ns.NavBridge.NextStep()
+			end
 			Arrow.Refresh()
 		end
 	end)
@@ -183,12 +184,6 @@ function Arrow.OnUpdate(elapsed)
 	end
 	if not frame:IsShown() then frame:Show() end
 
-	navTickAccum = navTickAccum + (elapsed or 0.016)
-	if navTickAccum >= 0.35 then
-		navTickAccum = 0
-		if ns.NavBridge then ns.NavBridge.Update(false) end
-	end
-
 	local navState = ns.NavBridge and ns.NavBridge.GetState()
 	local steps = (navState and navState.steps) or {}
 	local stepIdx = (navState and navState.stepIndex) or 1
@@ -226,17 +221,6 @@ function Arrow.OnUpdate(elapsed)
 	local tc, twx, twy = curStep.c, curStep.wx, curStep.wy
 	if not (tc and twx and twy) and curStep.mapID and curStep.x and curStep.y then
 		tc, twx, twy = C.MapToWorld(curStep.mapID, curStep.x, curStep.y)
-	end
-
-	-- Final arrival check ONLY on the final step!
-	if (curStep.isFinal or stepIdx >= totalSteps) and pc and tc and pc == tc and pwx and twx then
-		local dFinal = C.WorldDistance(pc, pwx, pwy, tc, twx, twy)
-		if dFinal and dFinal <= ((db.nav and db.nav.arrivalYards) or 18) then
-			C.PlayCue(8959)
-			ns.Print("已抵达：" .. (wp.title or "目的地"))
-			ns.Navigator.StopNav(true)
-			return
-		end
 	end
 
 	-- Special action steps: Hearthstone / Class Teleport / Flight / Boat / Zeppelin / Tram

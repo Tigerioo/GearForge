@@ -37,22 +37,18 @@ local browse = {
 	page = 0,
 	recorded = 0,
 	seenIDs = {},
-	catSeenCount = 0,
-	completedClasses = {},
 	inFlight = false,
 	waitingMore = false,
 	waitingCat = false,
-	lastBrowseLen = 0,
 	token = 0,
 	fallbackIDs = nil,
 	onComplete = nil,
 }
 local MAX_BROWSE_PAGES = 80
 local keyWaitItemID = nil
-local pendingSearchQty = {} -- [itemID] = desiredQty for auto-filling Commodities buy box
-local readyListing = nil    -- { itemID, isCommodity, auctionID, unitPrice, buyoutAmount, quantity, listingCount, itemKey, readyAt }
-local pendingCommodityBuy = nil -- { itemID, qty, maxTotal } waiting on COMMODITY_PRICE_UPDATED
-local searchState = { itemID = nil, status = "idle", name = "", stock = 0 } -- "idle" | "searching" | "ready" | "empty"
+local readyListing -- only a foreground item search can authorize a purchase
+local pendingPurchase -- one foreground transaction, tied to the original cart row
+local searchState = { itemID = nil, status = "idle", name = "", stock = 0 }
 
 local function frameShown(f)
 	return type(f) == "table" and type(f.IsShown) == "function" and f:IsShown() and true or false
@@ -105,14 +101,14 @@ local function readExternalPrice(itemID)
 end
 
 -- Returns: unitCopper (number|nil), source ("vendor"|"scan"|"auctionator"|"tsm"|"craftforge"|"stale"|nil), ageSec (number|nil)
-function PriceEngine.GetUnitPrice(itemID, opts)
+local function resolveUnitPrice(itemID, opts)
 	if not itemID then return nil, nil, nil end
 	local db = ns.GetDB and ns.GetDB() or {}
 	local now = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0
 
 	-- Tier 1: Observed vendor price
 	local observedVendor = db.vendorPrices and db.vendorPrices[itemID]
-	if observedVendor and observedVendor > 0 then
+	if not (opts and opts.skipVendor) and observedVendor and observedVendor > 0 then
 		return observedVendor, "vendor", 0
 	end
 
@@ -120,13 +116,13 @@ function PriceEngine.GetUnitPrice(itemID, opts)
 	local rec = db.prices and db.prices[itemID]
 	if rec and rec.unlisted and rec.seenAt then
 		local age = (now > 0 and rec.seenAt > 0) and max(0, now - rec.seenAt) or 0
-		if age <= 7200 then
+		if rec.seenAt > 0 and now >= rec.seenAt and age <= 7200 then
 			return nil, "unlisted", age
 		end
 	end
 	if rec and not rec.unlisted and rec.price and rec.price > 0 then
 		local age = (now > 0 and rec.seenAt and rec.seenAt > 0) and max(0, now - rec.seenAt) or 0
-		if age <= FRESH_TTL_SEC then
+		if rec.seenAt and rec.seenAt > 0 and now >= rec.seenAt and age <= FRESH_TTL_SEC then
 			return rec.price, "scan", age
 		end
 	end
@@ -146,6 +142,26 @@ function PriceEngine.GetUnitPrice(itemID, opts)
 	end
 
 	return nil, nil, nil
+end
+
+-- Cache both hits and misses for the duration of a single synchronous audit.
+function PriceEngine.GetUnitPrice(itemID, opts)
+	local cache = ns.Compat.GetAuditPriceCache()
+	if not cache or not itemID then return resolveUnitPrice(itemID, opts) end
+	local mode = (opts and opts.skipVendor and 1 or 0) + (opts and opts.skipExternal and 2 or 0)
+	local byMode = cache[mode]
+	if not byMode then byMode = {}; cache[mode] = byMode end
+	local result = byMode[itemID]
+	if not result then
+		result = { resolveUnitPrice(itemID, opts) }
+		byMode[itemID] = result
+	end
+	return result[1], result[2], result[3]
+end
+
+local ahPriceOptions = { skipVendor = true }
+function PriceEngine.GetAHPrice(itemID)
+	return PriceEngine.GetUnitPrice(itemID, ahPriceOptions)
 end
 
 function PriceEngine.RecordPrice(itemID, unitCopper, silent)
@@ -185,7 +201,7 @@ function PriceEngine.IsOutOfStock(itemID)
 	local rec = db and db.prices and db.prices[itemID]
 	if not (rec and rec.unlisted and rec.seenAt) then return false end
 	local now = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0
-	return (now - rec.seenAt) <= 7200
+	return rec.seenAt > 0 and now >= rec.seenAt and (now - rec.seenAt) <= 7200
 end
 
 ---------------------------------------------------------------------------
@@ -215,7 +231,8 @@ local function openAHItemNative(itemID)
 	keyWaitItemID = nil
 	local ctx = _G.AuctionHouseSearchContext
 	local alreadyUp = frameShown(info.isCommodity and F.CommoditiesBuyFrame or F.ItemBuyFrame)
-	pcall(F.SelectBrowseResult, F, { itemKey = key, minPrice = 0, totalQuantity = 0 })
+	local ok, result = pcall(F.SelectBrowseResult, F, { itemKey = key, minPrice = 0, totalQuantity = 0 })
+	if not ok or result == false then return false end
 	if alreadyUp and ctx and F.RefreshSearchResults then
 		pcall(F.RefreshSearchResults, F, info.isCommodity and ctx.BuyCommodities or ctx.BuyItems, key)
 	end
@@ -226,105 +243,208 @@ function PriceEngine.GetSearchState()
 	return searchState
 end
 
+local function endSearch(status)
+	readyListing, keyWaitItemID = nil, nil
+	searchState.status = status
+	ns.Fire("AH_SEARCH_STATE", searchState)
+end
+
+local function searchFailed()
+	endSearch("error")
+	ns.Print("查询未完成，请重试或在拍卖行手动搜索。")
+end
+
 function PriceEngine.SearchItemInAH(itemID, itemName, desiredQty)
 	if not PriceEngine.IsAHOpen() then
 		ns.Print("拍卖行未打开，已为你导航至最近拍卖师。")
-		if ns.Navigator and ns.Navigator.NavigateToAuctioneer then
-			ns.Navigator.NavigateToAuctioneer()
-		end
+		if ns.Navigator and ns.Navigator.NavigateToAuctioneer then ns.Navigator.NavigateToAuctioneer() end
 		return false
 	end
-	if desiredQty and desiredQty > 0 then
-		pendingSearchQty[itemID] = floor(desiredQty)
+	if pendingPurchase then
+		ns.Print("已有交易在处理，请先确认报价或等待成交回执。")
+		return false
 	end
-	local resolvedName = itemName or (ns.Compat and ns.Compat.GetItemName(itemID)) or ("物品 #" .. tostring(itemID))
-	readyListing = nil
-	searchState = { itemID = itemID, status = "searching", name = resolvedName, stock = 0 }
-	ns.Fire("AH_SEARCH_STATE", searchState)
+	if PriceEngine.IsScanning() then PriceEngine.CancelScan() end
+	local name = itemName or ns.Compat.GetItemName(itemID) or ("物品 #" .. tostring(itemID))
+	readyListing, keyWaitItemID = nil, nil
+	local request = { itemID = itemID, status = "searching", name = name, stock = 0, qty = desiredQty }
+	searchState = request
+	ns.Fire("AH_SEARCH_STATE", request)
 
-	if resolvedName ~= "" then
-		local sb = _G.AuctionHouseFrame and _G.AuctionHouseFrame.SearchBar and _G.AuctionHouseFrame.SearchBar.SearchBox
-		if sb and sb.SetText then
-			pcall(sb.SetText, sb, resolvedName)
+	local sb = _G.AuctionHouseFrame and _G.AuctionHouseFrame.SearchBar and _G.AuctionHouseFrame.SearchBar.SearchBox
+	if sb and sb.SetText then pcall(sb.SetText, sb, name) end
+
+	local ok, opened = pcall(openAHItemNative, itemID)
+	if not ok or not opened then
+		-- A browse-only fallback cannot correlate results or safely enable buying.
+		local AH = _G.C_AuctionHouse
+		local api = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+		if AH and AH.SendBrowseQuery then
+			pcall(AH.SendBrowseQuery, { searchString = name, sorts = {}, filters = {} })
+		elseif api and api.MultiSearchAdvanced then
+			pcall(api.MultiSearchAdvanced, "GearForge", { { searchString = name, isExact = true, quantity = desiredQty or 1 } })
 		end
+		searchFailed()
+		return false
 	end
-
-	if openAHItemNative(itemID) then
-		return true
+	if C_Timer and C_Timer.After then
+		ns.After(6, function()
+			if searchState == request and request.status == "searching" then searchFailed() end
+		end)
 	end
-	local AH = _G.C_AuctionHouse
-	if AH and AH.SendBrowseQuery and resolvedName ~= "" then
-		local ok = pcall(AH.SendBrowseQuery, { searchString = resolvedName, sorts = {}, filters = {} })
-		if ok then return true end
-	end
-	local aApi = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
-	if aApi and aApi.MultiSearchAdvanced and resolvedName ~= "" then
-		pcall(aApi.MultiSearchAdvanced, "GearForge", { { searchString = resolvedName, isExact = true, quantity = desiredQty or 1 } })
-		return true
-	end
-	return false
+	return true
 end
 
 function PriceEngine.GetReadyListing(itemID)
-	if not readyListing then return nil end
-	if itemID and readyListing.itemID ~= itemID then return nil end
+	if not readyListing or (itemID and readyListing.itemID ~= itemID) then return nil end
 	return readyListing
 end
 
--- Hardware-click triggered 1-click buy for an already-located AH listing (strict wallet safety guard!)
-function PriceEngine.QuickBuyReady(itemID, desiredQty)
-	if not PriceEngine.IsAHOpen() then
-		ns.Print("请先打开拍卖行窗口。")
+function PriceEngine.GetPendingPurchase()
+	return pendingPurchase
+end
+
+-- Never round off copper on a payment button.
+function PriceEngine.FormatBuyPrice(copper)
+	if not copper or copper <= 0 then return "未知" end
+	local g, s, c = floor(copper / 10000), floor(copper / 100) % 100, copper % 100
+	return (g > 0 and (g .. "金") or "") .. (s > 0 and (s .. "银") or "") .. (c > 0 and (c .. "铜") or "")
+end
+
+-- Return the full cost of the requested quantity, never a partial order.
+function PriceEngine.GetBuyQuote(itemID, desiredQty)
+	local lst = PriceEngine.GetReadyListing(itemID)
+	if not lst then return nil end
+	if not lst.isCommodity then return lst.buyoutAmount end -- one identified auction per click
+	local qty = max(1, floor(desiredQty or 1))
+	if pendingPurchase and pendingPurchase.itemID == itemID and pendingPurchase.qty == qty and pendingPurchase.status == "quoted" then
+		return pendingPurchase.total
+	end
+	local total = 0
+	for _, tier in ipairs(lst.tiers) do
+		local take = math.min(qty, tier.quantity)
+		total = total + take * tier.unitPrice
+		qty = qty - take
+		if qty == 0 then return total end
+	end
+end
+
+local function enoughMoney(cost)
+	local money, known = ns.Compat.GetMoney()
+	if known == false or not money or money < cost then
+		ns.Print(known == false and "无法读取钱包余额，已停止购买。" or "当前角色金币不足，已停止购买。")
 		return false
 	end
+	return true
+end
+
+local function completePurchase(req, result)
+	if pendingPurchase ~= req then return end
+	pendingPurchase = nil
 	local AH = _G.C_AuctionHouse
-	if not AH then return false end
-	local lst = PriceEngine.GetReadyListing(itemID)
-	if not lst then
-		-- Not loaded yet: locate it in AH first so player sees live price before purchase
-		return PriceEngine.SearchItemInAH(itemID, nil, desiredQty or 1)
+	if req.status ~= "submitted" and AH and AH.CancelCommoditiesPurchase then
+		pcall(AH.CancelCommoditiesPurchase)
 	end
-
-	local qty = max(1, floor(desiredQty or 1))
-	local money = (ns.Compat and ns.Compat.GetMoney and ns.Compat.GetMoney()) or 0
-
-	if lst.isCommodity then
-		local estTotal = (lst.unitPrice or 0) * qty
-		if money > 0 and estTotal > money then
-			ns.Print("当前角色金币不足以购买该数量，已取消直购。")
-			return false
+	local row = req.row
+	if row and row == ns.ShoppingList.FindByKey(req.key) and row.forGUID == req.forGUID then
+		if result == "success" then
+			ns.ShoppingList.ResolveUnverified(req.key, true)
+		elseif result == "failed" then
+			row.unverified = nil
 		end
-		if AH.StartCommoditiesPurchase then
-			pendingCommodityBuy = { itemID = itemID, qty = qty, maxTotal = estTotal * 1.25 + 100 }
-			local ok = pcall(AH.StartCommoditiesPurchase, itemID, qty)
-			if ok then
-				ns.Print(string.format("已发起购买【%s】x%d，如弹出确认框点击确认即可完成。",
-					ns.Compat.GetItemName(itemID), qty))
-				return true
-			end
-		end
+	end
+	if result == "success" then
+		ns.Print(string.format("已收到成交回执：【%s】x%d（%s）", ns.Compat.GetItemName(req.itemID), req.qty, PriceEngine.FormatBuyPrice(req.total)))
+	elseif result == "unknown" then
+		ns.Print("未收到可核对的成交回执，请查看邮箱并手动核实，清单进度已保留。")
 	else
-		local buyout = lst.buyoutAmount
-		if not (lst.auctionID and buyout and buyout > 0) then
-			ns.Print("当前拍卖条目无一口价，请在拍卖行列表中手动确认。")
-			return false
-		end
-		if money > 0 and buyout > money then
-			ns.Print("当前角色金币不足，无法一口价购买该装备。")
-			return false
-		end
-		if AH.PlaceBid then
-			local ok = pcall(AH.PlaceBid, lst.auctionID, buyout)
-			if ok then
-				readyListing = nil
-				ns.Print(string.format("已一口价拍下【%s】（%s）！",
-					ns.Compat.GetItemName(itemID), ns.Compat.FormatMoneyPlain(buyout)))
-				ns.Fire("AH_PURCHASE_SENT", itemID, 1, buyout)
-				return true
-			end
-		end
+		ns.Print("购买未完成或报价已失效，请重新查询。")
 	end
-	return false
+	endSearch(result == "success" and "idle" or "error")
+	ns.Fire("AH_PURCHASE_STATE")
+end
+
+local function purchaseTimeout(req)
+	if not (C_Timer and C_Timer.After) then return end
+	local status = req.status
+	ns.After(10, function()
+		if pendingPurchase == req and req.status == status then
+			completePurchase(req, status == "submitted" and "unknown" or "failed")
+		end
+	end)
+end
+
+local function submitPurchase(req)
+	local AH = _G.C_AuctionHouse
+	if not enoughMoney(req.total) then
+		completePurchase(req, "failed")
+		return false
+	end
+	req.status = "submitted"
+	if req.row then req.row.unverified = req.qty end
+	local ok, result
+	if req.auctionID then
+		ok, result = pcall(AH.PlaceBid, req.auctionID, req.total)
+	else
+		ok, result = pcall(AH.ConfirmCommoditiesPurchase, req.itemID, req.qty)
+	end
+	if not ok or result == false then
+		completePurchase(req, "failed")
+		return false
+	end
+	if pendingPurchase == req then
+		ns.Print("购买请求已提交，等待成交回执。")
+		purchaseTimeout(req)
+		ns.Fire("AH_PURCHASE_STATE", req)
+	end
+	return true
+end
+
+-- Called only from a hardware click. Commodity quotes never authorize payment
+-- on their own. The confirmation click must carry the exact displayed amount.
+function PriceEngine.QuickBuyReady(itemID, desiredQty, key, displayedTotal)
+	local AH = _G.C_AuctionHouse
+	if not AH or not PriceEngine.IsAHOpen() then return false end
+	local qty = max(1, floor(desiredQty or 1))
+	local pending = pendingPurchase
+	if pending then
+		if pending.status ~= "quoted" or pending.key ~= key or pending.itemID ~= itemID or pending.qty ~= qty
+			or pending.total ~= displayedTotal then return false end
+		if pending.row and ns.ShoppingList.FindByKey(key) ~= pending.row then
+			completePurchase(pending, "failed")
+			return false
+		end
+		return submitPurchase(pending)
+	end
+	local lst = PriceEngine.GetReadyListing(itemID)
+	if not lst then return PriceEngine.SearchItemInAH(itemID, nil, qty) end
+	local total = PriceEngine.GetBuyQuote(itemID, qty)
+	if not total then
+		ns.Print("当前库存不足，请调整数量或重新查询。")
+		return false
+	end
+	if displayedTotal and displayedTotal ~= total then
+		ns.Print("价格已变化，请核对最新总价。")
+		return false
+	end
+	if not lst.isCommodity then qty = 1 end
+	local row = key and ns.ShoppingList.FindByKey(key)
+	if key and (not row or row.itemID ~= itemID or row.unverified or row.qty - row.bought < qty) then return false end
+	if not enoughMoney(total) then return false end
+	local req = {
+		itemID = itemID, qty = qty, key = key, row = row, forGUID = row and row.forGUID,
+		total = total, auctionID = lst.auctionID, status = "quoting",
+	}
+	pendingPurchase = req
+	if not lst.isCommodity then return submitPurchase(req) end
+	local ok, result = pcall(AH.StartCommoditiesPurchase, itemID, qty)
+	if not ok or result == false then
+		completePurchase(req, "failed")
+		return false
+	end
+	purchaseTimeout(req)
+	ns.Fire("AH_PURCHASE_STATE", req)
+	return true
 end
 
 ---------------------------------------------------------------------------
@@ -354,7 +474,11 @@ function PriceEngine.GetScanStatus()
 		running = scan.running,
 		isBrowse = false,
 		label = scan.label,
-		done = scan.idx,
+		done = scan.priced + (scan.empty or 0) + (scan.failed or 0),
+		cached = scan.cached or 0,
+		live = scan.priced - (scan.cached or 0),
+		empty = scan.empty or 0,
+		failed = scan.failed or 0,
 		total = scan.total,
 		priced = scan.priced,
 		currentName = scan.currentName,
@@ -371,11 +495,12 @@ local function finishScan(cancelled)
 	scan.onComplete = nil
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
 	if not cancelled then
-		ns.Print(string.format("拍卖行扫价完成（%d/%d 项获取实时低价），已更新性价比排行。", priced, total))
+		ns.Print(string.format("扫价完成，有价 %d/%d（实查 %d · 缓存 %d）· 无货 %d · 未查到 %d。",
+			priced, total, priced - scan.cached, scan.cached, scan.empty, scan.failed))
 		ns.Fire("SCAN_COMPLETE", priced, total)
 		ns.Fire("AUDIT_DIRTY", "ah_scan_complete")
 		if type(cb) == "function" then pcall(cb, priced, total) end
-	elseif priced and priced > 0 then
+	elseif priced > scan.cached or scan.empty > 0 then
 		ns.Fire("AUDIT_DIRTY", "ah_scan_partial")
 	end
 end
@@ -387,8 +512,6 @@ local requestNextBrowsePage
 finishBrowseScan = function(cancelled)
 	local recorded = browse.recorded
 	local label = browse.label
-	local completedClasses = browse.completedClasses
-	local seenIDs = browse.seenIDs
 	local fallbackIDs = browse.fallbackIDs
 	local cb = browse.onComplete
 
@@ -398,12 +521,9 @@ finishBrowseScan = function(cancelled)
 	browse.page = 0
 	browse.recorded = 0
 	browse.seenIDs = {}
-	browse.catSeenCount = 0
-	browse.completedClasses = {}
 	browse.inFlight = false
 	browse.waitingMore = false
 	browse.waitingCat = false
-	browse.lastBrowseLen = 0
 	browse.fallbackIDs = nil
 	browse.onComplete = nil
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
@@ -422,29 +542,9 @@ finishBrowseScan = function(cancelled)
 		return
 	end
 
-	-- Mark unseen BOE items in 100%-completed categories as currently unlisted (so UI shows 当前无货, never stuck at 待扫价!)
-	local markedUnlisted = 0
-	if recorded and recorded > 0 and next(completedClasses) ~= nil and ns.Items then
-		local db = ns.GetDB and ns.GetDB()
-		local now = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0
-		if db then
-			db.prices = db.prices or {}
-			for iid, it in pairs(ns.Items) do
-				if it.boe and completedClasses[it.cls] and not seenIDs[iid] then
-					local prev = db.prices[iid]
-					db.prices[iid] = {
-						price = prev and prev.price or nil,
-						unlisted = true,
-						seenAt = now,
-					}
-					markedUnlisted = markedUnlisted + 1
-				end
-			end
-		end
-	end
-
-	ns.Print(string.format("全类快扫【%s】完成：实时收录 %d 件在售最低价（%d 件未挂单装绑已标无货），全部位性价比已更新！",
-		label or "武器+护甲", recorded or 0, markedUnlisted))
+	-- Browse events carry no query ID. Even a "full" page can be a player's
+	-- filtered view. Only exact item searches may establish a negative result.
+	ns.Print(string.format("全类快扫【%s】完成：收录 %d 件低价，未见物品请逐件查价。", label or "武器+护甲", recorded or 0))
 	ns.Fire("SCAN_COMPLETE", recorded or 0, recorded or 0)
 	ns.Fire("AUDIT_DIRTY", "ah_browse_complete")
 	if type(cb) == "function" then pcall(cb, recorded or 0, recorded or 0) end
@@ -522,8 +622,6 @@ dispatchNextBrowseCategory = function()
 	end
 
 	browse.page = 0
-	browse.catSeenCount = 0
-	browse.lastBrowseLen = 0
 	browse.inFlight = true
 	browse.waitingMore = false
 	browse.token = browse.token + 1
@@ -553,17 +651,13 @@ end
 local function advanceBrowsePage()
 	if not (browse.running and browse.inFlight) then return end
 	local AH = _G.C_AuctionHouse
-	local cat = browse.categories[browse.catIdx]
-	local hasFull = true
+	local hasFull
 	if AH and AH.HasFullBrowseResults then
 		local okF, full = pcall(AH.HasFullBrowseResults)
-		if okF then hasFull = (full == true) end
+		if okF then hasFull = full end
 	end
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
-	if hasFull or browse.page >= MAX_BROWSE_PAGES or not (AH and AH.RequestMoreBrowseResults) then
-		if hasFull and cat and cat.classID ~= nil and browse.catSeenCount > 0 then
-			browse.completedClasses[cat.classID] = true
-		end
+	if hasFull ~= false or browse.page >= MAX_BROWSE_PAGES or not (AH and AH.RequestMoreBrowseResults) then
 		browse.inFlight = false
 		ns.After(0.12, dispatchNextBrowseCategory)
 	else
@@ -574,6 +668,10 @@ end
 function PriceEngine.StartBrowseCategoryScan(categories, label, opts)
 	if not PriceEngine.IsAHOpen() then
 		ns.Print("请先打开拍卖行窗口，再点击全扫拍卖行武器与护甲。")
+		return false
+	end
+	if pendingPurchase then
+		ns.Print("请先完成当前交易，再开始扫价。")
 		return false
 	end
 	if PriceEngine.IsScanning() then
@@ -592,6 +690,7 @@ function PriceEngine.StartBrowseCategoryScan(categories, label, opts)
 		return false
 	end
 
+	if searchState.status == "searching" or readyListing then endSearch("idle") end
 	browse.running = true
 	browse.label = label or "全拍卖行武器+护甲"
 	browse.categories = categories
@@ -599,12 +698,9 @@ function PriceEngine.StartBrowseCategoryScan(categories, label, opts)
 	browse.page = 0
 	browse.recorded = 0
 	browse.seenIDs = {}
-	browse.catSeenCount = 0
-	browse.completedClasses = {}
 	browse.inFlight = false
 	browse.waitingMore = false
 	browse.waitingCat = false
-	browse.lastBrowseLen = 0
 	browse.token = browse.token + 1
 	browse.fallbackIDs = opts and opts.fallbackIDs or nil
 	browse.onComplete = opts and opts.onComplete or nil
@@ -634,16 +730,28 @@ dispatchNext = function()
 		return
 	end
 	if scan.inFlightItemID then return end
-	if scan.idx >= scan.total then
+	if scan.idx >= #scan.queue then
 		finishScan(false)
 		return
 	end
 
 	local AH = _G.C_AuctionHouse
 	if AH and AH.IsThrottledMessageSystemReady and not AH.IsThrottledMessageSystemReady() then
-		return -- AUCTION_HOUSE_THROTTLED_SYSTEM_READY will pump next
+		-- A dropped readiness event must not leave the progress bar permanently locked.
+		if not scan.waiting then
+			scan.waiting = true
+			local token = scan.token
+			ns.After(6, function()
+				if scan.running and scan.waiting and scan.token == token then
+					ns.Print("拍卖行暂时繁忙，已停止本轮扫描，请稍后重试。")
+					PriceEngine.CancelScan()
+				end
+			end)
+		end
+		return
 	end
 
+	scan.waiting = false
 	scan.idx = scan.idx + 1
 	local itemID = scan.queue[scan.idx]
 	scan.currentName = (ns.Compat and ns.Compat.GetItemName and ns.Compat.GetItemName(itemID)) or ("#" .. tostring(itemID))
@@ -653,49 +761,53 @@ dispatchNext = function()
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
 
 	local sent = false
+	scan.usesBrowse = false
 	if AH and AH.SendSearchQuery and AH.MakeItemKey then
-		local ok = pcall(AH.SendSearchQuery, AH.MakeItemKey(itemID), {}, false)
-		sent = ok
+		local ok, result = pcall(function() return AH.SendSearchQuery(AH.MakeItemKey(itemID), {}, false) end)
+		sent = ok and result ~= false
 	elseif AH and AH.SendBrowseQuery then
-		local ok = pcall(AH.SendBrowseQuery, { searchString = scan.currentName, sorts = {}, filters = {} })
-		sent = ok
+		scan.usesBrowse = true
+		local ok, result = pcall(AH.SendBrowseQuery, { searchString = scan.currentName, sorts = {}, filters = {} })
+		sent = ok and result ~= false
 	end
 
 	if not sent then
-		scan.inFlightItemID = nil
-		ns.After(0.08, dispatchNext)
+		PriceEngine.OnScanResult(itemID)
 		return
 	end
 
 	-- Per-item safety timeout so unlisted items never stall the throttled queue
 	ns.After(2.8, function()
 		if scan.running and scan.token == myToken and scan.inFlightItemID == itemID then
-			PriceEngine.RecordUnlisted(itemID)
-			scan.inFlightItemID = nil
-			dispatchNext()
+			-- Timeouts carry no stock information. Preserve the previous observation.
+			PriceEngine.OnScanResult(itemID)
 		end
 	end)
 end
 
-function PriceEngine.OnScanResult(itemID, minCopper)
+function PriceEngine.OnScanResult(itemID, minCopper, confirmedEmpty)
 	if not scan.running or scan.inFlightItemID ~= itemID then return end
 	if minCopper and minCopper > 0 then
-		PriceEngine.RecordPrice(itemID, minCopper)
+		PriceEngine.RecordPrice(itemID, minCopper, true)
 		scan.priced = scan.priced + 1
-	else
+	elseif confirmedEmpty then
 		PriceEngine.RecordUnlisted(itemID)
+		scan.empty = scan.empty + 1
+	else
+		scan.failed = scan.failed + 1
 	end
 	scan.inFlightItemID = nil
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
-	if minCopper and minCopper > 0 and scan.priced > 0 and (scan.priced % 5 == 0) then
-		ns.Fire("AUDIT_DIRTY", "ah_scan_tick")
-	end
 	ns.After(0.10, dispatchNext)
 end
 
 function PriceEngine.StartBatchScan(itemIDs, label, onComplete)
 	if not PriceEngine.IsAHOpen() then
 		ns.Print("请先打开拍卖行窗口，再点击扫描精选装绑或材料物价。")
+		return false
+	end
+	if pendingPurchase then
+		ns.Print("请先完成当前交易，再开始扫价。")
 		return false
 	end
 	if PriceEngine.IsScanning() then
@@ -717,7 +829,7 @@ function PriceEngine.StartBatchScan(itemIDs, label, onComplete)
 		if iid and not seen[iid] then
 			seen[iid] = true
 			local rec = db.prices and db.prices[iid]
-			if rec and rec.price and rec.price > 0 and rec.seenAt and (now - rec.seenAt) < 600 then
+			if rec and not rec.unlisted and rec.price and rec.price > 0 and rec.seenAt and rec.seenAt > 0 and now >= rec.seenAt and (now - rec.seenAt) < 600 then
 				alreadyFresh = alreadyFresh + 1
 			else
 				queue[#queue + 1] = iid
@@ -725,23 +837,23 @@ function PriceEngine.StartBatchScan(itemIDs, label, onComplete)
 		end
 	end
 
-	if #queue == 0 then
-		ns.Print(string.format("全部 %d 项在 10 分钟内已扫描，直接复用实时低价。", alreadyFresh))
-		ns.Fire("AUDIT_DIRTY", "ah_scan_cached")
-		if type(onComplete) == "function" then pcall(onComplete, alreadyFresh, alreadyFresh) end
-		return true
-	end
-
 	scan.running = true
 	scan.label = label or "精选战备"
 	scan.queue = queue
 	scan.idx = 0
-	scan.total = #queue
+	scan.total = #queue + alreadyFresh
+	scan.cached = alreadyFresh
 	scan.priced = alreadyFresh
+	scan.waiting, scan.empty, scan.failed = false, 0, 0
 	scan.inFlightItemID = nil
 	scan.currentName = ""
 	scan.onComplete = onComplete
 
+	if #queue == 0 then
+		finishScan(false)
+		return true
+	end
+	if searchState.status == "searching" or readyListing then endSearch("idle") end
 	ns.Print(string.format("开始限流扫描 %d 项%s（请保持拍卖行打开）...", #queue, scan.label))
 	ns.Fire("SCAN_PROGRESS", PriceEngine.GetScanStatus())
 	dispatchNext()
@@ -752,127 +864,135 @@ end
 -- 4. Forever 16001 AH Event Listeners (Commodity + Item + Browse + Throttle)
 ---------------------------------------------------------------------------
 
+-- Some client versions flag an empty first page while the server is still
+-- calculating results. Never cache that transient page as a stock observation.
+local function confirmedEmpty(n, hasFull, key)
+	if n ~= 0 or type(hasFull) ~= "function" then return false end
+	local ok, full = pcall(hasFull, key)
+	return ok and full == true
+end
+
+local function captureSearch(itemID, listing, confirmedEmpty)
+	local foreground = searchState.itemID == itemID and searchState.status == "searching"
+	if scan.running and scan.inFlightItemID == itemID then
+		PriceEngine.OnScanResult(itemID, listing and listing.unitPrice, confirmedEmpty)
+	elseif listing then
+		PriceEngine.RecordPrice(itemID, listing.unitPrice)
+	elseif foreground and confirmedEmpty then
+		PriceEngine.RecordUnlisted(itemID)
+	end
+	if not foreground then return end
+	if not listing then
+		endSearch(confirmedEmpty and "empty" or "error")
+		return
+	end
+	readyListing = listing
+	searchState.status, searchState.stock = "ready", listing.quantity
+	ns.Fire("AH_SEARCH_STATE", searchState)
+	ns.Fire("AH_LISTING_READY", listing)
+end
+
 ns.RegisterEvent("COMMODITY_SEARCH_RESULTS_UPDATED", function(_, itemID)
 	itemID = ns.Compat.Readable(itemID)
 	local AH = _G.C_AuctionHouse
 	if not (type(itemID) == "number" and AH and AH.GetNumCommoditySearchResults and AH.GetCommoditySearchResultInfo) then return end
-	local n = ns.Compat.Readable(AH.GetNumCommoditySearchResults(itemID)) or 0
-	local best = nil
-	local totalStock = 0
+	local n = ns.Compat.Readable(AH.GetNumCommoditySearchResults(itemID))
+	if type(n) ~= "number" then return end
+	local tiers, stock = {}, 0
 	for i = 1, n do
 		local info = AH.GetCommoditySearchResultInfo(itemID, i)
-		if type(info) == "table" and info.unitPrice and info.unitPrice > 0 then
-			if not best or info.unitPrice < best then best = info.unitPrice end
-			totalStock = totalStock + (tonumber(info.quantity) or 1)
+		local price = info and ns.Compat.Readable(info.unitPrice)
+		local qty = info and ns.Compat.Readable(info.quantity)
+		if price and price > 0 and qty and qty > 0 then
+			tiers[#tiers + 1] = { unitPrice = price, quantity = qty }
+			stock = stock + qty
 		end
 	end
-	if best then
-		PriceEngine.RecordPrice(itemID, best)
-		readyListing = {
-			itemID = itemID, isCommodity = true, unitPrice = best,
-			quantity = totalStock, listingCount = n,
-			readyAt = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0,
-		}
-		if not scan.running or searchState.itemID == itemID then
-			searchState = { itemID = itemID, status = "ready", name = (ns.Compat and ns.Compat.GetItemName(itemID)) or "", stock = totalStock }
-			ns.Fire("AH_SEARCH_STATE", searchState)
-		end
-		ns.Fire("AH_LISTING_READY", readyListing)
-	else
-		PriceEngine.RecordUnlisted(itemID)
-		if searchState.itemID == itemID then
-			readyListing = nil
-			searchState = { itemID = itemID, status = "empty", name = searchState.name or "", stock = 0 }
-			ns.Fire("AH_SEARCH_STATE", searchState)
-		end
-	end
-	-- Auto-fill quantity in Blizzard's Commodities Buy panel when triggered by Shopping List
-	local want = pendingSearchQty[itemID]
-	if want then
-		pendingSearchQty[itemID] = nil
+	table.sort(tiers, function(a, b) return a.unitPrice < b.unitPrice end)
+	local listing = tiers[1] and {
+		itemID = itemID, isCommodity = true, unitPrice = tiers[1].unitPrice,
+		quantity = stock, listingCount = #tiers, tiers = tiers,
+	}
+	captureSearch(itemID, listing, confirmedEmpty(n, AH.HasFullCommoditySearchResults, itemID))
+	local want = searchState.qty
+	if listing and listing == readyListing and want and want > 0 and want <= stock then
 		local F, M = _G.AuctionHouseFrame, _G.AuctionHouseFrameMixin
 		local ev = M and M.Event and M.Event.CommoditiesQuantitySelectionChanged
 		if ev and F and F.TriggerEvent then
-			ns.After(0, function() pcall(F.TriggerEvent, F, ev, want) end)
+			ns.After(0, function()
+				if listing == readyListing then pcall(F.TriggerEvent, F, ev, want) end
+			end)
 		end
-	end
-	if scan.running and scan.inFlightItemID == itemID then
-		PriceEngine.OnScanResult(itemID, best)
 	end
 end)
 
-ns.RegisterEvent("COMMODITY_PRICE_UPDATED", function(_, _unitPrice, totalPrice)
-	if not pendingCommodityBuy then return end
-	local req = pendingCommodityBuy
-	pendingCommodityBuy = nil
-	local AH = _G.C_AuctionHouse
-	totalPrice = ns.Compat.Readable(totalPrice)
-	if AH and AH.ConfirmCommoditiesPurchase and type(totalPrice) == "number" and totalPrice > 0 then
-		if totalPrice <= (req.maxTotal or totalPrice) then
-			local ok = pcall(AH.ConfirmCommoditiesPurchase, req.itemID, req.qty, totalPrice)
-			if ok then
-				ns.Fire("AH_PURCHASE_SENT", req.itemID, req.qty, totalPrice)
-			end
-		else
-			ns.Print("商品价格发生较大波动，已出于安全取消自动确认，请手动核对。")
-		end
+ns.RegisterEvent("COMMODITY_PRICE_UPDATED", function(_, _, totalPrice)
+	local req = pendingPurchase
+	if not req or req.auctionID or req.status == "submitted" then return end
+	local total = ns.Compat.Readable(totalPrice)
+	if type(total) ~= "number" or total <= 0 or not enoughMoney(total) then
+		completePurchase(req, "failed")
+		return
+	end
+	req.total, req.status = total, "quoted"
+	purchaseTimeout(req)
+	ns.Fire("AH_PURCHASE_STATE", req)
+end)
+
+ns.RegisterEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", function(_, auctionID)
+	local req = pendingPurchase
+	if req and req.status == "submitted" and req.auctionID and req.auctionID == ns.Compat.Readable(auctionID) then
+		completePurchase(req, "success")
 	end
 end)
+
+-- COMMODITY_PURCHASE_SUCCEEDED has no identifying payload. A success from
+-- another addon or the Blizzard UI must not be assigned to this cart row.
+ns.RegisterEvent("COMMODITY_PURCHASED", function(_, itemID, qty)
+	local req = pendingPurchase
+	if req and req.status == "submitted" and not req.auctionID
+		and req.itemID == ns.Compat.Readable(itemID) and req.qty == ns.Compat.Readable(qty) then
+		completePurchase(req, "success")
+	end
+end)
+
+local function commodityFailed()
+	local req = pendingPurchase
+	-- An unkeyed failure can also come from another purchase in the native UI.
+	-- After submission keep the order blocked until the player has checked it.
+	if req and not req.auctionID then
+		completePurchase(req, req.status == "submitted" and "unknown" or "failed")
+	end
+end
+ns.RegisterEvent("COMMODITY_PURCHASE_FAILED", commodityFailed)
+ns.RegisterEvent("COMMODITY_PRICE_UNAVAILABLE", commodityFailed)
+ns.RegisterEvent("COMMODITY_PRICE_UNAVAILABLE_SELF_FOUND", commodityFailed)
 
 ns.RegisterEvent("ITEM_SEARCH_RESULTS_UPDATED", function(_, itemKey)
 	local AH = _G.C_AuctionHouse
-	local itemID = type(itemKey) == "table" and ns.Compat.Readable(itemKey.itemID) or nil
+	local itemID = type(itemKey) == "table" and ns.Compat.Readable(itemKey.itemID)
 	if not (itemID and AH and AH.GetNumItemSearchResults and AH.GetItemSearchResultInfo) then return end
-	local n = ns.Compat.Readable(AH.GetNumItemSearchResults(itemKey)) or 0
-	local best, bestAuctionID, bestBuyout = nil, nil, nil
-	local validCount = 0
+	local n = ns.Compat.Readable(AH.GetNumItemSearchResults(itemKey))
+	if type(n) ~= "number" then return end
+	local best, auctionID, count = nil, nil, 0
 	for i = 1, n do
 		local info = AH.GetItemSearchResultInfo(itemKey, i)
-		if type(info) == "table" then
-			local price = info.buyoutAmount or info.minBid
-			if price and price > 0 then
-				validCount = validCount + 1
-				if not best or price < best then
-					best = price
-					if info.buyoutAmount and info.buyoutAmount > 0 and info.auctionID then
-						bestAuctionID = info.auctionID
-						bestBuyout = info.buyoutAmount
-					end
-				end
-			end
+		local price = info and ns.Compat.Readable(info.buyoutAmount)
+		local id = info and ns.Compat.Readable(info.auctionID)
+		if price and price > 0 and id then
+			count = count + 1
+			if not best or price < best then best, auctionID = price, id end
 		end
 	end
-	if best then
-		PriceEngine.RecordPrice(itemID, best)
-		readyListing = {
-			itemID = itemID, isCommodity = false,
-			auctionID = bestAuctionID, buyoutAmount = bestBuyout or best, unitPrice = best,
-			quantity = validCount, listingCount = validCount,
-			itemKey = itemKey,
-			readyAt = (ns.Compat and ns.Compat.Now and ns.Compat.Now()) or 0,
-		}
-		if not scan.running or searchState.itemID == itemID then
-			searchState = { itemID = itemID, status = "ready", name = (ns.Compat and ns.Compat.GetItemName(itemID)) or "", stock = validCount }
-			ns.Fire("AH_SEARCH_STATE", searchState)
-		end
-		ns.Fire("AH_LISTING_READY", readyListing)
-	else
-		PriceEngine.RecordUnlisted(itemID)
-		if searchState.itemID == itemID then
-			readyListing = nil
-			searchState = { itemID = itemID, status = "empty", name = searchState.name or "", stock = 0 }
-			ns.Fire("AH_SEARCH_STATE", searchState)
-		end
-	end
-	pendingSearchQty[itemID] = nil
-	if scan.running and scan.inFlightItemID == itemID then
-		PriceEngine.OnScanResult(itemID, best)
-	end
+	captureSearch(itemID, best and {
+		itemID = itemID, isCommodity = false, auctionID = auctionID, buyoutAmount = best,
+		unitPrice = best, quantity = count, listingCount = count, itemKey = itemKey,
+	}, confirmedEmpty(n, AH.HasFullItemSearchResults, itemKey))
 end)
 
 local function ingestBrowseBatch(entries, isActiveBrowse)
 	local minByItem = {}
-	local targetID = (not isActiveBrowse and scan.running) and scan.inFlightItemID or nil
+	local targetID = (not isActiveBrowse and scan.running and scan.usesBrowse) and scan.inFlightItemID or nil
 	local foundPrice = nil
 	for _, info in ipairs(entries) do
 		local iid = type(info) == "table" and info.itemKey and ns.Compat.Readable(info.itemKey.itemID) or nil
@@ -893,7 +1013,6 @@ local function ingestBrowseBatch(entries, isActiveBrowse)
 			if not prev then
 				browse.seenIDs[iid] = mp
 				browse.recorded = browse.recorded + 1
-				browse.catSeenCount = browse.catSeenCount + 1
 				PriceEngine.RecordPrice(iid, mp, true)
 				anyRecorded = true
 			elseif mp < prev then
@@ -909,67 +1028,69 @@ local function ingestBrowseBatch(entries, isActiveBrowse)
 	return anyRecorded, foundPrice
 end
 
-ns.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function()
+local function browseEntries(added)
+	if type(added) == "table" and #added > 0 then return added end
 	local AH = _G.C_AuctionHouse
-	if not (AH and AH.GetNumBrowseResults and AH.GetBrowseResultInfo) then return end
-	local n = ns.Compat.Readable(AH.GetNumBrowseResults()) or 0
+	if not AH then return end
+	if AH.GetBrowseResults then
+		local ok, entries = pcall(AH.GetBrowseResults)
+		if ok and type(entries) == "table" then return entries end
+	end
+	if not (AH.GetNumBrowseResults and AH.GetBrowseResultInfo) then return end
 	local entries = {}
-	for i = 1, n do
+	for i = 1, ns.Compat.Readable(AH.GetNumBrowseResults()) or 0 do
 		entries[#entries + 1] = AH.GetBrowseResultInfo(i)
 	end
+	return entries
+end
 
+local function matchesCategory(entries, category)
+	if #entries == 0 then return true end
+	local known = false
+	for _, info in ipairs(entries) do
+		local iid = info.itemKey and ns.Compat.Readable(info.itemKey.itemID)
+		local item = ns.Items and ns.Items[iid]
+		local cls = item and item.cls
+		if not cls and iid then
+			local instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+			if instant then cls = select(6, instant(iid)) end
+		end
+		if cls and cls ~= category.classID then return false end
+		if cls then known = true end
+	end
+	return known
+end
+
+local function captureBrowse(entries)
+	if not entries then return end
 	if browse.running and browse.inFlight then
+		if not matchesCategory(entries, browse.categories[browse.catIdx]) then return end
 		browse.page = browse.page + 1
-		browse.lastBrowseLen = n
 		ingestBrowseBatch(entries, true)
 		advanceBrowsePage()
 		return
 	end
-
-	local targetID = scan.running and scan.inFlightItemID or nil
+	local targetID = scan.running and scan.usesBrowse and scan.inFlightItemID or nil
 	local anyRecorded, foundPrice = ingestBrowseBatch(entries, false)
-	if targetID then
+	if targetID and foundPrice then
 		PriceEngine.OnScanResult(targetID, foundPrice)
-	elseif anyRecorded then
+	elseif anyRecorded and not PriceEngine.IsScanning() then
 		ns.Fire("AUDIT_DIRTY", "ah_browse_passive")
 	end
+end
+
+ns.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function()
+	captureBrowse(browseEntries())
 end)
 
-ns.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function(_, addedBrowseResults)
-	local AH = _G.C_AuctionHouse
-	local entries = {}
-	if type(addedBrowseResults) == "table" and #addedBrowseResults > 0 then
-		entries = addedBrowseResults
-	elseif AH and AH.GetNumBrowseResults and AH.GetBrowseResultInfo then
-		local n = ns.Compat.Readable(AH.GetNumBrowseResults()) or 0
-		local startIdx = (browse.running and browse.lastBrowseLen or 0) + 1
-		for i = startIdx, n do
-			entries[#entries + 1] = AH.GetBrowseResultInfo(i)
-		end
-	end
-
-	if browse.running and browse.inFlight then
-		browse.page = browse.page + 1
-		if AH and AH.GetNumBrowseResults then
-			browse.lastBrowseLen = ns.Compat.Readable(AH.GetNumBrowseResults()) or browse.lastBrowseLen
-		end
-		local anyRecorded = ingestBrowseBatch(entries, true)
-		if anyRecorded and (browse.page % 3 == 0) then
-			ns.Fire("AUDIT_DIRTY", "ah_browse_tick")
-		end
-		advanceBrowsePage()
-		return
-	end
-
-	local anyRecorded = ingestBrowseBatch(entries, false)
-	if anyRecorded then
-		ns.Fire("AUDIT_DIRTY", "ah_browse_passive")
-	end
+ns.RegisterEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function(_, added)
+	captureBrowse(browseEntries(added))
 end)
 
 ns.RegisterEvent("ITEM_KEY_ITEM_INFO_RECEIVED", function(_, itemID)
 	if keyWaitItemID and itemID == keyWaitItemID then
-		openAHItemNative(itemID)
+		local ok, opened = pcall(openAHItemNative, itemID)
+		if not ok or not opened then searchFailed() end
 	end
 end)
 
@@ -993,8 +1114,7 @@ end)
 ns.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
 	keyWaitItemID = nil
 	readyListing = nil
-	pendingCommodityBuy = nil
-	pendingSearchQty = {}
+	if pendingPurchase then completePurchase(pendingPurchase, pendingPurchase.status == "submitted" and "unknown" or "failed") end
 	searchState = { itemID = nil, status = "idle", name = "", stock = 0 }
 	if PriceEngine.IsScanning() then
 		PriceEngine.CancelScan()

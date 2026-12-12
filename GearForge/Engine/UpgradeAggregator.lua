@@ -13,17 +13,55 @@ local ipairs = ipairs
 local lastReport = nil
 local dirtyPending = false
 
-function UpgradeAggregator.RunAudit(overrideOpts)
-	local snapshot = ns.GearInspector.BuildSnapshot(overrideOpts)
-	local questList, coveredSlots = ns.QuestUpgradeEngine.Scan(snapshot, overrideOpts)
+local function updateFoodAction(topActions, consumableReport)
+	for i = #topActions, 1, -1 do
+		if topActions[i].kind == "food" then table.remove(topActions, i) end
+	end
+	-- Add #1 missing food / consumable buff
+	for _, fd in ipairs(consumableReport.items) do
+		if fd.status ~= "ok" then
+			topActions[#topActions + 1] = {
+				id = "food_" .. fd.id,
+				kind = "food",
+				accent = "amber",
+				title = string.format("%s · 【%s】", fd.category, fd.name),
+				sub = fd.statusText .. " · " .. (fd.costNote or fd.effect),
+				badgeTop = "缺Buff",
+				badgeSub = fd.category,
+				itemID = fd.itemID,
+				priority = 32,
+				actionKind = fd.preferCraft and "open_prof" or "ah",
+				profKey = fd.profKey,
+			}
+			break
+		end
+	end
+
+	table.sort(topActions, function(a, b)
+		return (a.priority or 0) > (b.priority or 0)
+	end)
+end
+
+local function buildReport(overrideOpts, previous)
+	local snapshot, questList, coveredSlots
+	if previous then
+		-- Price and money changes do not change equipment, quest or dungeon eligibility.
+		snapshot = {}
+		for k,v in pairs(previous.snapshot) do snapshot[k] = v end
+		snapshot.money, snapshot.moneyKnown = ns.Compat.GetMoney()
+		questList, coveredSlots = previous.quests, previous.coveredSlots
+	else
+		snapshot = ns.GearInspector.BuildSnapshot(overrideOpts)
+		questList, coveredSlots = ns.QuestUpgradeEngine.Scan(snapshot, overrideOpts)
+	end
 	local ahReport = ns.AHUpgradeScanner.Scan(snapshot, coveredSlots, overrideOpts)
 	local enchantReport = ns.EnchantAdvisor.Audit(snapshot, overrideOpts)
 	local consumableReport = ns.ConsumableAdvisor.Audit(snapshot, overrideOpts)
 	local campReport = ns.CampAdvisor.Audit(snapshot, overrideOpts)
-	local dungeonReport = (ns.DungeonAdvisor and ns.DungeonAdvisor.Rank)
+	local dungeonReport = previous and previous.dungeons or (ns.DungeonAdvisor and ns.DungeonAdvisor.Rank)
 		and ns.DungeonAdvisor.Rank(snapshot, questList, overrideOpts)
 		or { list = {}, best = nil, totalDungeons = 0 }
-	local questRoutes = (ns.DungeonAdvisor and ns.DungeonAdvisor.SummarizeQuests)
+	local questRoutes = previous and previous.questRoutes or (ns.DungeonAdvisor and ns.DungeonAdvisor.SummarizeQuests)
 		and ns.DungeonAdvisor.SummarizeQuests(snapshot, questList)
 		or { items = {}, zones = {}, totalQuests = 0, slotsCovered = 0, totalGainPct = 0 }
 	local ahRoutes = (ns.DungeonAdvisor and ns.DungeonAdvisor.SummarizeAH)
@@ -82,7 +120,7 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 				questID = q.questID,
 				navTarget = q.navTarget,
 				priority = q.priority,
-				actionKind = "nav",
+				actionKind = q.navTarget and "nav" or "tip",
 			}
 		end
 	end
@@ -96,7 +134,7 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 				accent = "amber",
 				title = string.format("%s附魔 · 【%s】（%s）", e.slotLabel, e.recShort or e.recName, e.curEnchantName),
 				sub = string.format("%s · %s%s", e.tierLabel, e.recEffect or "",
-					e.matCost and (" · 材料约 " .. ns.Compat.FormatMoneyPlain(e.matCost)) or ""),
+					e.matCost and e.matCost > 0 and (" · 缺口约 " .. ns.Compat.FormatMoneyPlain(e.matCost)) or ""),
 				badgeTop = "补缺口",
 				badgeSub = "附魔提升",
 				slotID = e.slotID,
@@ -126,29 +164,7 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 		break
 	end
 
-	-- Add #1 missing food / consumable buff
-	for _, fd in ipairs(consumableReport.items) do
-		if fd.status ~= "ok" then
-			topActions[#topActions + 1] = {
-				id = "food_" .. fd.id,
-				kind = "food",
-				accent = "amber",
-				title = string.format("%s · 【%s】", fd.category, fd.name),
-				sub = fd.statusText .. " · " .. (fd.costNote or fd.effect),
-				badgeTop = "缺Buff",
-				badgeSub = fd.category,
-				itemID = fd.itemID,
-				priority = 32,
-				actionKind = fd.preferCraft and "open_prof" or "ah",
-				profKey = fd.profKey,
-			}
-			break
-		end
-	end
-
-	table.sort(topActions, function(a, b)
-		return (a.priority or 0) > (b.priority or 0)
-	end)
+	updateFoodAction(topActions, consumableReport)
 
 	-- 3. Build Discreet Idle HintBanner Items (strictly max 2 ultra-high-value rows!)
 	local hintItems = {}
@@ -159,9 +175,9 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 			text = (hero.kind == "quest")
 				and string.format("可取任务神装 |cff42D4C4%s|r |cff58C98F+%d%%|r", hero.itemName, hero.gainPct)
 				or string.format("AH 性价比装绑 |cffF2AA61%s|r |cff58C98F+%d%%|r", hero.itemName, hero.gainPct),
-			actionLabel = (hero.kind == "quest") and "去获取" or "去拍卖行",
+			actionLabel = (hero.kind == "quest") and (hero.navTarget and "去获取" or "查看说明") or "去拍卖行",
 			navTarget = hero.navTarget,
-			actionKind = (hero.kind == "quest") and "nav" or "ah",
+			actionKind = (hero.kind == "quest") and (hero.navTarget and "nav" or "tip") or "ah",
 			itemID = hero.itemID,
 		}
 	end
@@ -198,7 +214,7 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 
 	local totalHighValue = (hero and 1 or 0) + #topActions
 
-	lastReport = {
+	local report = {
 		snapshot = snapshot,
 		quests = questList,
 		coveredSlots = coveredSlots,
@@ -218,46 +234,75 @@ function UpgradeAggregator.RunAudit(overrideOpts)
 	}
 
 	if ns.SlotCatalog and ns.SlotCatalog.BuildSlotSummaries then
-		local summaries, bestSlotID = ns.SlotCatalog.BuildSlotSummaries(lastReport, overrideOpts)
-		lastReport.slotSummaries = summaries
-		lastReport.bestSlotID = bestSlotID
+		local summaries, bestSlotID = ns.SlotCatalog.BuildSlotSummaries(report, overrideOpts)
+		report.slotSummaries = summaries
+		report.bestSlotID = bestSlotID
 	end
 	if ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist then
-		lastReport.bis = ns.SlotCatalog.GetBisChecklist(lastReport, nil, overrideOpts)
+		report.bis = ns.SlotCatalog.GetBisChecklist(report, nil, overrideOpts)
 	end
 
 	-- Persist current character's BOE/enchant-mat/consumable watchlist into account-level sharedWatchlist
-	if not overrideOpts and ns.AHUpgradeScanner and ns.AHUpgradeScanner.SaveCharWatchlist then
-		ns.AHUpgradeScanner.SaveCharWatchlist(lastReport)
+	if not previous and not overrideOpts and ns.AHUpgradeScanner and ns.AHUpgradeScanner.SaveCharWatchlist then
+		ns.AHUpgradeScanner.SaveCharWatchlist(report)
 	end
 
+	return report
+end
+
+local liveReport = false
+function UpgradeAggregator.RunAudit(overrideOpts, reuseGear)
+	local previous = reuseGear and liveReport and not overrideOpts and lastReport or nil
+	lastReport = ns.Compat.WithAuditReads(buildReport, overrideOpts, previous)
+	liveReport = not overrideOpts
 	ns.Fire("AUDIT_UPDATED", lastReport)
 	return lastReport
 end
 
 function UpgradeAggregator.GetReport()
-	if not lastReport then
-		return UpgradeAggregator.RunAudit()
-	end
-	return lastReport
+	return lastReport or UpgradeAggregator.RunAudit()
 end
 
-ns.On("AUDIT_DIRTY", function()
+local function refreshBuffs()
+	-- An initial audit is already scheduled on login. Do not build a report for an
+	-- aura event before login or while the player has no live snapshot.
+	if not (lastReport and liveReport) then return end
+	local cons, camp = lastReport.consumables, lastReport.camp
+	if not ns.ConsumableAdvisor.RefreshBuffs(cons) then return end
+	if camp.buffActive ~= cons.campBuffActive then
+		camp.buffActive = cons.campBuffActive
+		for _, row in ipairs(camp.items) do
+			if row.id == "camp_buff" and row.owned ~= camp.buffActive then
+				row.owned = camp.buffActive
+				row.statusText = row.owned and "增益激活中" or "当前无营地Buff"
+				camp.doneCount = camp.doneCount + (row.owned and 1 or -1)
+			end
+		end
+	end
+	updateFoodAction(lastReport.topActions, cons)
+	lastReport.totalHighValue = (lastReport.hero and 1 or 0) + #lastReport.topActions
+	ns.Fire("BUFFS_UPDATED", lastReport)
+end
+
+-- Accumulate the broadest dirty scope, even if a cheaper event was queued first.
+local scope = 0
+local function scheduleAudit(reason)
+	local pricesOnly = reason == "PLAYER_MONEY" or reason == "budget_changed"
+		or (type(reason) == "string" and reason:match("^ah_"))
+	local need = reason == "UNIT_AURA" and 1 or (pricesOnly and 2 or 3)
+	scope = math.max(scope, need)
 	if dirtyPending then return end
 	dirtyPending = true
 	ns.After(0.18, function()
-		dirtyPending = false
-		UpgradeAggregator.RunAudit()
+		local pending = scope
+		scope, dirtyPending = 0, false
+		if pending == 1 then refreshBuffs()
+		else UpgradeAggregator.RunAudit(nil, pending == 2) end
 	end)
-end)
+end
 
--- Whenever a single item price or out-of-stock status updates outside a batch scan, refresh audit cleanly
+ns.On("AUDIT_DIRTY", scheduleAudit)
 ns.On("PRICE_UPDATED", function()
 	if ns.PriceEngine and ns.PriceEngine.IsScanning and ns.PriceEngine.IsScanning() then return end
-	if dirtyPending then return end
-	dirtyPending = true
-	ns.After(0.18, function()
-		dirtyPending = false
-		UpgradeAggregator.RunAudit()
-	end)
+	scheduleAudit("ah_price")
 end)

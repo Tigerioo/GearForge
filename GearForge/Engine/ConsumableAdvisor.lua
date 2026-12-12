@@ -485,7 +485,9 @@ local function buildFoodEntry(fd, ctx)
 	local ahUnit = ctx.priceFn(fd.itemID)
 	local isOut = (not ahUnit) and ctx.outOfStockFn(fd.itemID)
 	local cookUnit = computeCraftCost(fd.mats, fd.yield, ctx.priceFn)
-	local canCook = (fd.reqSkill and fd.reqSkill > 0) and (ctx.cookRank >= fd.reqSkill)
+	local enoughSkill = fd.reqSkill and fd.reqSkill > 0 and ctx.cookRank >= fd.reqSkill
+	local learned = enoughSkill and ctx.recipeKnown(fd.spellID)
+	local canCook = learned == true
 
 	local preferCraft = false
 	local saveCopper = 0
@@ -524,7 +526,7 @@ local function buildFoodEntry(fd, ctx)
 	end
 
 	local vScore = computeValueScore(power, effPrice)
-	local active = (not fd.stack) and ctx.hasFoodBuff
+
 
 	return {
 		id = "food",
@@ -532,6 +534,9 @@ local function buildFoodEntry(fd, ctx)
 		category = fd.stack and "可叠加酒饮" or "烹饪食物",
 		itemID = fd.itemID,
 		spellID = fd.spellID,
+		auraID = fd.auraID,
+		mats = fd.mats,
+		recipePending = enoughSkill and learned == nil,
 		name = fd.name,
 		reqLv = fd.reqLv or 1,
 		effect = effDesc .. " (" .. tostring(fd.reqLv or 1) .. "级+)",
@@ -539,11 +544,7 @@ local function buildFoodEntry(fd, ctx)
 		stats = stats,
 		powerScore = power,
 		valueScore = vScore,
-		buffActive = active,
-		buffName = ctx.foodBuffName,
 		bagCount = inBag,
-		status = active and "ok" or (inBag > 0 and "eat" or "missing"),
-		statusText = active and "进食Buff生效" or (inBag > 0 and ("背包 " .. inBag .. " 个") or (ahUnit and ("AH " .. C.FormatMoneyPlain(ahUnit)) or (isOut and "无货" or "待扫价"))),
 		ahUnitPrice = ahUnit,
 		isOutOfStock = isOut,
 		craftUnitPrice = cookUnit,
@@ -552,7 +553,7 @@ local function buildFoodEntry(fd, ctx)
 		canCraft = canCook,
 		preferCraft = preferCraft,
 		profKey = canCook and "cooking" or nil,
-		costNote = costNote,
+		costNote = costNote .. (enoughSkill and learned == nil and " · 配方待核实" or ""),
 		actionLabel = preferCraft and "自烹更省 · 打开烹饪" or "去拍卖行购买",
 		stack = fd.stack and true or false,
 		forever = fd.forever and true or false,
@@ -578,7 +579,9 @@ local function buildCombatEntry(cb, ctx)
 	local isOut = (not ahUnit) and ctx.outOfStockFn(cb.itemID)
 	local craftUnit = computeCraftCost(cb.mats, cb.yield, ctx.priceFn)
 	local profRank = (cb.prof and ctx.profs[cb.prof] and ctx.profs[cb.prof].rank) or 0
-	local canCraft = (cb.prof ~= nil) and (profRank >= (cb.reqSkill or 1))
+	local enoughSkill = cb.prof ~= nil and profRank >= (cb.reqSkill or 1)
+	local learned = enoughSkill and ctx.recipeKnown(cb.spellID)
+	local canCraft = learned == true
 
 	local preferCraft = false
 	local saveCopper = 0
@@ -617,7 +620,7 @@ local function buildCombatEntry(cb, ctx)
 		or (cb.kind == "elixir" and "战斗药剂")
 		or (cb.kind == "scroll" and "属性卷轴")
 		or "武器增益"
-	local active = (grp == "elixir" and ctx.hasElixirBuff) or (cb.kind == "weapon" and ctx.hasWeapBuff) or false
+
 	local effDesc = (live and live.desc and live.desc ~= "") and live.desc or (cb.desc or "战斗增益")
 	local vScore = computeValueScore(power, effPrice)
 
@@ -627,6 +630,9 @@ local function buildCombatEntry(cb, ctx)
 		category = catLabel,
 		itemID = cb.itemID,
 		spellID = cb.spellID,
+		auraID = cb.auraID,
+		mats = cb.mats,
+		recipePending = enoughSkill and learned == nil,
 		name = cb.name,
 		reqLv = cb.reqLv or 1,
 		effect = effDesc .. " (" .. tostring(cb.reqLv or 1) .. "级+)",
@@ -634,12 +640,7 @@ local function buildCombatEntry(cb, ctx)
 		stats = stats,
 		powerScore = power,
 		valueScore = vScore,
-		buffActive = active,
-		buffName = (grp == "elixir") and ctx.elixirBuffName or nil,
 		bagCount = inBag,
-		status = active and "ok" or (inBag > 0 and "eat" or "missing"),
-		statusText = active and (grp == "elixir" and "药剂生效中" or "武器已涂抹")
-			or (inBag > 0 and ("背包 " .. inBag .. " 个") or (ahUnit and ("AH " .. C.FormatMoneyPlain(ahUnit)) or (isOut and "无货" or "待扫价"))),
 		ahUnitPrice = ahUnit,
 		isOutOfStock = isOut,
 		craftUnitPrice = craftUnit,
@@ -648,7 +649,7 @@ local function buildCombatEntry(cb, ctx)
 		canCraft = canCraft,
 		preferCraft = preferCraft,
 		profKey = canCraft and cb.prof or nil,
-		costNote = costNote,
+		costNote = costNote .. (enoughSkill and learned == nil and " · 配方待核实" or ""),
 		actionLabel = preferCraft and "自制更省 · 打开专业" or "去拍卖行购买",
 		forever = cb.forever and true or false,
 		bop = cb.bop and true or false,
@@ -673,22 +674,11 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 	local specRole = (spec and spec.role) or "melee"
 	local profs = snapshot.professions or {}
 
-	local buffs = (opts and opts.buffs) or (C.GetPlayerBuffs and C.GetPlayerBuffs()) or {}
-	local hasMH, hasOH
-	if opts and opts.weaponEnch ~= nil then
-		hasMH, hasOH = opts.weaponEnch, false
-	else
-		hasMH, hasOH = C.HasWeaponTempEnchant()
-	end
 	local priceFn = (opts and opts.getPriceFn) or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
 	local outOfStockFn = (opts and opts.isOutOfStockFn) or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 	local bagCountFn = (opts and opts.getBagCountFn) or function(iid)
 		return C.GetItemCounts(iid, false)
 	end
-
-	local hasFoodBuff, foodBuffName = hasBuffMatching(buffs, FOOD_BUFF_KEYWORDS)
-	local hasElixirBuff, elixirBuffName = hasBuffMatching(buffs, ELIXIR_BUFF_KEYWORDS)
-	local hasWeapBuff = (hasMH == true) or (hasOH == true)
 
 	local ctx = {
 		level = level,
@@ -700,11 +690,7 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 		priceFn = priceFn,
 		outOfStockFn = outOfStockFn,
 		bagCountFn = bagCountFn,
-		hasFoodBuff = hasFoodBuff,
-		foodBuffName = foodBuffName,
-		hasElixirBuff = hasElixirBuff,
-		elixirBuffName = elixirBuffName,
-		hasWeapBuff = hasWeapBuff,
+		recipeKnown = (opts and opts.isRecipeKnownFn) or C.IsRecipeKnown,
 	}
 
 	-- 1. Evaluate ALL beneficial foods & stackable drinks usable at current level
@@ -755,20 +741,17 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 	end
 	bestWeapon = bestWeapon or weapons[1]
 
+	-- Summary rows describe the group. Keep item-level status independent.
 	local summaryItems = {}
-	local missingBuffCount = 0
-	if bestFood then
-		summaryItems[#summaryItems + 1] = bestFood
-		if not hasFoodBuff then missingBuffCount = missingBuffCount + 1 end
+	local function addSummary(entry)
+		if not entry then return end
+		local copy = {}
+		for k,v in pairs(entry) do copy[k] = v end
+		summaryItems[#summaryItems + 1] = copy
 	end
-	if bestElixir then
-		summaryItems[#summaryItems + 1] = bestElixir
-		if not hasElixirBuff then missingBuffCount = missingBuffCount + 1 end
-	end
-	if bestWeapon and bestWeapon.id == "weapon_oil" then
-		summaryItems[#summaryItems + 1] = bestWeapon
-		if not hasWeapBuff then missingBuffCount = missingBuffCount + 1 end
-	end
+	addSummary(bestFood)
+	addSummary(bestElixir)
+	if bestWeapon and bestWeapon.id == "weapon_oil" then addSummary(bestWeapon) end
 
 	local allList = {}
 	for _, it in ipairs(foods) do
@@ -818,36 +801,19 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 		end
 	end
 
-	local campBuffActive = false
-	if opts and opts.campBuffActive ~= nil then
-		campBuffActive = (opts.campBuffActive == true)
-	elseif C.HasBuffSpellID then
-		campBuffActive = C.HasBuffSpellID(1229741)
-	end
-	if not campBuffActive then
-		local mCamp = hasBuffMatching(buffs, BUFF_SLOT_BY_KEY.camp_buff.keywords)
-		if mCamp then campBuffActive = true end
-	end
-
 	local prof = ns.Weights and ns.Weights.GetProficiency and ns.Weights.GetProficiency(snapshot.classFile)
 	local canDW = (prof and level >= (prof.dualWieldLv or 99)) and (specRole == "melee" or specRole == "agility")
 
 	local loadoutSlots = {}
-	local activeSlotCount = 0
 	local inBagSlotCount = 0
 	for _, def in ipairs(BUFF_SLOT_DEFS) do
 		if def.key == "camp_buff" then
-			local st = campBuffActive and "active" or "missing"
-			if campBuffActive then activeSlotCount = activeSlotCount + 1 end
 			loadoutSlots[#loadoutSlots + 1] = {
 				key = def.key,
 				short = def.short,
 				name = def.name,
 				cat = def.cat,
 				rule = def.rule,
-				active = campBuffActive,
-				activeBuffName = campBuffActive and "营火增益(1小时)" or nil,
-				status = st,
 				itemID = def.itemID,
 				itemName = "营火增益（1小时）",
 				effect = "无限服 1 小时营地全属性/经验增益",
@@ -871,21 +837,6 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 					return (a.itemID or 0) < (b.itemID or 0)
 				end)
 				local best = list[1]
-				-- Detect live active buff specifically for THIS stacking slot
-				local isAct, actName = false, nil
-				if def.key == "weapon_mh" then
-					isAct = hasWeapBuff
-					actName = (hasMH and hasOH) and "主手+副手已涂抹" or (hasMH and "主手已涂抹" or (hasOH and "副手已涂抹" or nil))
-				else
-					isAct, actName = hasBuffMatching(buffs, def.keywords)
-					if not isAct then
-						for _, alt in ipairs(list) do
-							local hit, hnm = hasBuffMatching(buffs, { alt.name })
-							if hit then isAct, actName = true, hnm; break end
-						end
-					end
-				end
-
 				-- Check if ANY item in this slot is already in bags
 				local bagItem, bagCnt = nil, 0
 				for _, alt in ipairs(list) do
@@ -896,8 +847,6 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 					end
 				end
 
-				local slotStatus = isAct and "active" or (bagCnt > 0 and "bag" or "missing")
-				if isAct then activeSlotCount = activeSlotCount + 1 end
 				if bagCnt > 0 then inBagSlotCount = inBagSlotCount + 1 end
 
 				local alts = {}
@@ -911,9 +860,6 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 					name = def.name,
 					cat = def.cat,
 					rule = def.rule,
-					active = isAct,
-					activeBuffName = actName,
-					status = slotStatus,
 					item = best,
 					itemID = best.itemID,
 					itemName = best.name,
@@ -937,13 +883,13 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 	local buffLoadout = {
 		slots = loadoutSlots,
 		maxCount = #loadoutSlots,
-		activeCount = activeSlotCount,
+		activeCount = 0,
 		inBagCount = inBagSlotCount,
 		canDualWield = canDW and true or false,
 		spec = spec,
 	}
 
-	return {
+	local report = {
 		items = summaryItems,
 		foods = foods,
 		elixirs = elixirs,
@@ -960,12 +906,79 @@ function ConsumableAdvisor.Audit(snapshot, opts)
 		weaponPriced = weaponPriced,
 		totalBeneficial = #allList,
 		totalPriced = foodPriced + elixirPriced + weaponPriced,
-		hasFoodBuff = hasFoodBuff,
-		hasElixirBuff = hasElixirBuff,
-		hasWeaponBuff = hasWeapBuff,
-		missingBuffCount = missingBuffCount,
 		buffLoadout = buffLoadout,
 	}
+	ConsumableAdvisor.RefreshBuffs(report, opts)
+	return report
+end
+
+-- Only this pass depends on UNIT_AURA. Reuse the sorted candidates, bags and prices.
+function ConsumableAdvisor.RefreshBuffs(report, opts)
+	if not (report and report.buffLoadout) then return false end
+	local C = ns.Compat
+	local buffs = (opts and opts.buffs) or C.GetPlayerBuffs()
+	local mh, oh
+	if opts and opts.weaponEnch ~= nil then
+		mh, oh = opts.weaponEnch, false
+	else
+		mh, oh = C.HasWeaponTempEnchant()
+	end
+	local activeNames, activeIDs, activeSlots = {}, {}, {}
+	for _, b in ipairs(buffs) do
+		if b.name and b.name ~= "" then activeNames[b.name] = true end
+		if b.spellId and b.spellId > 0 then activeIDs[b.spellId] = b.name or "" end
+	end
+	local changed = false
+	local function updateEntry(it, active, name)
+		if it.buffActive == active and it.buffName == name then return end
+		changed = true
+		it.buffActive, it.buffName = active, name
+		it.status = active and "ok" or (it.bagCount > 0 and "eat" or "missing")
+		it.statusText = active and (name or "增益生效中")
+			or (it.bagCount > 0 and ("背包 " .. it.bagCount .. " 个"))
+			or (it.ahUnitPrice and ("AH " .. C.FormatMoneyPlain(it.ahUnitPrice)))
+			or (it.isOutOfStock and "无货" or "待扫价")
+	end
+
+	-- spellID in the profession tables identifies a recipe, not the resulting aura.
+	for _, it in ipairs(report.all) do
+		local active = (it.auraID and activeIDs[it.auraID] ~= nil) or activeNames[it.name] == true
+		updateEntry(it, active, active and it.name or nil)
+		if active then activeSlots[it.buffSlot] = it.name end
+	end
+	local camp = activeIDs[1229741] ~= nil or C.HasAuraBySpellID(1229741)
+	if opts and opts.campBuffActive ~= nil then camp = opts.campBuffActive end
+	if camp then activeSlots.camp_buff = "营火增益" end
+	if mh or oh then activeSlots.weapon_mh = mh and (oh and "主副手已涂抹" or "主手已涂抹") or "副手已涂抹" end
+	local activeCount = 0
+	for _, sl in ipairs(report.buffLoadout.slots) do
+		local name = activeSlots[sl.key]
+		if not name and sl.key ~= "camp_buff" then
+			local _, matched = hasBuffMatching(buffs, BUFF_SLOT_BY_KEY[sl.key].keywords)
+			name = matched
+		end
+		if sl.activeBuffName ~= name then changed = true end
+		sl.activeBuffName, sl.active = name, name ~= nil
+		sl.status = name and "active" or (sl.bagCount > 0 and "bag" or "missing")
+		if name then activeCount = activeCount + 1 end
+	end
+	report.buffLoadout.activeCount = activeCount
+	report.campBuffActive = camp
+	local food, foodName = hasBuffMatching(buffs, FOOD_BUFF_KEYWORDS)
+	local elixir, elixirName = hasBuffMatching(buffs, ELIXIR_BUFF_KEYWORDS)
+	report.hasFoodBuff = food or activeSlots.well_fed ~= nil
+	report.hasElixirBuff = elixir
+	report.hasWeaponBuff = mh or oh
+	report.missingBuffCount = 0
+	for _, row in ipairs(report.items) do
+		local name
+		if row.group == "food" then name = foodName or activeSlots.well_fed
+		elseif row.group == "elixir" then name = elixirName
+		else name = activeSlots.weapon_mh end
+		updateEntry(row, name ~= nil, name)
+		if not name then report.missingBuffCount = report.missingBuffCount + 1 end
+	end
+	return changed
 end
 
 -- Aggregate combined stats, estimated gold cost, and missing shopping entries for the Simulated Buff Bar
@@ -1048,6 +1061,24 @@ function ConsumableAdvisor.SummarizeLoadout(loadout, disabledSlots)
 end
 
 -- Collect itemIDs ordered by highest stat power first for 1-click AH batch price scanning
+-- Price finished goods first, then the ingredients needed for learned recipes.
+local function scanIDs(items)
+	local ids, seen = {}, {}
+	local function add(id)
+		if id and not seen[id] then
+			seen[id] = true
+			ids[#ids + 1] = id
+		end
+	end
+	for _, it in ipairs(items) do if not it.bop then add(it.itemID) end end
+	for _, it in ipairs(items) do
+		if it.canCraft and not it.bop then
+			for _, mat in ipairs(it.mats or {}) do add(mat[1]) end
+		end
+	end
+	return ids
+end
+
 function ConsumableAdvisor.GetScanItemIDs(categoryKey, report)
 	local rep = report or (ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport())
 	local cons = rep and rep.consumables
@@ -1074,15 +1105,7 @@ function ConsumableAdvisor.GetScanItemIDs(categoryKey, report)
 		return (a.itemID or 0) < (b.itemID or 0)
 	end)
 
-	local ids = {}
-	local seen = {}
-	for _, it in ipairs(ordered) do
-		if it.itemID and not it.bop and not seen[it.itemID] then
-			seen[it.itemID] = true
-			ids[#ids + 1] = it.itemID
-		end
-	end
-	return ids
+	return scanIDs(ordered)
 end
 
 function ConsumableAdvisor.StartScan(categoryKey)
@@ -1122,13 +1145,7 @@ end
 function ConsumableAdvisor.StartScanBuffSlot(slotKey, report)
 	if not (ns.PriceEngine and ns.PriceEngine.StartBatchScan) then return false end
 	local list, slotMeta = ConsumableAdvisor.GetBuffSlotItems(slotKey, report, "power")
-	local ids, seen = {}, {}
-	for _, it in ipairs(list) do
-		if it.itemID and not it.bop and not seen[it.itemID] then
-			seen[it.itemID] = true
-			ids[#ids + 1] = it.itemID
-		end
-	end
+	local ids = scanIDs(list)
 	if #ids == 0 then return false end
 	return ns.PriceEngine.StartBatchScan(ids, (slotMeta and slotMeta.name) or "当前增益槽")
 end

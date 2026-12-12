@@ -8,7 +8,7 @@ Q[9]={name="清理荒野",lvl=15,req=8,side=1,startNpc=233,mapID=1436,x=56.0,y=3
 Q[11]={name="悬赏河爪豺狼人",lvl=10,req=6,side=1,startNpc=963,mapID=1429,x=24.2,y=74.6,rewards={2249,287059},choice=true,pre={76}}
 Q[14]={name="西部荒野人民军",lvl=17,req=9,side=1,startNpc=234,mapID=1436,x=56.2,y=47.5,rewards={1480,1566,12296,270006},choice=true,pre={13}}
 Q[18]={name="潜行者兄弟会",lvl=4,req=2,side=1,startNpc=823,mapID=1429,x=48.0,y=42.9,rewards={1159,1161,2224,5579,5580},choice=true,pre={783}}
-Q[19]={name="萨瑞尔祖恩",lvl=25,req=18,side=1,startNpc=382,mapID=1433,x=28.4,y=48.8,rewards={1276,6093},choice=true,pre={20,98387}}
+Q[19]={name="萨瑞尔祖恩",lvl=25,req=18,side=1,startNpc=382,mapID=1433,x=28.4,y=48.8,rewards={1276,6093},choice=true,preAll={20,98387}}
 Q[31]={name="水栖形态",lvl=16,req=16,side=2,startNpc=11802,mapID=1450,x=56.1,y=30.5,rewards={16608},reqClass=1024,pre={30}}
 Q[38]={name="杂味炖肉",lvl=13,req=9,side=1,startNpc=235,mapID=1436,x=56.3,y=30.6,rewards={2225},pre={36}}
 Q[46]={name="悬赏鱼人",lvl=10,req=7,side=1,startNpc=261,mapID=1429,x=74.0,y=72.1,rewards={1008,1158,4840,276686},choice=true,pre={39}}
@@ -37,18 +37,18 @@ Q[193]={name="猎豹",lvl=40,req=28,side=3,startNpc=718,mapID=1434,x=35.5,y=10.6
 Q[197]={name="猎龙",lvl=43,req=28,side=3,startNpc=715,mapID=1434,x=35.6,y=10.9,rewards={4119},pre={196}}
 Q[202]={name="库尔森上校",lvl=40,req=30,side=1,startNpc=469,mapID=1434,x=38.0,y=3.0,rewards={4127,270070,270071},choice=true,pre={574}}
 Q[204]={name="库尔森的药物",lvl=34,req=30,side=1,startNpc=733,mapID=1434,x=37.9,y=3.3,rewards={4126,4140},choice=true}
-Q[206]={name="麦佐斯",lvl=46,req=30,side=1,startNpc=739,mapID=1434,x=37.8,y=3.5,rewards={4125,270096,270097},choice=true,pre={202,205}}
-Q[208]={name="王牌猎人",lvl=43,req=28,side=3,startNpc=715,mapID=1434,x=35.6,y=10.9,rewards={17686,17687,270084,270085},choice=true,pre={188,193,197}}
+Q[206]={name="麦佐斯",lvl=46,req=30,side=1,startNpc=739,mapID=1434,x=37.8,y=3.5,rewards={4125,270096,270097},choice=true,preAll={202,205}}
+Q[208]={name="王牌猎人",lvl=43,req=28,side=3,startNpc=715,mapID=1434,x=35.6,y=10.9,rewards={17686,17687,270084,270085},choice=true,preAll={188,193,197}}
 Q[213]={name="恶性竞争",lvl=36,req=31,side=3,startNpc=737,mapID=1434,x=27.0,y=77.2,rewards={4121}}
 Q[214]={name="红色丝质面罩",lvl=17,req=14,side=1,startNpc=820,mapID=1436,x=56.6,y=47.3,rewards={2074,2089,6094,270005},choice=true,pre={155}}
-Q[217]={name="保卫国王的领土",lvl=17,req=10,side=1,startNpc=1092,mapID=1432,x=23.1,y=73.8,rewards={1436,1832,6187},choice=true,pre={263,267}}
+Q[217]={name="保卫国王的领土",lvl=17,req=10,side=1,startNpc=1092,mapID=1432,x=23.1,y=73.8,rewards={1436,1832,6187},choice=true,preAll={263,267}}
 Q[218]={name="被窃取的日记",lvl=5,req=1,side=1,startNpc=786,mapID=1426,x=25.0,y=75.7,rewards={5581,6176},choice=true,pre={182}}
 Q[219]={name="失踪人员",lvl=25,req=19,side=1,startNpc=349,mapID=1433,x=23.2,y=12.7,rewards={1275,3431,3555},choice=true}
 Q[223]={name="森林里的狼人",lvl=31,req=23,side=1,startNpc=663,mapID=1431,x=75.4,y=47.8,rewards={1547,2902,5244},choice=true,pre={222}}
 Q[224]={name="保卫国王的领土",lvl=12,req=10,side=1,startNpc=1089,mapID=1432,x=22.0,y=73.1,rewards={287061}}
 Q[231]={name="女儿的爱",lvl=35,req=28,side=1,startNpc=576,mapID=1431,x=74.4,y=46.8,rewards={2000,270051},pre={229}}
 Q[245]={name="蜘蛛的威胁",lvl=21,req=17,side=1,startNpc=888,mapID=1431,x=45.0,y=66.9,rewards={3559}}
-Q[247]={name="完成狩猎",lvl=30,req=20,side=2,startNpc=12696,mapID=1440,x=73.7,y=61.3,rewards={16658},pre={2,23,24}}
+Q[247]={name="完成狩猎",lvl=30,req=20,side=2,startNpc=12696,mapID=1440,x=73.7,y=61.3,rewards={16658},preAll={2,23,24}}
 Q[249]={name="莫甘斯",lvl=27,req=20,side=1,startNpc=313,mapID=1429,x=65.2,y=69.8,rewards={5274,270033,270034},choice=true,startNpcs={313,-31},pre={248}}
 Q[253]={name="藏尸者的妻子",lvl=30,req=20,side=1,startNpc=263,mapID=1431,x=71.9,y=46.6,rewards={3560,270044,6223},choice=true,pre={252}}
 Q[256]={name="通缉令：卓克苏尔",lvl=22,req=17,side=1,startNpc=-256,mapID=1432,x=37.1,y=46.5,rewards={6189,6191,270019,1449},choice=true}
@@ -90,7 +90,7 @@ Q[452]={name="焚木村中的伏击",lvl=15,req=12,side=2,startNpc=2058,mapID=14
 Q[466]={name="火岩矿石",lvl=22,req=20,side=1,startNpc=1377,mapID=1426,x=49.6,y=48.5,rewards={3565}}
 Q[471]={name="学徒的职责",lvl=26,req=18,side=1,startNpc=2094,mapID=1437,x=8.4,y=55.8,rewards={2545,3561},choice=true,pre={484}}
 Q[474]={name="击败纳克罗什",lvl=32,req=23,side=1,startNpc=-1609,mapID=1437,x=47.5,y=47.0,rewards={3209,6194,287067},choice=true,startNpcs={-1609,-630696},pre={465}}
-Q[480]={name="法师的头领",lvl=22,req=10,side=2,startNpc=2121,mapID=1421,x=43.9,y=41.0,rewards={3452,3585},choice=true,pre={479,95981}}
+Q[480]={name="法师的头领",lvl=22,req=10,side=2,startNpc=2121,mapID=1421,x=43.9,y=41.0,rewards={3452,3585},choice=true,preAll={479,95981}}
 Q[483]={name="唤醒圣物",lvl=9,req=4,side=1,startNpc=2078,mapID=1438,x=55.9,y=57.3,rewards={9599,9603},choice=true,pre={476}}
 Q[486]={name="大槌乌萨尔",lvl=12,req=4,side=1,startNpc=2078,mapID=1438,x=55.9,y=57.3,rewards={5459,5587},choice=true,pre={483}}
 Q[491]={name="给比索的魔杖",lvl=18,req=12,side=2,startNpc=-112888,mapID=1421,x=65.3,y=24.7,rewards={3457,3458,3581},choice=true,pre={461}}
@@ -118,7 +118,7 @@ Q[576]={name="海盗的眼睛",lvl=42,req=37,side=3,startNpc=2493,mapID=1434,x=2
 Q[582]={name="猎头行动",lvl=37,req=30,side=2,startNpc=2497,mapID=1434,x=32.1,y=27.8,rewards={4132,4133},choice=true,pre={581}}
 Q[592]={name="拯救耶尼库",lvl=46,req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,rewards={4134,6723},choice=true,pre={591}}
 Q[596]={name="染血的白骨项链",lvl=37,req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,rewards={4135}}
-Q[598]={name="裂骨项链",lvl=42,req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,rewards={4136,4137},choice=true,pre={596,629}}
+Q[598]={name="裂骨项链",lvl=42,req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,rewards={4136,4137},choice=true,preAll={596,629}}
 Q[600]={name="风险投资公司",lvl=41,req=30,side=3,startNpc=2498,mapID=1434,x=27.1,y=77.2,rewards={4128,5253,287071},choice=true,pre={605}}
 Q[608]={name="血帆海盗",lvl=45,req=37,side=3,startNpc=2487,mapID=1434,x=27.1,y=76.9,rewards={4138,270092,270093},choice=true,pre={604}}
 Q[611]={name="海潮的诅咒",lvl=40,req=32,side=1,startNpc=2542,mapID=1434,x=27.2,y=77.6,rewards={4120,270076,270077},choice=true,pre={610}}
@@ -154,7 +154,7 @@ Q[716]={name="有备无患",lvl=42,req=35,side=3,startNpc=2920,mapID=1418,x=25.8
 Q[717]={name="大地的震颤",lvl=50,req=40,side=1,startNpc=2888,mapID=1418,x=61.9,y=54.3,rewards={11193,11194,11195,11196},choice=true,pre={732}}
 Q[719]={name="矮人的工具",lvl=35,req=35,side=1,startNpc=2910,mapID=1418,x=53.4,y=43.4,rewards={4978}}
 Q[733]={name="搜集行动",lvl=40,req=35,side=1,startNpc=2860,mapID=1418,x=53.7,y=43.4,rewards={4652,4653},choice=true,pre={718}}
-Q[737]={name="禁断的知识",lvl=40,req=30,side=3,startNpc=2786,mapID=1455,x=50.5,y=5.8,rewards={4984},startNpcs={2786,2934},pre={735,736}}
+Q[737]={name="禁断的知识",lvl=40,req=30,side=3,startNpc=2786,mapID=1455,x=50.5,y=5.8,rewards={4984},startNpcs={2786,2934},preAny={735,736}}
 Q[739]={name="莫达洛克",lvl=42,req=30,side=1,startNpc=-2875,mapID=1418,x=50.8,y=62.4,rewards={4983},pre={738}}
 Q[741]={name="健忘的勘察员",lvl=20,req=15,side=1,startNpc=2913,mapID=1439,x=37.4,y=41.8,rewards={5629,5630,11936},choice=true,pre={731}}
 Q[744]={name="准备典礼",lvl=11,req=7,side=2,startNpc=2987,mapID=1456,x=37.7,y=59.5,rewards={4967},choice=true}
@@ -162,9 +162,9 @@ Q[757]={name="力量仪祭",lvl=4,req=1,side=2,startNpc=2982,mapID=1412,x=42.5,y
 Q[760]={name="净化蛮鬃之井",lvl=10,req=4,side=2,startNpc=2948,mapID=1412,x=47.4,y=63.6,rewards={3443,4961},choice=true,pre={759}}
 Q[762]={name="邪恶的使者",lvl=44,req=35,side=1,startNpc=2916,mapID=1455,x=77.1,y=11.7,rewards={4987,270088,270089},choice=true,pre={726}}
 Q[765]={name="菲兹普罗克主管",lvl=12,req=5,side=2,startNpc=2988,mapID=1412,x=50.3,y=62.9,rewards={4964,4974},choice=true,pre={751}}
-Q[770]={name="恶魔之伤",lvl=12,req=6,side=2,startNpc=0,mapID=1412,x=0.0,y=0.0,rewards={3079,4971},choice=true}
+Q[770]={name="恶魔之伤",lvl=12,req=6,side=2,startNpc=0,mapID=1412,x=0.0,y=0.0,rewards={3079,4971},choice=true,zoneOnly=true}
 Q[776]={name="大地之母仪祭",lvl=14,req=3,side=2,startNpc=3057,mapID=1456,x=60.1,y=51.7,rewards={4909},pre={775}}
-Q[781]={name="纳拉其营地的危机",lvl=4,req=1,side=2,startNpc=0,mapID=1412,x=0.0,y=0.0,rewards={4911}}
+Q[781]={name="纳拉其营地的危机",lvl=4,req=1,side=2,startNpc=0,mapID=1412,x=0.0,y=0.0,rewards={4911},zoneOnly=true}
 Q[792]={name="邪灵劣魔",lvl=4,req=2,side=2,startNpc=3145,mapID=1411,x=42.8,y=69.1,rewards={4923,4924,4925,5778},reqClass=1247,choice=true}
 Q[793]={name="破碎的联盟",lvl=50,req=40,side=2,startNpc=1068,mapID=1418,x=2.8,y=45.7,rewards={11193,11194,11195,11196},choice=true,pre={782}}
 Q[812]={name="救命如救火",lvl=9,req=7,side=2,startNpc=3190,mapID=1411,x=41.5,y=18.6,rewards={4937},choice=true}
@@ -192,7 +192,7 @@ Q[898]={name="逃离监牢",lvl=20,req=13,side=2,startNpc=3465,mapID=1413,x=61.9
 Q[899]={name="复仇的怒火",lvl=20,req=14,side=2,startNpc=3432,mapID=1413,x=51.9,y=31.6,rewards={5314,6477},choice=true}
 Q[902]={name="什么什么平衡器",lvl=16,req=10,side=3,startNpc=-4141,mapID=1413,x=52.3,y=11.6,rewards={5324,5325},choice=true,pre={901}}
 Q[906]={name="内奸",lvl=25,req=17,side=2,startNpc=3430,mapID=1413,x=44.5,y=59.3,rewards={5316,5317},choice=true,pre={879}}
-Q[909]={name="阿奎尼斯男爵",lvl=30,req=25,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,rewards={16886,16887},choice=true}
+Q[909]={name="阿奎尼斯男爵",lvl=30,req=25,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,rewards={16886,16887},choice=true,zoneOnly=true}
 Q[913]={name="雷鹰的嘶鸣",lvl=20,req=10,side=2,startNpc=3387,mapID=1413,x=44.8,y=59.1,rewards={5302,5306,5299},choice=true,pre={907}}
 Q[914]={name="尖牙德鲁伊",lvl=22,req=10,side=2,startNpc=5770,mapID=1456,x=75.7,y=31.2,rewards={6504,6505,270018},dungeon=true,choice=true,pre={1490}}
 Q[916]={name="树林蜘蛛的毒囊",lvl=4,req=3,side=1,startNpc=2082,mapID=1438,x=57.7,y=41.7,rewards={5392,5393,5586,10544},choice=true}
@@ -226,7 +226,7 @@ Q[1046]={name="莱恩的净化",lvl=30,req=18,side=1,startNpc=3897,mapID=1440,x=
 Q[1048]={name="深入血色修道院",lvl=42,req=33,side=2,startNpc=2425,mapID=1458,x=56.2,y=92.2,rewards={6802,6803,10711},dungeon=true,choice=true}
 Q[1049]={name="堕落者纲要",lvl=38,req=28,side=2,startNpc=3978,mapID=1456,x=34.6,y=47.2,rewards={7747,7749,17508},choice=true}
 Q[1050]={name="泰坦神话",lvl=38,req=28,side=1,startNpc=3979,mapID=1455,x=74.8,y=12.3,rewards={7746},dungeon=true}
-Q[1051]={name="沃瑞尔的复仇",lvl=33,req=25,side=2,startNpc=3981,mapID=1416,x=0.0,y=0.0,rewards={4643,7750,7751},dungeon=true,choice=true}
+Q[1051]={name="沃瑞尔的复仇",lvl=33,req=25,side=2,startNpc=3981,mapID=1416,x=0.0,y=0.0,rewards={4643,7750,7751},dungeon=true,choice=true,entranceKey="SM"}
 Q[1053]={name="以圣光之名",lvl=40,req=34,side=1,startNpc=3980,mapID=1424,x=51.4,y=58.5,rewards={6829,6830,6831,11262},dungeon=true,choice=true,pre={1052}}
 Q[1058]={name="金吉尔的森林魔法",lvl=26,req=20,side=2,startNpc=3995,mapID=1442,x=74.5,y=97.8,rewards={6664,6665},choice=true}
 Q[1059]={name="夺回焦炭谷",lvl=27,req=20,side=1,startNpc=3994,mapID=1442,x=37.0,y=8.0,rewards={6675,6676,270035},choice=true,pre={1057}}
@@ -245,8 +245,8 @@ Q[1137]={name="回复菲兹尔",lvl=38,req=28,side=3,startNpc=4618,mapID=1418,x=
 Q[1138]={name="海中的水果",lvl=17,req=15,side=1,startNpc=10216,mapID=1439,x=36.0,y=45.0,rewards={15405,15406},choice=true}
 Q[1139]={name="意志石板",lvl=45,req=35,side=1,startNpc=2918,mapID=1455,x=77.2,y=10.1,rewards={6723,270095},choice=true,pre={762}}
 Q[1141]={name="钓鱼世家",lvl=14,req=10,side=1,startNpc=10216,mapID=1439,x=36.0,y=45.0,rewards={12225}}
-Q[1142]={name="临终遗言",lvl=30,req=25,side=1,startNpc=4510,mapID=1438,x=0.0,y=0.0,rewards={6751,6752,270047},dungeon=true,choice=true}
-Q[1144]={name="进口商威利克斯",lvl=30,req=22,side=3,startNpc=4508,mapID=1413,x=0.0,y=0.0,rewards={6748,6749,6750,274078},dungeon=true,choice=true}
+Q[1142]={name="临终遗言",lvl=30,req=25,side=1,startNpc=4510,mapID=1438,x=0.0,y=0.0,rewards={6751,6752,270047},dungeon=true,choice=true,entranceKey="RFK"}
+Q[1144]={name="进口商威利克斯",lvl=30,req=22,side=3,startNpc=4508,mapID=1413,x=0.0,y=0.0,rewards={6748,6749,6750,274078},dungeon=true,choice=true,entranceKey="RFK"}
 Q[1153]={name="新的矿石样本",lvl=29,req=25,side=2,startNpc=3433,mapID=1413,x=45.1,y=57.7,rewards={6741},pre={893}}
 Q[1164]={name="科娜塔一家",lvl=36,req=27,side=2,startNpc=4486,mapID=1458,x=63.9,y=49.4,rewards={2032,4443},choice=true}
 Q[1166]={name="莫格穆洛克的任务",lvl=43,req=38,side=2,startNpc=4500,mapID=1445,x=36.2,y=31.5,rewards={10702,270086,270087},choice=true}
@@ -259,17 +259,17 @@ Q[1184]={name="虫群的消息",lvl=35,req=28,side=2,startNpc=3428,mapID=1413,x=
 Q[1189]={name="安全第一",lvl=41,req=29,side=3,startNpc=4708,mapID=1446,x=51.0,y=27.3,rewards={6726,6727},choice=true,pre={1188}}
 Q[1197]={name="神圣之火",lvl=29,req=20,side=2,startNpc=4722,mapID=1441,x=46.1,y=51.6,rewards={6739,6740},choice=true,pre={1196}}
 Q[1199]={name="暮光之锤的末日",lvl=25,req=20,side=1,startNpc=4784,mapID=1457,x=55.2,y=23.9,rewards={6998,7000,270025},choice=true}
-Q[1200]={name="黑暗深渊中的恶魔",lvl=27,req=18,side=1,startNpc=4787,mapID=1438,x=0.0,y=0.0,rewards={7001,7002,270031,270032},dungeon=true,choice=true}
+Q[1200]={name="黑暗深渊中的恶魔",lvl=27,req=18,side=1,startNpc=4787,mapID=1438,x=0.0,y=0.0,rewards={7001,7002,270031,270032},dungeon=true,choice=true,entranceKey="BFD"}
 Q[1203]={name="加尔的剑",lvl=35,req=30,side=3,startNpc=4792,mapID=1445,x=55.4,y=26.2,rewards={9622,270052,5016},choice=true,pre={1206}}
 Q[1258]={name="还有螃蟹！",lvl=40,req=33,side=1,startNpc=4794,mapID=1445,x=66.2,y=45.4,rewards={6801},pre={1204}}
 Q[1267]={name="失踪的使节",lvl=38,req=28,side=1,startNpc=4968,mapID=1445,x=66.3,y=49.0,rewards={6757},pre={1324}}
 Q[1273]={name="盘问雷瑟",lvl=37,req=30,side=2,startNpc=4983,mapID=1445,x=41.4,y=37.1,rewards={6797,6798},choice=true,pre={1269}}
 Q[1275]={name="研究堕落",lvl=24,req=18,side=1,startNpc=8997,mapID=1439,x=38.3,y=43.1,rewards={7003,7004,270021},choice=true}
-Q[1318]={name="戈多克食人魔的事务",lvl=60,req=56,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18366,18367,18368,18369},choice=true}
+Q[1318]={name="戈多克食人魔的事务",lvl=60,req=56,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18366,18367,18368,18369},dungeon=true,choice=true,zoneOnly=true}
 Q[1358]={name="给赫布瑞姆的样本",lvl=15,req=10,side=2,startNpc=5204,mapID=1458,x=49.9,y=68.2,rewards={10637,10638},choice=true,pre={1359}}
 Q[1364]={name="马森的请求",lvl=41,req=37,side=1,startNpc=5386,mapID=1453,x=51.3,y=74.0,rewards={10747,10748},choice=true,pre={1363}}
 Q[1366]={name="悬赏半人马",lvl=31,req=30,side=2,startNpc=5395,mapID=1443,x=56.2,y=59.5,rewards={6780,6784},choice=true,pre={1365}}
-Q[1370]={name="偷取物资",lvl=35,req=30,side=3,startNpc=5397,mapID=1443,x=36.2,y=79.1,rewards={3463},choice=true,pre={1368,1384}}
+Q[1370]={name="偷取物资",lvl=35,req=30,side=3,startNpc=5397,mapID=1443,x=36.2,y=79.1,rewards={3463},choice=true,preAny={1368,1384}}
 Q[1380]={name="赫鲁萨可汗",lvl=42,req=30,side=3,startNpc=5397,mapID=1443,x=36.2,y=79.1,rewards={6773,6774},choice=true,pre={1374}}
 Q[1381]={name="赫鲁萨可汗",lvl=42,req=30,side=3,startNpc=5398,mapID=1443,x=74.9,y=68.1,rewards={6788,6789},choice=true,pre={1375}}
 Q[1383]={name="真言药水",lvl=42,req=37,side=2,startNpc=5414,mapID=1431,x=87.4,y=35.3,rewards={6832,11265},choice=true,pre={1372}}
@@ -278,7 +278,7 @@ Q[1393]={name="加林的逃亡",lvl=38,req=30,side=3,startNpc=5391,mapID=1435,x=
 Q[1394]={name="通过试炼",lvl=36,req=26,side=2,startNpc=4488,mapID=1458,x=57.6,y=65.3,rewards={6804,6806},choice=true,pre={6628}}
 Q[1427]={name="海中的威胁",lvl=43,req=35,side=2,startNpc=5593,mapID=1435,x=83.6,y=80.3,rewards={9678,9679,9680},choice=true,pre={1426}}
 Q[1430]={name="新鲜的螃蟹腿",lvl=44,req=35,side=2,startNpc=5591,mapID=1435,x=44.7,y=57.0,rewards={9682}}
-Q[1436]={name="联盟关系",lvl=33,req=30,side=2,startNpc=5641,mapID=1443,x=52.5,y=54.3,rewards={6744,6745},choice=true,pre={1434,1435}}
+Q[1436]={name="联盟关系",lvl=33,req=30,side=2,startNpc=5641,mapID=1443,x=52.5,y=54.3,rewards={6744,6745},choice=true,preAll={1434,1435}}
 Q[1440]={name="回复瓦拉里尔",lvl=33,req=30,side=1,startNpc=5644,mapID=1443,x=54.8,y=26.2,rewards={9687,9698,9699,11884},choice=true,pre={1439}}
 Q[1444]={name="向费泽鲁尔复命",lvl=44,req=38,side=2,startNpc=5598,mapID=1425,x=33.6,y=75.2,rewards={11123,11124},choice=true,pre={1429}}
 Q[1446]={name="预言者迦玛兰",lvl=53,req=38,side=3,startNpc=5598,mapID=1425,x=33.6,y=75.2,rewards={11123,11124},choice=true}
@@ -287,7 +287,7 @@ Q[1467]={name="寻物公司的委托",lvl=40,req=30,side=1,startNpc=5638,mapID=1
 Q[1486]={name="变异皮革",lvl=17,req=13,side=3,startNpc=5767,mapID=1414,x=51.9,y=55.4,rewards={6480}}
 Q[1487]={name="清除变异者",lvl=21,req=15,side=3,startNpc=5768,mapID=1414,x=51.9,y=55.4,rewards={6481,8071},choice=true}
 Q[1488]={name="堕落者",lvl=40,req=26,side=2,startNpc=5641,mapID=1443,x=52.5,y=54.3,rewards={6746,6747},choice=true,pre={1484}}
-Q[1499]={name="邪灵劣魔",lvl=4,req=1,side=2,startNpc=5765,mapID=1411,x=42.6,y=68.9,rewards={4925,5778},reqClass=256,choice=true,pre={1470,1485}}
+Q[1499]={name="邪灵劣魔",lvl=4,req=1,side=2,startNpc=5765,mapID=1411,x=42.6,y=68.9,rewards={4925,5778},reqClass=256,choice=true,preAny={1470,1485}}
 Q[1503]={name="锻造好的钢锭",lvl=10,req=10,side=2,startNpc=5878,mapID=1413,x=57.2,y=30.3,rewards={7326,7327,7328,7329},reqClass=1,choice=true,pre={1502}}
 Q[1560]={name="图加的任务",lvl=50,req=40,side=3,startNpc=5955,mapID=1446,x=67.0,y=25.4,rewards={9638},choice=true}
 Q[1652]={name="勇气之书",lvl=25,req=20,side=1,startNpc=6182,mapID=1436,x=41.5,y=88.8,rewards={9607},reqClass=2,pre={1651}}
@@ -315,7 +315,7 @@ Q[1884]={name="魂能骨堆",lvl=10,req=10,side=2,startNpc=5880,mapID=1411,x=56.
 Q[1941]={name="法纹长袍",lvl=15,req=15,side=1,startNpc=1309,mapID=1453,x=51.9,y=83.6,rewards={7509},reqClass=128,pre={1921}}
 Q[1942]={name="星结之衣",lvl=26,req=26,side=1,startNpc=1309,mapID=1453,x=51.9,y=83.6,rewards={7511,9516},reqClass=128,choice=true,pre={1940}}
 Q[1946]={name="虚灵长袍",lvl=26,req=26,side=2,startNpc=3484,mapID=1413,x=52.2,y=31.8,rewards={7512,9515},reqClass=128,choice=true,pre={1945}}
-Q[1952]={name="法师的魔杖",lvl=40,req=30,side=3,startNpc=6546,mapID=1445,x=45.9,y=57.1,rewards={7513,7514,11263},reqClass=128,choice=true,pre={1948,1951}}
+Q[1952]={name="法师的魔杖",lvl=40,req=30,side=3,startNpc=6546,mapID=1445,x=45.9,y=57.1,rewards={7513,7514,11263},reqClass=128,choice=true,preAll={1948,1951}}
 Q[1958]={name="苍穹之力",lvl=40,req=35,side=3,startNpc=6546,mapID=1445,x=45.9,y=57.1,rewards={7515,9517},reqClass=128,choice=true,pre={1957}}
 Q[1962]={name="魔焰长袍",lvl=15,req=15,side=2,startNpc=4576,mapID=1458,x=70.5,y=30.4,rewards={7510},reqClass=128,pre={1961}}
 Q[1978]={name="亡灵哨兵",lvl=13,req=10,side=2,startNpc=6467,mapID=1458,x=83.3,y=68.9,rewards={7298},reqClass=8,pre={1899}}
@@ -324,7 +324,7 @@ Q[2040]={name="地底突袭",lvl=20,req=15,side=1,startNpc=6579,mapID=1453,x=62.
 Q[2139]={name="萨纳瑞恩的希望",lvl=18,req=10,side=1,startNpc=3701,mapID=1439,x=38.8,y=43.4,rewards={7738,7739},choice=true,pre={2138}}
 Q[2206]={name="连偷带抢",lvl=10,req=10,side=1,startNpc=332,mapID=1453,x=78.3,y=70.9,rewards={7298},reqClass=8,pre={2205}}
 Q[2239]={name="奥宁的报告",lvl=10,req=10,side=1,startNpc=6886,mapID=1426,x=25.2,y=44.5,rewards={7298},reqClass=8,pre={2238}}
-Q[2240]={name="密室",lvl=40,req=35,side=1,startNpc=6906,mapID=1455,x=0.0,y=0.0,rewards={9626,9627},dungeon=true,choice=true}
+Q[2240]={name="密室",lvl=40,req=35,side=1,startNpc=6906,mapID=1455,x=0.0,y=0.0,rewards={9626,9627},dungeon=true,choice=true,entranceKey="ULD"}
 Q[2242]={name="命运的召唤",lvl=10,req=10,side=1,startNpc=4163,mapID=1457,x=36.7,y=21.8,rewards={7298},reqClass=8,pre={2241}}
 Q[2341]={name="项链任务的终结",lvl=44,req=40,side=2,startNpc=6986,mapID=1454,x=59.4,y=36.8,rewards={7888},pre={2340}}
 Q[2361]={name="修复项链",lvl=44,req=37,side=1,startNpc=6826,mapID=1455,x=36.1,y=3.8,rewards={7673},pre={2204}}
@@ -341,7 +341,7 @@ Q[2846]={name="深渊皇冠",lvl=46,req=40,side=3,startNpc=6546,mapID=1445,x=45.
 Q[2871]={name="递送遗物",lvl=45,req=40,side=1,startNpc=7877,mapID=1444,x=30.3,y=46.1,rewards={9663,9664},choice=true,pre={2870}}
 Q[2874]={name="给马克基雷的货物",lvl=45,req=40,side=3,startNpc=7881,mapID=1446,x=67.0,y=23.9,rewards={9636,9637},choice=true,pre={2873}}
 Q[2903]={name="作战计划",lvl=43,req=39,side=2,startNpc=-142195,mapID=1444,x=71.6,y=55.9,rewards={9661,9662},choice=true,pre={2902}}
-Q[2904]={name="一团混乱",lvl=30,req=20,side=3,startNpc=7850,mapID=1434,x=0.0,y=0.0,rewards={9535,9536,270042},dungeon=true,choice=true}
+Q[2904]={name="一团混乱",lvl=30,req=20,side=3,startNpc=7850,mapID=1434,x=0.0,y=0.0,rewards={9535,9536,270042},dungeon=true,choice=true,entranceKey="GNOM"}
 Q[2928]={name="陀螺式挖掘机",lvl=30,req=20,side=1,startNpc=6579,mapID=1453,x=62.5,y=34.1,rewards={9608,9609,270045},choice=true}
 Q[2929]={name="大叛徒",lvl=35,req=25,side=1,startNpc=7937,mapID=1455,x=69.0,y=49.1,rewards={9623,9624,9625},choice=true}
 Q[2930]={name="抢救数据",lvl=30,req=25,side=1,startNpc=7950,mapID=1455,x=69.9,y=48.2,rewards={9604,9605}}
@@ -354,7 +354,7 @@ Q[2976]={name="可怕的发现",lvl=45,req=37,side=2,startNpc=4544,mapID=1444,x=
 Q[2987]={name="戈杜尼钴矿石",lvl=43,req=38,side=2,startNpc=8021,mapID=1444,x=75.6,y=44.3,rewards={9658,9660},choice=true}
 Q[2994]={name="拯救沙普比克",lvl=51,req=40,side=1,startNpc=5636,mapID=1425,x=9.6,y=44.5,rewards={9651,9652,270112,270275,270276},choice=true,pre={2993}}
 Q[3062]={name="黑暗之心",lvl=50,req=45,side=2,startNpc=7776,mapID=1444,x=76.1,y=43.7,rewards={9665,9666,270104,270105},choice=true}
-Q[3129]={name="灵魂武器",lvl=50,req=40,side=2,startNpc=8115,mapID=1444,x=74.4,y=43.5,rewards={9683,9684,9686,10652},choice=true,pre={3127,3128}}
+Q[3129]={name="灵魂武器",lvl=50,req=40,side=2,startNpc=8115,mapID=1444,x=74.4,y=43.5,rewards={9683,9684,9686,10652},choice=true,preAll={3127,3128}}
 Q[3161]={name="加兹瑞迪安",lvl=48,req=43,side=3,startNpc=7771,mapID=1446,x=52.7,y=45.9,rewards={10826,10827},choice=true}
 Q[3281]={name="被偷走的银币",lvl=18,req=9,side=2,startNpc=3464,mapID=1413,x=51.9,y=30.3,rewards={2694,11853},choice=true,pre={869}}
 Q[3301]={name="茉拉·符文图腾",lvl=15,req=10,side=2,startNpc=3448,mapID=1413,x=52.2,y=31.9,rewards={10820,10821},choice=true,pre={880}}
@@ -368,7 +368,7 @@ Q[3461]={name="向法师泰摩尔回复",lvl=52,req=45,side=1,startNpc=8392,mapI
 Q[3463]={name="烧掉它们！",lvl=52,req=40,side=3,startNpc=8509,mapID=1427,x=39.1,y=39.0,rewards={10742,10743,10744,270114},choice=true,pre={3462}}
 Q[3507]={name="叛徒",lvl=56,req=44,side=2,startNpc=8576,mapID=1447,x=22.3,y=51.6,rewards={10709,11120},choice=true,pre={3506}}
 Q[3514]={name="部落的示威",lvl=29,req=15,side=2,startNpc=8582,mapID=1413,x=48.1,y=5.4,rewards={10653,10654,270038},choice=true,pre={3513}}
-Q[3525]={name="封印神像",lvl=37,req=32,side=3,startNpc=8516,mapID=300,x=0.0,y=0.0,rewards={10710},dungeon=true,pre={3523}}
+Q[3525]={name="封印神像",lvl=37,req=32,side=3,startNpc=8516,mapID=300,x=0.0,y=0.0,rewards={10710},dungeon=true,pre={3523},entranceKey="RFD"}
 Q[3528]={name="神灵哈卡",lvl=53,req=40,side=3,startNpc=8579,mapID=1446,x=66.9,y=22.4,rewards={10749,10750,10751},raid=true,choice=true,pre={4787}}
 Q[3566]={name="奥比斯顿",lvl=52,req=45,side=1,startNpc=8417,mapID=1427,x=41.0,y=25.7,rewards={10739,10740,10741},choice=true,pre={3372}}
 Q[3625]={name="魔化艾萨拉水晶武器",lvl=58,req=45,side=3,startNpc=7802,mapID=1434,x=50.6,y=20.5,rewards={10696,10697,10698},choice=true,pre={3621}}
@@ -383,23 +383,23 @@ Q[3907]={name="不和谐的火焰",lvl=56,req=48,side=2,startNpc=9084,mapID=1418
 Q[3911]={name="The Last Element",lvl=54,req=48,side=3,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={12038}}
 Q[3924]={name="主动式负载平衡器说明书",lvl=19,req=10,side=2,startNpc=9317,mapID=1454,x=76.4,y=24.5,rewards={11854,11855},choice=true,pre={3923}}
 Q[3962]={name="结伴而行",lvl=56,req=47,side=3,startNpc=8737,mapID=1449,x=44.7,y=8.1,rewards={11902,11904},choice=true,pre={3961}}
-Q[4004]={name="拯救公主？",lvl=60,req=48,side=2,startNpc=8929,mapID=1454,x=0.0,y=0.0,rewards={12544,12545},dungeon=true,choice=true,pre={4003}}
-Q[4024]={name="烈焰精华",lvl=58,req=52,side=3,startNpc=9459,mapID=1428,x=95.0,y=31.5,rewards={12066,12082,12083},choice=true,pre={4022,4023}}
+Q[4004]={name="拯救公主？",lvl=60,req=48,side=2,startNpc=8929,mapID=1454,x=0.0,y=0.0,rewards={12544,12545},dungeon=true,choice=true,pre={4003},entranceKey="BRD"}
+Q[4024]={name="烈焰精华",lvl=58,req=52,side=3,startNpc=9459,mapID=1428,x=95.0,y=31.5,rewards={12066,12082,12083},choice=true,preAny={4022,4023}}
 Q[4063]={name="机器的崛起",lvl=58,req=52,side=2,startNpc=2921,mapID=1418,x=25.9,y=45.2,rewards={12108,12109,12110,12111},choice=true,pre={4062}}
 Q[4126]={name="霍尔雷·黑须",lvl=55,req=50,side=1,startNpc=1267,mapID=1426,x=46.7,y=52.4,rewards={11964,12000},choice=true}
 Q[4132]={name="行动：杀死安格弗将军",lvl=58,req=52,side=2,startNpc=9077,mapID=1418,x=5.8,y=47.5,rewards={12059},pre={4121}}
 Q[4134]={name="遗失的雷酒秘方",lvl=55,req=50,side=2,startNpc=9078,mapID=1418,x=3.0,y=47.7,rewards={11964,12000},choice=true}
 Q[4136]={name="雷布里·斯库比格特",lvl=53,req=48,side=3,startNpc=9544,mapID=1428,x=65.9,y=22.0,rewards={11865,11963,12049},choice=true}
-Q[4201]={name="爱情药水",lvl=54,req=50,side=3,startNpc=9500,mapID=242,x=0.0,y=0.0,rewards={11866,11962},dungeon=true,choice=true}
-Q[4242]={name="被遗弃的希望",lvl=54,req=48,side=1,startNpc=9023,mapID=1428,x=0.0,y=0.0,rewards={12018,12021,12041,270118},dungeon=true,choice=true,pre={4241}}
+Q[4201]={name="爱情药水",lvl=54,req=50,side=3,startNpc=9500,mapID=242,x=0.0,y=0.0,rewards={11866,11962},dungeon=true,choice=true,entranceKey="BRD"}
+Q[4242]={name="被遗弃的希望",lvl=54,req=48,side=1,startNpc=9023,mapID=1428,x=0.0,y=0.0,rewards={12018,12021,12041,270118},dungeon=true,choice=true,pre={4241},entranceKey="BRD"}
 Q[4261]={name="远古之灵",lvl=56,req=49,side=1,startNpc=9598,mapID=1448,x=49.6,y=29.6,rewards={11873,11874},choice=true,pre={4442}}
 Q[4263]={name="伊森迪奥斯！",lvl=56,req=48,side=1,startNpc=9561,mapID=1428,x=85.3,y=69.9,rewards={12112,12113,12114,12115},choice=true,pre={4262}}
 Q[4266]={name="羽月将军的欢迎",lvl=46,req=40,side=1,startNpc=7880,mapID=1444,x=31.8,y=45.2,rewards={11856,11857},choice=true,pre={4265}}
 Q[4292]={name="拉克维的诱饵",lvl=56,req=48,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0,rewards={11876,11882},choice=true,pre={4291}}
 Q[4300]={name="骨刃武器",lvl=52,req=48,side=2,startNpc=8659,mapID=1454,x=55.5,y=34.0,rewards={11862,11863,11864},choice=true}
 Q[4301]={name="强大的尤尔查",lvl=55,req=50,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0,rewards={11906,11907},choice=true,pre={4289}}
-Q[4322]={name="冲破牢笼！",lvl=58,req=50,side=1,startNpc=9023,mapID=1428,x=0.0,y=0.0,rewards={12061,12062},dungeon=true,choice=true,pre={4282}}
-Q[4363]={name="语出惊人的公主",lvl=59,req=50,side=1,startNpc=8929,mapID=1455,x=0.0,y=0.0,rewards={12543,12548},dungeon=true,choice=true,pre={4362}}
+Q[4322]={name="冲破牢笼！",lvl=58,req=50,side=1,startNpc=9023,mapID=1428,x=0.0,y=0.0,rewards={12061,12062},dungeon=true,choice=true,pre={4282},entranceKey="BRD"}
+Q[4363]={name="语出惊人的公主",lvl=59,req=50,side=1,startNpc=8929,mapID=1455,x=0.0,y=0.0,rewards={12543,12548},dungeon=true,choice=true,pre={4362},entranceKey="BRD"}
 Q[4450]={name="塔纳利斯的账本",lvl=46,req=43,side=3,startNpc=-173265,mapID=1427,x=65.5,y=62.2,rewards={11860,11861},choice=true,pre={4449}}
 Q[4491]={name="朋友的帮助",lvl=55,req=50,side=3,startNpc=9999,mapID=1449,x=51.8,y=49.9,rewards={11910,11911,11913,270122},choice=true,pre={4492}}
 Q[4501]={name="当心翼手龙",lvl=55,req=49,side=3,startNpc=-174682,mapID=1449,x=43.5,y=8.3,rewards={11918,11919},choice=true}
@@ -407,7 +407,7 @@ Q[4503]={name="希兹尔的的飞行器",lvl=51,req=49,side=3,startNpc=9998,mapI
 Q[4510]={name="临危不惧",lvl=54,req=50,side=1,startNpc=7740,mapID=1457,x=42.0,y=85.6,rewards={11870,11871,11872},choice=true,pre={4508}}
 Q[4511]={name="临危不惧",lvl=54,req=50,side=2,startNpc=7010,mapID=1454,x=56.3,y=46.6,rewards={11870,11871,11872},choice=true,pre={4509}}
 Q[4513]={name="远方的软泥怪",lvl=54,req=48,side=1,startNpc=9616,mapID=1455,x=75.5,y=23.3,rewards={12050,12051},choice=true,pre={4512}}
-Q[4642]={name="融合软泥怪",lvl=55,req=48,side=2,startNpc=10136,mapID=1458,x=47.5,y=73.0,rewards={15702,15703},choice=true,pre={4293,4294}}
+Q[4642]={name="融合软泥怪",lvl=55,req=48,side=2,startNpc=10136,mapID=1458,x=47.5,y=73.0,rewards={15702,15703},choice=true,preAll={4293,4294}}
 Q[4681]={name="搁浅的巨兽",lvl=14,req=11,side=1,startNpc=10219,mapID=1439,x=36.6,y=45.6,rewards={15399},choice=true,pre={3524}}
 Q[4701]={name="座狼之源",lvl=59,req=55,side=1,startNpc=9562,mapID=1428,x=85.7,y=69.0,rewards={15824,15825,15827},choice=true}
 Q[4724]={name="座狼的首领",lvl=59,req=55,side=2,startNpc=9081,mapID=1418,x=5.9,y=47.7,rewards={15824,15825,15827},choice=true}
@@ -430,7 +430,7 @@ Q[4966]={name="保护卡纳提·灰云",lvl=28,req=23,side=2,startNpc=10638,mapI
 Q[4971]={name="时间问题",lvl=56,req=53,side=3,startNpc=10667,mapID=1422,x=39.4,y=66.8,rewards={15812,15813},choice=true}
 Q[4974]={name="为部落而战！",lvl=60,req=55,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,rewards={13965,13966,13968},dungeon=true,choice=true,pre={4941}}
 Q[4975]={name="诺奥拉赫宝珠",lvl=40,req=35,side=3,startNpc=6266,mapID=1413,x=62.5,y=35.5,rewards={15105,15107},reqClass=256,choice=true,pre={4976}}
-Q[4983]={name="比修的侦察报告",lvl=59,req=55,side=2,startNpc=10257,mapID=1418,x=0.0,y=0.0,rewards={15858,15859},dungeon=true,choice=true,pre={4982}}
+Q[4983]={name="比修的侦察报告",lvl=59,req=55,side=2,startNpc=10257,mapID=1418,x=0.0,y=0.0,rewards={15858,15859},dungeon=true,choice=true,pre={4982},entranceKey="LBRS"}
 Q[4986]={name="雕文橡木枝",lvl=56,req=51,side=1,startNpc=10739,mapID=1422,x=53.6,y=64.7,rewards={15804},pre={4985}}
 Q[4987]={name="雕文橡木枝",lvl=56,req=51,side=2,startNpc=10739,mapID=1422,x=53.6,y=64.7,rewards={15804},pre={4985}}
 Q[5056]={name="希洛塔姆",lvl=60,req=53,side=2,startNpc=10303,mapID=1452,x=61.9,y=38.3,rewards={15782,15783},choice=true,pre={5055}}
@@ -445,7 +445,7 @@ Q[5081]={name="麦克斯韦尔的任务",lvl=60,req=55,side=1,startNpc=9560,mapI
 Q[5088]={name="阿利卡拉",lvl=28,req=24,side=2,startNpc=4046,mapID=1456,x=70.1,y=30.9,rewards={15464,15465,15466,270037},choice=true,pre={5062}}
 Q[5102]={name="达基萨斯将军之死",lvl=60,req=55,side=1,startNpc=9560,mapID=1428,x=84.6,y=69.0,rewards={13965,13966,13968},dungeon=true,choice=true,pre={5089}}
 Q[5121]={name="冬泉酋长",lvl=59,req=52,side=3,startNpc=9298,mapID=1452,x=31.1,y=45.4,rewards={15784,15786,15787},choice=true,pre={5087}}
-Q[5125]={name="奥里克斯的清算",lvl=60,req=55,side=3,startNpc=10917,mapID=317,x=0.0,y=0.0,rewards={17044,17045},dungeon=true,choice=true,pre={5122}}
+Q[5125]={name="奥里克斯的清算",lvl=60,req=55,side=3,startNpc=10917,mapID=317,x=0.0,y=0.0,rewards={17044,17045},dungeon=true,choice=true,pre={5122},entranceKey="STRAT"}
 Q[5147]={name="通缉：阿纳克·恐怖图腾",lvl=29,req=25,side=2,startNpc=-176115,mapID=1441,x=45.9,y=50.8,rewards={15470,15471},choice=true}
 Q[5151]={name="超适应齿轮",lvl=30,req=24,side=2,startNpc=10941,mapID=1441,x=21.3,y=32.5,rewards={15467,287066},choice=true}
 Q[5166]={name="多彩巨龙胸甲",lvl=60,req=57,side=3,startNpc=-176192,mapID=1422,x=39.4,y=66.6,rewards={12895},pre={5164}}
@@ -471,7 +471,7 @@ Q[5624]={name="圣光之衣",lvl=4,req=5,side=1,startNpc=377,mapID=1429,x=43.3,y
 Q[5625]={name="圣光之衣",lvl=4,req=5,side=1,startNpc=1226,mapID=1426,x=47.3,y=52.2,rewards={16605},reqClass=16}
 Q[5648]={name="灵魂之衣",lvl=4,req=5,side=2,startNpc=3706,mapID=1411,x=54.2,y=43.0,rewards={16606},reqClass=16}
 Q[5650]={name="黑暗之衣",lvl=4,req=5,side=2,startNpc=2129,mapID=1420,x=61.6,y=52.1,rewards={16607},reqClass=16}
-Q[5724]={name="归还背包",lvl=16,req=9,side=2,startNpc=11834,mapID=1412,x=0.0,y=0.0,rewards={15452,15453,270003},dungeon=true,choice=true,pre={5722}}
+Q[5724]={name="归还背包",lvl=16,req=9,side=2,startNpc=11834,mapID=1412,x=0.0,y=0.0,rewards={15452,15453,270003},dungeon=true,choice=true,pre={5722},entranceKey="RFC"}
 Q[5725]={name="毁灭之力",lvl=16,req=9,side=2,startNpc=2425,mapID=1458,x=56.2,y=92.2,rewards={15449,15450,15451},choice=true}
 Q[5730]={name="隐藏的敌人",lvl=16,req=9,side=2,startNpc=3216,mapID=1454,x=49.5,y=50.4,rewards={15424,15443,15444,15445},choice=true,pre={5729}}
 Q[5821]={name="雇佣保镖",lvl=35,req=30,side=3,startNpc=11625,mapID=1443,x=60.3,y=38.2,rewards={15689}}
@@ -485,12 +485,12 @@ Q[6041]={name="烟鬼的炸药",lvl=58,req=54,side=3,startNpc=11033,mapID=1423,x
 Q[6124]={name="消除疾病",lvl=14,req=14,side=1,startNpc=3702,mapID=1439,x=37.6,y=40.6,rewards={15866},reqClass=1024,pre={6123}}
 Q[6129]={name="消除疾病",lvl=14,req=14,side=2,startNpc=3448,mapID=1413,x=52.2,y=31.9,rewards={15866},reqClass=1024,pre={6128}}
 Q[6134]={name="幽灵电浆",lvl=39,req=34,side=3,startNpc=6019,mapID=1443,x=47.7,y=61.8,rewards={15864,15865},choice=true}
-Q[6135]={name="暗翼蝠",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={16994,16995},choice=true,pre={6022,6042,6133}}
-Q[6136]={name="肥大的食腐虫",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={17002,17003,17004},choice=true,pre={6022,6042,6133}}
+Q[6135]={name="暗翼蝠",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={16994,16995},choice=true,preAll={6022,6042,6133}}
+Q[6136]={name="肥大的食腐虫",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={17002,17003,17004},choice=true,preAll={6022,6042,6133}}
 Q[6142]={name="蚌肉鱼饵",lvl=35,req=31,side=2,startNpc=12031,mapID=1443,x=22.6,y=71.9,rewards={15585,15587,15588},choice=true}
 Q[6148]={name="血色十字军圣者，德米提雅",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={16996,16997,16998},choice=true,pre={6147}}
 Q[6161]={name="拉克摩尔的财宝！",lvl=36,req=30,side=3,startNpc=-177787,mapID=1443,x=36.1,y=30.3,rewards={16788,16789}}
-Q[6163]={name="吞咽者拉姆斯登",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={18022},choice=true,pre={6135,6136}}
+Q[6163]={name="吞咽者拉姆斯登",lvl=60,req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,rewards={18022},choice=true,preAll={6135,6136}}
 Q[6187]={name="重铸秩序",lvl=60,req=56,side=1,startNpc=1748,mapID=1453,x=79.9,y=38.6,rewards={16996,16997,16998},choice=true,pre={6186}}
 Q[6283]={name="血怒一族",lvl=26,req=18,side=2,startNpc=11860,mapID=1442,x=47.3,y=61.1,rewards={16987,16990,270028},choice=true,pre={6282}}
 Q[6284]={name="贝瑟莱斯",lvl=21,req=15,side=2,startNpc=-177904,mapID=1442,x=59.0,y=75.7,rewards={16891,16894},choice=true}
@@ -500,14 +500,14 @@ Q[6502]={name="龙火护符",lvl=60,req=50,side=1,startNpc=10929,mapID=1452,x=54
 Q[6504]={name="丢失的书页",lvl=30,req=23,side=2,startNpc=12718,mapID=1440,x=69.9,y=71.1,rewards={16740,16741},choice=true}
 Q[6521]={name="邪恶的盟友",lvl=36,req=28,side=2,startNpc=2425,mapID=1458,x=56.2,y=92.2,rewards={17039,17042,17043,270054},choice=true,pre={6522}}
 Q[6544]={name="托雷克的突袭",lvl=24,req=20,side=2,startNpc=12858,mapID=1440,x=68.3,y=75.3,rewards={16889,16890},choice=true}
-Q[6561]={name="黑暗深渊中的邪恶",lvl=27,req=18,side=2,startNpc=4787,mapID=1412,x=0.0,y=0.0,rewards={7001,7002,270031,270032},dungeon=true,choice=true}
+Q[6561]={name="黑暗深渊中的邪恶",lvl=27,req=18,side=2,startNpc=4787,mapID=1412,x=0.0,y=0.0,rewards={7001,7002,270031,270032},dungeon=true,choice=true,entranceKey="BFD"}
 Q[6565]={name="上古之神的仆从",lvl=26,req=17,side=2,startNpc=12736,mapID=1440,x=11.5,y=34.3,rewards={17694,17695},choice=true,pre={6564}}
 Q[6571]={name="战歌氏族的补给品",lvl=27,req=22,side=2,startNpc=11820,mapID=1440,x=71.4,y=67.7,rewards={16975,16977,16978},choice=true}
 Q[6602]={name="黑龙勇士之血",lvl=60,req=55,side=2,startNpc=10182,mapID=1443,x=40.9,y=78.2,rewards={16309},pre={6601}}
 Q[6621]={name="污林熊怪之王",lvl=26,req=21,side=2,startNpc=12757,mapID=1440,x=11.8,y=34.5,rewards={17005,17006},choice=true,pre={216}}
 Q[6641]={name="鞭笞者沃尔沙",lvl=23,req=20,side=2,startNpc=12717,mapID=1440,x=12.0,y=34.6,rewards={17692}}
 Q[6845]={name="发现过去的秘密",lvl=57,req=54,side=3,startNpc=11939,mapID=1450,x=44.9,y=35.6,rewards={18400,18402},choice=true,pre={6844}}
-Q[6922]={name="阿奎尼斯男爵",lvl=30,req=21,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,rewards={16886,16887,270043},choice=true}
+Q[6922]={name="阿奎尼斯男爵",lvl=30,req=21,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,rewards={16886,16887,270043},choice=true,zoneOnly=true}
 Q[7003]={name="被缩小的巨人",lvl=48,req=45,side=3,startNpc=14637,mapID=1444,x=44.7,y=43.4,rewards={19040}}
 Q[7028]={name="扭曲的邪恶",lvl=47,req=41,side=3,startNpc=13656,mapID=1443,x=62.1,y=39.5,rewards={17775,17776,17777,17779},choice=true}
 Q[7029]={name="维利塔恩的污染",lvl=47,req=41,side=2,startNpc=11823,mapID=1443,x=23.1,y=70.2,rewards={17768,17770,17778},choice=true}
@@ -518,33 +518,33 @@ Q[7068]={name="暗影残片",lvl=42,req=39,side=2,startNpc=7311,mapID=1454,x=38.
 Q[7070]={name="暗影残片",lvl=42,req=39,side=1,startNpc=4967,mapID=1445,x=66.4,y=49.3,rewards={17772,17773},choice=true}
 Q[7201]={name="最后的元素",lvl=54,req=48,side=2,startNpc=9078,mapID=1418,x=3.0,y=47.7,rewards={12038},choice=true,pre={3906}}
 Q[7441]={name="普希林和埃斯托尔迪",lvl=58,req=54,side=3,startNpc=14355,mapID=1444,x=76.9,y=37.4,rewards={18410,18411},choice=true}
-Q[7462]={name="辛德拉的宝藏",lvl=60,req=56,side=1,startNpc=14358,mapID=234,x=0.0,y=0.0,rewards={18420,18421,18424},dungeon=true,choice=true,pre={7461}}
+Q[7462]={name="辛德拉的宝藏",lvl=60,req=56,side=1,startNpc=14358,mapID=234,x=0.0,y=0.0,rewards={18420,18421,18424},dungeon=true,choice=true,pre={7461},entranceKey="DM_ALL"}
 Q[7486]={name="英雄的奖赏",lvl=60,req=60,side=3,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={18398,18399},choice=true}
 Q[7488]={name="蕾瑟塔蒂丝的网",lvl=57,req=54,side=1,startNpc=7877,mapID=1444,x=30.3,y=46.1,rewards={18491},choice=true}
 Q[7489]={name="蕾瑟塔蒂丝的网",lvl=57,req=54,side=2,startNpc=7776,mapID=1444,x=76.1,y=43.7,rewards={18491},choice=true}
 Q[7491]={name="万众敬仰",lvl=60,req=60,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,rewards={18403,18404,18406},choice=true,pre={7490}}
 Q[7496]={name="英雄庆典",lvl=60,req=60,side=1,startNpc=1748,mapID=1453,x=79.9,y=38.6,rewards={18403,18404,18406},choice=true,pre={7495}}
-Q[7498]={name="迦罗娜：潜行与诡计研究",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18465},reqClass=8}
-Q[7500]={name="奥法师的食谱",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18468},reqClass=128}
-Q[7501]={name="圣光之力",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18472},reqClass=2}
-Q[7502]={name="束缚之影",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18467},reqClass=256}
-Q[7503]={name="最伟大的猎手",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18473},reqClass=4}
-Q[7504]={name="光明不会告诉你的事情",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18469},reqClass=16}
-Q[7505]={name="你与冰霜震击",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18471},reqClass=64}
-Q[7506]={name="翡翠梦境……",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18470},reqClass=1024}
-Q[7509]={name="铸造奎尔塞拉",lvl=60,req=60,side=3,startNpc=14368,mapID=248,x=0.0,y=0.0,rewards={18348},reqClass=3,raid=true,pre={7508}}
+Q[7498]={name="迦罗娜：潜行与诡计研究",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18465},reqClass=8,dungeon=true,zoneOnly=true}
+Q[7500]={name="奥法师的食谱",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18468},reqClass=128,dungeon=true,zoneOnly=true}
+Q[7501]={name="圣光之力",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18472},reqClass=2,dungeon=true,zoneOnly=true}
+Q[7502]={name="束缚之影",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18467},reqClass=256,dungeon=true,zoneOnly=true}
+Q[7503]={name="最伟大的猎手",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18473},reqClass=4,dungeon=true,zoneOnly=true}
+Q[7504]={name="光明不会告诉你的事情",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18469},reqClass=16,dungeon=true,zoneOnly=true}
+Q[7505]={name="你与冰霜震击",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18471},reqClass=64,dungeon=true,zoneOnly=true}
+Q[7506]={name="翡翠梦境……",lvl=60,req=54,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,rewards={18470},reqClass=1024,dungeon=true,zoneOnly=true}
+Q[7509]={name="铸造奎尔塞拉",lvl=60,req=60,side=3,startNpc=14368,mapID=248,x=0.0,y=0.0,rewards={18348},reqClass=3,raid=true,pre={7508},entranceKey="DM_ALL"}
 Q[7541]={name="为部落效力",lvl=40,req=30,side=2,startNpc=4047,mapID=1454,x=38.8,y=38.3,rewards={18585,18586},choice=true,pre={1262}}
-Q[7583]={name="压制",lvl=60,req=60,side=3,startNpc=14463,mapID=1419,x=34.1,y=50.1,rewards={18602},reqClass=256,pre={7581,7582}}
+Q[7583]={name="压制",lvl=60,req=60,side=3,startNpc=14463,mapID=1419,x=34.1,y=50.1,rewards={18602},reqClass=256,preAll={7581,7582}}
 Q[7603]={name="克罗苏斯的恶魔之核",lvl=55,req=50,side=3,startNpc=14470,mapID=1448,x=41.4,y=45.0,rewards={18762},reqClass=256,pre={7602}}
 Q[7668]={name="达克雷尔的威胁",lvl=60,req=58,side=2,startNpc=13417,mapID=1454,x=38.6,y=36.1,rewards={18807},reqClass=64,pre={7667}}
 Q[7701]={name="悬赏：工头玛托留斯",lvl=50,req=45,side=3,startNpc=-179827,mapID=1427,x=37.5,y=26.6,rewards={19127,19128,270113},choice=true}
-Q[7703]={name="戈多克食人魔的事务",lvl=60,req=56,side=3,startNpc=14325,mapID=234,x=0.0,y=0.0,rewards={18366,18367,18368,18369},dungeon=true,choice=true}
-Q[7704]={name="看看它的个头！",lvl=50,req=45,side=3,startNpc=0,mapID=1427,x=0.0,y=0.0,rewards={18951}}
+Q[7703]={name="戈多克食人魔的事务",lvl=60,req=56,side=3,startNpc=14325,mapID=234,x=0.0,y=0.0,rewards={18366,18367,18368,18369},dungeon=true,choice=true,entranceKey="DM_ALL"}
+Q[7704]={name="看看它的个头！",lvl=50,req=45,side=3,startNpc=0,mapID=1427,x=0.0,y=0.0,rewards={18951},zoneOnly=true}
 Q[7721]={name="压缩器的动力",lvl=48,req=45,side=3,startNpc=14637,mapID=1444,x=44.7,y=43.4,rewards={19039}}
 Q[7723]={name="该死的手指头！",lvl=49,req=45,side=3,startNpc=14627,mapID=1427,x=38.5,y=27.8,rewards={19126}}
 Q[7724]={name="熔岩蜘蛛的威胁！",lvl=49,req=45,side=3,startNpc=14627,mapID=1427,x=38.5,y=27.8,rewards={19125}}
 Q[7728]={name="被盗：鼓风机和望远镜",lvl=48,req=45,side=3,startNpc=-179827,mapID=1427,x=37.5,y=26.6,rewards={19123,19124},choice=true}
-Q[7732]={name="祖卡什报告",lvl=48,req=39,side=2,startNpc=7875,mapID=1444,x=74.9,y=42.5,rewards={19037,19038},choice=true,pre={7730,7731}}
+Q[7732]={name="祖卡什报告",lvl=48,req=39,side=2,startNpc=7875,mapID=1444,x=74.9,y=42.5,rewards={19037,19038},choice=true,preAll={7730,7731}}
 Q[7733]={name="更高的品质",lvl=48,req=40,side=1,startNpc=7852,mapID=1444,x=30.6,y=42.7,rewards={19041},pre={2821}}
 Q[7734]={name="更高的品质",lvl=48,req=40,side=2,startNpc=7854,mapID=1444,x=74.4,y=42.9,rewards={19042},pre={2822}}
 Q[7782]={name="黑石之王",lvl=60,req=60,side=1,startNpc=1748,mapID=1453,x=79.9,y=38.6,rewards={19366,19383,19384},raid=true,choice=true,pre={7781}}
@@ -556,7 +556,7 @@ Q[7849]={name="分离的痛苦",lvl=50,req=46,side=2,startNpc=14741,mapID=1425,x
 Q[7850]={name="黑暗之瓶",lvl=50,req=46,side=2,startNpc=14736,mapID=1425,x=78.1,y=81.2,rewards={19118,270106,270107,270108},choice=true}
 Q[7861]={name="通缉：邪恶祭司海克斯和她的爪牙",lvl=51,req=46,side=2,startNpc=-179913,mapID=1425,x=79.0,y=79.0,rewards={19121,19159},choice=true}
 Q[7862]={name="职位空缺：恶齿村卫兵队长",lvl=51,req=46,side=2,startNpc=-179913,mapID=1425,x=79.0,y=79.0,rewards={19120,270225}}
-Q[7877]={name="辛德拉的宝藏",lvl=60,req=56,side=3,startNpc=14358,mapID=234,x=0.0,y=0.0,rewards={18420,18421,18424},dungeon=true,choice=true,pre={7461}}
+Q[7877]={name="辛德拉的宝藏",lvl=60,req=56,side=3,startNpc=14358,mapID=234,x=0.0,y=0.0,rewards={18420,18421,18424},dungeon=true,choice=true,pre={7461},entranceKey="DM_ALL"}
 Q[8041]={name="穆贾巴之力",lvl=60,req=60,side=3,startNpc=14902,mapID=1434,x=15.3,y=14.4,rewards={19574},reqClass=1}
 Q[8042]={name="穆贾巴之力",lvl=60,req=60,side=3,startNpc=14902,mapID=1434,x=15.3,y=14.4,rewards={19575},reqClass=1,pre={8041}}
 Q[8043]={name="穆贾巴之力",lvl=60,req=60,side=3,startNpc=14902,mapID=1434,x=15.3,y=14.4,rewards={19576},reqClass=1,pre={8042}}
@@ -632,7 +632,7 @@ Q[8259]={name="A More Fitting Reward",lvl=60,req=58,side=2,startNpc=13417,mapID=
 Q[8273]={name="奥兰的感谢",lvl=47,req=42,side=2,startNpc=7825,mapID=1458,x=73.3,y=32.8,rewards={20642,20643},choice=true,pre={2782}}
 Q[8283]={name="通缉：死亡弯钩",lvl=59,req=54,side=3,startNpc=-180448,mapID=1451,x=51.4,y=38.3,rewards={20646,20647},choice=true}
 Q[8306]={name="深入疯狂之口",lvl=60,req=58,side=3,startNpc=15181,mapID=1451,x=49.2,y=34.2,rewards={20724},pre={8304}}
-Q[8308]={name="布莱恩·铜须的信",lvl=60,req=58,side=3,startNpc=0,mapID=1451,x=0.0,y=0.0,rewards={20723}}
+Q[8308]={name="布莱恩·铜须的信",lvl=60,req=58,side=3,startNpc=0,mapID=1451,x=0.0,y=0.0,rewards={20723},zoneOnly=true}
 Q[8316]={name="军备物资",lvl=60,req=58,side=3,startNpc=15183,mapID=1451,x=49.6,y=37.3,rewards={20699,20710},reqClass=1,pre={8315}}
 Q[8321]={name="邪恶的维拉尔",lvl=60,req=60,side=3,startNpc=15270,mapID=1451,x=48.6,y=37.9,rewards={20649,20650},choice=true,pre={8320}}
 Q[8366]={name="南海复仇",lvl=45,req=40,side=3,startNpc=7882,mapID=1446,x=67.0,y=23.9,rewards={20640,20641},choice=true}
@@ -650,61 +650,61 @@ Q[8425]={name="巫毒羽毛",lvl=52,req=50,side=3,startNpc=7572,mapID=1435,x=34.
 Q[8460]={name="木喉熊怪盟友",lvl=48,req=45,side=3,startNpc=11554,mapID=1448,x=50.9,y=85.0,rewards={21311,21312},choice=true}
 Q[8461]={name="北方的死木熊怪",lvl=55,req=45,side=3,startNpc=15395,mapID=1448,x=64.7,y=8.1,rewards={21316,21317},choice=true}
 Q[8464]={name="冬泉熊怪的活动",lvl=58,req=45,side=3,startNpc=11556,mapID=1452,x=27.7,y=34.5,rewards={21318,21319,21320,21322},choice=true}
-Q[8544]={name="征服者的肩铠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21330},reqClass=1,raid=true,pre={8579}}
+Q[8544]={name="征服者的肩铠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21330},reqClass=1,raid=true,pre={8579},entranceKey="AQ40"}
 Q[8548]={name="志愿兵的装备",lvl=60,req=60,side=3,startNpc=15176,mapID=1451,x=51.2,y=38.9,rewards={21178,21179,21187},choice=true,pre={8800}}
 Q[8551]={name="船长的箱子",lvl=47,req=35,side=3,startNpc=2500,mapID=1434,x=26.6,y=73.6,rewards={11469,270100},choice=true}
-Q[8554]={name="挑战奈古拉什",lvl=50,req=40,side=3,startNpc=2594,mapID=1434,x=26.7,y=73.7,rewards={4130,270109,270110},choice=true,pre={615,8553}}
+Q[8554]={name="挑战奈古拉什",lvl=50,req=40,side=3,startNpc=2594,mapID=1434,x=26.7,y=73.7,rewards={4130,270109,270110},choice=true,preAny={615,8553}}
 Q[8556]={name="坚定力量之戒",lvl=60,req=60,side=3,startNpc=15498,mapID=1451,x=52.1,y=38.2,rewards={21393},reqClass=1}
 Q[8557]={name="坚定力量披风",lvl=60,req=60,side=3,startNpc=15500,mapID=1451,x=51.8,y=39.5,rewards={21394},reqClass=1}
 Q[8558]={name="坚定力量之镰",lvl=60,req=60,side=3,startNpc=15499,mapID=1451,x=51.1,y=38.9,rewards={21392},reqClass=1}
-Q[8559]={name="征服者的胫甲",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21333},reqClass=1,raid=true,pre={8579}}
-Q[8560]={name="征服者的腿铠",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21332},reqClass=1,raid=true,pre={8579}}
-Q[8561]={name="征服者的皇冠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21329},reqClass=1,raid=true,pre={8579}}
-Q[8562]={name="征服者的胸甲",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21331},reqClass=1,raid=true,pre={8579}}
+Q[8559]={name="征服者的胫甲",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21333},reqClass=1,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8560]={name="征服者的腿铠",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21332},reqClass=1,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8561]={name="征服者的皇冠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21329},reqClass=1,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8562]={name="征服者的胸甲",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21331},reqClass=1,raid=true,pre={8579},entranceKey="AQ40"}
 Q[8572]={name="精兵的装备",lvl=60,req=60,side=3,startNpc=15176,mapID=1451,x=51.2,y=38.9,rewards={21182,21183},choice=true,pre={8800}}
 Q[8573]={name="勇士的装备",lvl=60,req=60,side=3,startNpc=15176,mapID=1451,x=51.2,y=38.9,rewards={21188},choice=true,pre={8800}}
 Q[8574]={name="忠诚者的装备",lvl=60,req=60,side=3,startNpc=15176,mapID=1451,x=51.2,y=38.9,rewards={21184,21185,21186,21189},choice=true,pre={8800}}
-Q[8592]={name="神谕者的皇冠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21348},reqClass=16,raid=true,pre={8579}}
-Q[8593]={name="神谕者的长裤",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21352},reqClass=16,raid=true,pre={8579}}
-Q[8594]={name="神谕者的衬肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21350},reqClass=16,raid=true,pre={8579}}
-Q[8596]={name="神谕者的裹足",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21349},reqClass=16,raid=true,pre={8579}}
-Q[8602]={name="风暴召唤者的肩甲",lvl=60,req=60,side=2,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21376},reqClass=64,raid=true,pre={8579}}
-Q[8603]={name="神谕者的外套",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21351},reqClass=16,raid=true,pre={8579}}
+Q[8592]={name="神谕者的皇冠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21348},reqClass=16,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8593]={name="神谕者的长裤",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21352},reqClass=16,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8594]={name="神谕者的衬肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21350},reqClass=16,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8596]={name="神谕者的裹足",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21349},reqClass=16,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8602]={name="风暴召唤者的肩甲",lvl=60,req=60,side=2,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21376},reqClass=64,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8603]={name="神谕者的外套",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21351},reqClass=16,raid=true,pre={8579},entranceKey="AQ40"}
 Q[8620]={name="唯一的方案",lvl=60,req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,rewards={21517},raid=true,pre={8606}}
-Q[8621]={name="风暴召唤者的足甲",lvl=60,req=60,side=2,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21373},reqClass=64,raid=true,pre={8579}}
-Q[8622]={name="风暴召唤者的护甲",lvl=60,req=60,side=2,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21374},reqClass=64,raid=true,pre={8579}}
-Q[8623]={name="风暴召唤者的王冠",lvl=60,req=60,side=2,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21372},reqClass=64,raid=true,pre={8579}}
-Q[8624]={name="风暴召唤者的护腿",lvl=60,req=60,side=2,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21375},reqClass=64,raid=true,pre={8579}}
-Q[8625]={name="神秘肩垫",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21345},reqClass=128,raid=true,pre={8579}}
-Q[8626]={name="攻击者的足甲",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21365},reqClass=4,raid=true,pre={8579}}
-Q[8627]={name="复仇者的胸甲",lvl=60,req=60,side=1,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21389},reqClass=2,raid=true,pre={8579}}
-Q[8628]={name="复仇者的王冠",lvl=60,req=60,side=1,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21387},reqClass=2,raid=true,pre={8579}}
-Q[8629]={name="复仇者的护腿",lvl=60,req=60,side=1,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21390},reqClass=2,raid=true,pre={8579}}
-Q[8630]={name="复仇者的护肩",lvl=60,req=60,side=1,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21391},reqClass=2,raid=true,pre={8579}}
-Q[8631]={name="神秘护腿",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21346},reqClass=128,raid=true,pre={8579}}
-Q[8632]={name="神秘头饰",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21347},reqClass=128,raid=true,pre={8579}}
-Q[8633]={name="神秘长袍",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21343},reqClass=128,raid=true,pre={8579}}
-Q[8634]={name="神秘长靴",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21344},reqClass=128,raid=true,pre={8579}}
-Q[8637]={name="死亡执行者的长靴",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21359},reqClass=8,raid=true,pre={8579}}
-Q[8638]={name="死亡执行者的胸甲",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21364},reqClass=8,raid=true,pre={8579}}
-Q[8639]={name="死亡执行者的头盔",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21360},reqClass=8,raid=true,pre={8579}}
-Q[8640]={name="死亡执行者的护腿",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21362},reqClass=8,raid=true,pre={8579}}
-Q[8641]={name="死亡执行者的护肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21361},reqClass=8,raid=true,pre={8579}}
-Q[8655]={name="复仇者的胫甲",lvl=60,req=60,side=1,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21388},reqClass=2,raid=true,pre={8579}}
-Q[8656]={name="攻击者的护甲",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21370},reqClass=4,raid=true,pre={8579}}
-Q[8657]={name="攻击者的王冠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21366},reqClass=4,raid=true,pre={8579}}
-Q[8658]={name="攻击者的护腿",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21368},reqClass=4,raid=true,pre={8579}}
-Q[8659]={name="攻击者的护肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21367},reqClass=4,raid=true,pre={8579}}
-Q[8660]={name="厄运召唤者的裹足",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21338},reqClass=256,raid=true,pre={8579}}
-Q[8661]={name="厄运召唤者的长袍",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21334},reqClass=256,raid=true,pre={8579}}
-Q[8662]={name="厄运召唤者的头饰",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21337},reqClass=256,raid=true,pre={8579}}
-Q[8663]={name="厄运召唤者的长裤",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21336},reqClass=256,raid=true,pre={8579}}
-Q[8664]={name="厄运召唤者的衬肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21335},reqClass=256,raid=true,pre={8579}}
-Q[8665]={name="起源长靴",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21355},reqClass=1024,raid=true,pre={8579}}
-Q[8666]={name="起源外套",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21357},reqClass=1024,raid=true,pre={8579}}
-Q[8667]={name="起源头盔",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21353},reqClass=1024,raid=true,pre={8579}}
-Q[8668]={name="起源长裤",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21356},reqClass=1024,raid=true,pre={8579}}
-Q[8669]={name="起源护肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21354},reqClass=1024,raid=true,pre={8579}}
+Q[8621]={name="风暴召唤者的足甲",lvl=60,req=60,side=2,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21373},reqClass=64,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8622]={name="风暴召唤者的护甲",lvl=60,req=60,side=2,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21374},reqClass=64,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8623]={name="风暴召唤者的王冠",lvl=60,req=60,side=2,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21372},reqClass=64,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8624]={name="风暴召唤者的护腿",lvl=60,req=60,side=2,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21375},reqClass=64,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8625]={name="神秘肩垫",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21345},reqClass=128,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8626]={name="攻击者的足甲",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21365},reqClass=4,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8627]={name="复仇者的胸甲",lvl=60,req=60,side=1,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21389},reqClass=2,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8628]={name="复仇者的王冠",lvl=60,req=60,side=1,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21387},reqClass=2,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8629]={name="复仇者的护腿",lvl=60,req=60,side=1,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21390},reqClass=2,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8630]={name="复仇者的护肩",lvl=60,req=60,side=1,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21391},reqClass=2,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8631]={name="神秘护腿",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21346},reqClass=128,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8632]={name="神秘头饰",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21347},reqClass=128,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8633]={name="神秘长袍",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21343},reqClass=128,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8634]={name="神秘长靴",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21344},reqClass=128,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8637]={name="死亡执行者的长靴",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21359},reqClass=8,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8638]={name="死亡执行者的胸甲",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21364},reqClass=8,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8639]={name="死亡执行者的头盔",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21360},reqClass=8,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8640]={name="死亡执行者的护腿",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21362},reqClass=8,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8641]={name="死亡执行者的护肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21361},reqClass=8,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8655]={name="复仇者的胫甲",lvl=60,req=60,side=1,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21388},reqClass=2,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8656]={name="攻击者的护甲",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21370},reqClass=4,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8657]={name="攻击者的王冠",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21366},reqClass=4,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8658]={name="攻击者的护腿",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21368},reqClass=4,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8659]={name="攻击者的护肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21367},reqClass=4,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8660]={name="厄运召唤者的裹足",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21338},reqClass=256,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8661]={name="厄运召唤者的长袍",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21334},reqClass=256,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8662]={name="厄运召唤者的头饰",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21337},reqClass=256,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8663]={name="厄运召唤者的长裤",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21336},reqClass=256,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8664]={name="厄运召唤者的衬肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21335},reqClass=256,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8665]={name="起源长靴",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21355},reqClass=1024,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8666]={name="起源外套",lvl=60,req=60,side=3,startNpc=15504,mapID=320,x=0.0,y=0.0,rewards={21357},reqClass=1024,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8667]={name="起源头盔",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21353},reqClass=1024,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8668]={name="起源长裤",lvl=60,req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,rewards={21356},reqClass=1024,raid=true,pre={8579},entranceKey="AQ40"}
+Q[8669]={name="起源护肩",lvl=60,req=60,side=3,startNpc=15502,mapID=320,x=0.0,y=0.0,rewards={21354},reqClass=1024,raid=true,pre={8579},entranceKey="AQ40"}
 Q[8689]={name="无尽智慧披风",lvl=60,req=60,side=3,startNpc=15500,mapID=1451,x=51.8,y=39.5,rewards={21412},reqClass=16}
 Q[8690]={name="聚集风暴披风",lvl=60,req=60,side=2,startNpc=15500,mapID=1451,x=51.8,y=39.5,rewards={21400},reqClass=64}
 Q[8691]={name="魔法秘密披风",lvl=60,req=60,side=3,startNpc=15500,mapID=1451,x=51.8,y=39.5,rewards={21415},reqClass=128}
@@ -730,7 +730,7 @@ Q[8710]={name="禁断邪语短剑",lvl=60,req=60,side=3,startNpc=15499,mapID=145
 Q[8711]={name="永恒公正长剑",lvl=60,req=60,side=1,startNpc=15499,mapID=1451,x=51.1,y=38.9,rewards={21395},reqClass=2}
 Q[8712]={name="隐秘通途之镰",lvl=60,req=60,side=3,startNpc=15499,mapID=1451,x=51.1,y=38.9,rewards={21401},reqClass=4}
 Q[8729]={name="耐普图洛斯的愤怒",lvl=60,req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,rewards={21526,21527},raid=true,choice=true,pre={8728}}
-Q[8730]={name="奈法里奥斯的腐蚀",lvl=60,req=60,side=3,startNpc=13020,mapID=1446,x=0.0,y=0.0,rewards={21529,21530},raid=true,choice=true,pre={8555}}
+Q[8730]={name="奈法里奥斯的腐蚀",lvl=60,req=60,side=3,startNpc=13020,mapID=1446,x=0.0,y=0.0,rewards={21529,21530},raid=true,choice=true,pre={8555},entranceKey="BWL"}
 Q[8736]={name="噩梦显现",lvl=60,req=60,side=3,startNpc=11832,mapID=1450,x=36.1,y=41.8,rewards={21531,21532},raid=true,choice=true,pre={8735}}
 Q[8745]={name="时光之王的财宝",lvl=60,req=60,side=3,startNpc=15693,mapID=1451,x=25.9,y=91.0,rewards={21520,21521,21522,21523},raid=true,choice=true,pre={8742}}
 Q[8747]={name="保护者之路",lvl=60,req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,rewards={21196},raid=true}
@@ -751,9 +751,9 @@ Q[8761]={name="虔诚的祈求者",lvl=60,req=60,side=3,startNpc=15192,mapID=144
 Q[8764]={name="远离保护者之路",lvl=60,req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,rewards={21205,21210},raid=true,choice=true,pre={8751}}
 Q[8765]={name="远离祈求者之路",lvl=60,req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,rewards={21200,21205},raid=true,choice=true,pre={8761}}
 Q[8766]={name="远离征服者之路",lvl=60,req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,rewards={21200,21210},raid=true,choice=true,pre={8756}}
-Q[8789]={name="其拉帝王武器",lvl=60,req=60,side=3,startNpc=15380,mapID=320,x=0.0,y=0.0,rewards={21242,21244,21269,21272},raid=true,choice=true}
-Q[8790]={name="其拉帝王徽记",lvl=60,req=60,side=3,startNpc=15378,mapID=320,x=0.0,y=0.0,rewards={21268,21273,21275},raid=true,choice=true}
-Q[8791]={name="奥斯里安之死",lvl=60,req=60,side=3,startNpc=0,mapID=1451,x=0.0,y=0.0,rewards={21504,21505,21506,21507},raid=true,choice=true}
+Q[8789]={name="其拉帝王武器",lvl=60,req=60,side=3,startNpc=15380,mapID=320,x=0.0,y=0.0,rewards={21242,21244,21269,21272},raid=true,choice=true,entranceKey="AQ40"}
+Q[8790]={name="其拉帝王徽记",lvl=60,req=60,side=3,startNpc=15378,mapID=320,x=0.0,y=0.0,rewards={21268,21273,21275},raid=true,choice=true,entranceKey="AQ40"}
+Q[8791]={name="奥斯里安之死",lvl=60,req=60,side=3,startNpc=0,mapID=1451,x=0.0,y=0.0,rewards={21504,21505,21506,21507},raid=true,choice=true,zoneOnly=true}
 Q[8802]={name="卡利姆多的救世主",lvl=60,req=60,side=3,startNpc=15379,mapID=1451,x=28.7,y=90.0,rewards={21709,21710,21712},raid=true,choice=true,pre={8801}}
 Q[8905]={name="热心的建议",lvl=60,req=58,side=1,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22108},reqClass=1024}
 Q[8906]={name="热心的建议",lvl=60,req=58,side=1,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22011},reqClass=4}
@@ -787,7 +787,7 @@ Q[8941]={name="小小的补偿",lvl=60,req=58,side=2,startNpc=0,mapID=0,x=0.0,y=
 Q[8942]={name="小小的补偿",lvl=60,req=58,side=2,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22098,22099},reqClass=64}
 Q[8943]={name="小小的补偿",lvl=60,req=58,side=2,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22070,22077},reqClass=256}
 Q[8944]={name="小小的补偿",lvl=60,req=58,side=2,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={21994,21998},reqClass=1}
-Q[8949]={name="法尔林的复仇",lvl=60,req=58,side=3,startNpc=16032,mapID=234,x=0.0,y=0.0,rewards={22149,22150},dungeon=true,choice=true,pre={8948}}
+Q[8949]={name="法尔林的复仇",lvl=60,req=58,side=3,startNpc=16032,mapID=234,x=0.0,y=0.0,rewards={22149,22150},dungeon=true,choice=true,pre={8948},entranceKey="DM_ALL"}
 Q[8951]={name="告别安泰恩",lvl=60,req=58,side=1,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22107,22111,22112},reqClass=1024}
 Q[8952]={name="告别安泰恩",lvl=60,req=58,side=1,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22016,22017,22061},reqClass=4}
 Q[8953]={name="告别安泰恩",lvl=60,req=58,side=1,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={22064,22067,22068},reqClass=128}
@@ -923,9 +923,9 @@ Q[78093]={name="向德尔格伦复命",lvl=30,req=22,side=1,startNpc=-409315,map
 Q[78307]={name="The Horn of Xelthos",lvl=23,req=1,side=3,startNpc=-410369,mapID=1421,x=47.1,y=71.0,rewards={277210},reqClass=8,pre={78261}}
 Q[78699]={name="The Eye of Bhossca",lvl=35,req=25,side=3,startNpc=-410369,mapID=1421,x=47.1,y=71.0,rewards={277246},reqClass=8,pre={78676}}
 Q[78830]={name="Terror of the Desert Skies",lvl=40,req=26,side=3,startNpc=715,mapID=1434,x=35.6,y=10.9,rewards={277207,277209},choice=true,pre={78823}}
-Q[79192]={name="垫脚石",lvl=24,req=14,side=3,startNpc=-417072,mapID=1413,x=46.3,y=73.8,rewards={2901,3334},choice=true,startNpcs={-417072,-424010},pre={79007,79008}}
+Q[79192]={name="垫脚石",lvl=24,req=14,side=3,startNpc=-417072,mapID=1413,x=46.3,y=73.8,rewards={2901,3334},choice=true,startNpcs={-417072,-424010},preAny={79007,79008}}
 Q[79242]={name="No Honor Among Thieves",lvl=40,req=30,side=3,startNpc=215643,mapID=1434,x=27.0,y=77.3,rewards={277208,277223,277235},choice=true,pre={79236}}
-Q[79442]={name="The Tempest's Weapons",lvl=40,req=30,side=2,startNpc=4722,mapID=1441,x=46.1,y=51.6,rewards={280604,280605,280607,280696},reqClass=64,choice=true,pre={79366,96135}}
+Q[79442]={name="The Tempest's Weapons",lvl=40,req=30,side=2,startNpc=4722,mapID=1441,x=46.1,y=51.6,rewards={280604,280605,280607,280696},reqClass=64,choice=true,preAny={79366,96135}}
 Q[79678]={name="Taste Testing",lvl=40,req=26,side=3,startNpc=217300,mapID=1417,x=57.6,y=74.5,rewards={213105},pre={79677}}
 Q[79980]={name="Scramble",lvl=24,req=14,side=3,startNpc=-424005,mapID=1442,x=40.7,y=52.5,rewards={3463,217314,217315},choice=true,pre={79192}}
 Q[81570]={name="Jarl Needs a Blade",lvl=35,req=30,side=3,startNpc=4792,mapID=1445,x=55.4,y=26.2,rewards={5016,9622}}
@@ -939,18 +939,18 @@ Q[86758]={name="Twisting the Knife",lvl=16,req=12,side=1,startNpc=1154,mapID=143
 Q[86777]={name="Master Feardred",lvl=53,req=47,side=3,startNpc=236770,mapID=1447,x=63.0,y=21.4,rewards={259892,260166,260167},choice=true,pre={86791}}
 Q[86813]={name="Potential Panacea",lvl=53,req=47,side=3,startNpc=235906,mapID=1447,x=41.7,y=19.5,rewards={260168,260169,260171},choice=true,pre={86812}}
 Q[86814]={name="Blackmaw Counter-Offensive",lvl=55,req=47,side=3,startNpc=11555,mapID=1448,x=65.2,y=2.7,rewards={260183,260184,260185},dungeon=true,choice=true,pre={87346}}
-Q[87494]={name="Microcrystal Contamination",lvl=55,req=0,side=3,startNpc=0,mapID=1449,x=0.0,y=0.0,rewards={281261,281262},choice=true}
+Q[87494]={name="Microcrystal Contamination",lvl=55,req=0,side=3,startNpc=0,mapID=1449,x=0.0,y=0.0,rewards={281261,281262},choice=true,zoneOnly=true}
 Q[88758]={name="Sentiments of the Lost",lvl=33,req=28,side=1,startNpc=0,mapID=0,x=0.0,y=0.0,rewards={281258}}
-Q[88813]={name="The Head of the Serpent",lvl=55,req=47,side=1,startNpc=239822,mapID=1447,x=11.8,y=78.3,rewards={260208,260209},choice=true,pre={88809,88812,89470}}
+Q[88813]={name="The Head of the Serpent",lvl=55,req=47,side=1,startNpc=239822,mapID=1447,x=11.8,y=78.3,rewards={260208,260209},choice=true,preAll={88809,88812,89470}}
 Q[89015]={name="致命捕捞",lvl=56,req=50,side=1,startNpc=240482,mapID=1447,x=12.5,y=77.3,rewards={260210,260211,260212},choice=true,pre={89228}}
 Q[89037]={name="Murloc Thieves",lvl=52,req=47,side=1,startNpc=239831,mapID=1447,x=50.5,y=42.6,rewards={260180,260181,260182},choice=true,pre={88884}}
 Q[89053]={name="Your Final Reward",lvl=55,req=47,side=1,startNpc=239831,mapID=1447,x=50.5,y=42.6,rewards={260201,260207},choice=true,pre={89038}}
-Q[89228]={name="边境冬日渔讯",lvl=48,req=45,side=1,startNpc=240482,mapID=1447,x=12.5,y=77.3,rewards={259890},pre={89001,91488}}
+Q[89228]={name="边境冬日渔讯",lvl=48,req=45,side=1,startNpc=240482,mapID=1447,x=12.5,y=77.3,rewards={259890},preAny={89001,91488}}
 Q[91285]={name="门口的鱼人",lvl=11,req=7,side=2,startNpc=246349,mapID=1420,x=21.8,y=45.4,rewards={246164,246165},reqClass=2,choice=true}
 Q[91316]={name="Making Repairs",lvl=11,req=8,side=2,startNpc=246393,mapID=1420,x=22.6,y=44.8,rewards={246265},reqClass=2,choice=true,pre={91294}}
 Q[91531]={name="Revenge Exacted",lvl=55,req=44,side=2,startNpc=8576,mapID=1447,x=22.3,y=51.6,rewards={10709,11120},choice=true,pre={91500}}
 Q[91548]={name="Vek'zol",lvl=55,req=44,side=2,startNpc=3326,mapID=1454,x=48.3,y=45.7,rewards={260186,260195,260196},choice=true,pre={91547}}
-Q[91610]={name="边境冬日渔讯",lvl=48,req=45,side=2,startNpc=3621,mapID=1447,x=21.8,y=52.1,rewards={259890},pre={89001,91488}}
+Q[91610]={name="边境冬日渔讯",lvl=48,req=45,side=2,startNpc=3621,mapID=1447,x=21.8,y=52.1,rewards={259890},preAny={89001,91488}}
 Q[91611]={name="致命捕捞",lvl=56,req=50,side=2,startNpc=3621,mapID=1447,x=21.8,y=52.1,rewards={260210,260211,260212},choice=true,pre={91610}}
 Q[91685]={name="Ley of the Land",lvl=54,req=45,side=2,startNpc=247473,mapID=1447,x=22.4,y=51.9,rewards={260172,260178,260179},choice=true,pre={91569}}
 Q[91777]={name="Rare Books",lvl=7,req=1,side=1,startNpc=240,mapID=1429,x=42.1,y=65.9,rewards={248005,248006,248007,248008,276685},choice=true,pre={91775}}
@@ -977,27 +977,27 @@ Q[92646]={name="直面洛苏娜",lvl=12,req=7,side=2,startNpc=253590,mapID=2521,
 Q[92683]={name="扑翼蝶鳞粉",lvl=9,req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,rewards={263329},pre={92679}}
 Q[92703]={name="传递消息",lvl=9,req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,rewards={263312,263313,263314},choice=true,pre={92693}}
 Q[92834]={name="十倍奉还",lvl=11,req=6,side=1,startNpc=252475,mapID=2521,x=66.5,y=79.9,rewards={263401,263402,263403},choice=true,pre={92840}}
-Q[92840]={name="捕风",lvl=11,req=5,side=1,startNpc=252475,mapID=2521,x=66.5,y=79.9,rewards={263404},pre={99260,92850}}
+Q[92840]={name="捕风",lvl=11,req=5,side=1,startNpc=252475,mapID=2521,x=66.5,y=79.9,rewards={263404},preAll={99260,92850}}
 Q[92858]={name="WANTED: Ohk'zi",lvl=43,req=39,side=1,startNpc=-581918,mapID=1444,x=31.0,y=43.9,rewards={277253}}
 Q[92867]={name="Ground to Keep",lvl=39,req=32,side=1,startNpc=219,mapID=1417,x=27.0,y=57.1,rewards={278567,280505},choice=true}
 Q[92873]={name="Proof of Concept",lvl=41,req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,rewards={271796,271797,271798},choice=true,pre={92847}}
 Q[92878]={name="Lost for Words",lvl=43,req=36,side=2,startNpc=11752,mapID=1444,x=74.9,y=44.0,rewards={277216,277220,277221},choice=true}
-Q[92880]={name="返回瓦拉纳尔",lvl=11,req=6,side=3,startNpc=252378,mapID=2521,x=69.6,y=67.1,rewards={257343,257345,257346},choice=true,pre={92642,92645}}
+Q[92880]={name="返回瓦拉纳尔",lvl=11,req=6,side=3,startNpc=252378,mapID=2521,x=69.6,y=67.1,rewards={257343,257345,257346},choice=true,preAll={92642,92645}}
 Q[92959]={name="The Dying Ancients",lvl=56,req=55,side=3,startNpc=248366,mapID=2482,x=53.5,y=84.5,rewards={276754},pre={91770}}
 Q[93045]={name="Test Your Theory",lvl=38,req=35,side=3,startNpc=5397,mapID=1443,x=36.2,y=79.1,rewards={271794,271795,271799},choice=true,pre={93044}}
 Q[93127]={name="Summit Sentries",lvl=60,req=0,side=3,startNpc=40833,mapID=2482,x=68.8,y=50.6,rewards={275666,275668},choice=true,pre={93407}}
 Q[93128]={name="Khan Jehn",lvl=42,req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,rewards={271801,271802,271805},choice=true,pre={93122}}
-Q[93165]={name="充耳不闻的怜悯",lvl=13,req=8,side=3,startNpc=254151,mapID=2521,x=63.7,y=36.1,rewards={263306,263307,263308},choice=true,pre={94484,94493}}
+Q[93165]={name="充耳不闻的怜悯",lvl=13,req=8,side=3,startNpc=254151,mapID=2521,x=63.7,y=36.1,rewards={263306,263307,263308},choice=true,preAny={94484,94493}}
 Q[93172]={name="解放空洞风灵",lvl=13,req=8,side=3,startNpc=251684,mapID=2521,x=54.0,y=38.9,rewards={263309,263310,263311},choice=true,pre={93159}}
 Q[93196]={name="杰恩可汗",lvl=42,req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,rewards={271800,271803,271804},choice=true,pre={93188}}
-Q[93318]={name="悬赏：贪得无厌的乌尔加拉",lvl=9,req=4,side=3,startNpc=-610954,mapID=2521,x=43.3,y=45.9,rewards={257255,257943},choice=true,pre={92514,93461}}
-Q[93320]={name="保卫瞭望塔",lvl=11,req=6,side=3,startNpc=252383,mapID=2521,x=66.1,y=76.7,rewards={263338,263339,263340},choice=true,pre={92860,92871}}
+Q[93318]={name="悬赏：贪得无厌的乌尔加拉",lvl=9,req=4,side=3,startNpc=-610954,mapID=2521,x=43.3,y=45.9,rewards={257255,257943},choice=true,preAny={92514,93461}}
+Q[93320]={name="保卫瞭望塔",lvl=11,req=6,side=3,startNpc=252383,mapID=2521,x=66.1,y=76.7,rewards={263338,263339,263340},choice=true,preAny={92860,92871}}
 Q[93383]={name="Contents Under Pressure",lvl=57,req=54,side=1,startNpc=254644,mapID=2482,x=25.4,y=74.5,rewards={275715,275729},choice=true,pre={96559}}
 Q[93404]={name="Rot and Regret",lvl=49,req=35,side=3,startNpc=254674,mapID=2652,x=69.5,y=71.9,rewards={272186,272187},choice=true,pre={93594}}
-Q[93444]={name="Bait the Beast",lvl=60,req=56,side=3,startNpc=41861,mapID=2482,x=68.7,y=44.1,rewards={275708,275711},choice=true,pre={92329,92533,93407}}
+Q[93444]={name="Bait the Beast",lvl=60,req=56,side=3,startNpc=41861,mapID=2482,x=68.7,y=44.1,rewards={275708,275711},choice=true,preAll={92329,92533,93407}}
 Q[93547]={name="A Thorny Solution",lvl=60,req=57,side=3,startNpc=40833,mapID=2482,x=68.8,y=50.6,rewards={275649},pre={93407}}
-Q[93574]={name="Corpsefeeder's Carapace",lvl=45,req=35,side=3,startNpc=0,mapID=2652,x=0.0,y=0.0,rewards={271810,271811,271812},choice=true}
-Q[93609]={name="Forlorn Necklace",lvl=45,req=35,side=3,startNpc=0,mapID=2652,x=0.0,y=0.0,rewards={272184,272185},choice=true}
+Q[93574]={name="Corpsefeeder's Carapace",lvl=45,req=35,side=3,startNpc=0,mapID=2652,x=0.0,y=0.0,rewards={271810,271811,271812},choice=true,zoneOnly=true}
+Q[93609]={name="Forlorn Necklace",lvl=45,req=35,side=3,startNpc=0,mapID=2652,x=0.0,y=0.0,rewards={272184,272185},choice=true,zoneOnly=true}
 Q[93615]={name="Kits and Cats",lvl=57,req=54,side=3,startNpc=255683,mapID=2482,x=31.3,y=50.3,rewards={276338}}
 Q[93617]={name="Prey and Predator",lvl=57,req=0,side=3,startNpc=255693,mapID=2482,x=28.6,y=43.1,rewards={276339},pre={96978}}
 Q[93739]={name="Exploring the Horde",lvl=13,req=7,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,rewards={286426},pre={95350}}
@@ -1012,44 +1012,44 @@ Q[94533]={name="Snargl's Snout",lvl=40,req=36,side=2,startNpc=258031,mapID=2548,
 Q[94556]={name="Jom-jom's Escape",lvl=42,req=36,side=2,startNpc=258048,mapID=2548,x=66.1,y=23.1,rewards={274952,274955},choice=true}
 Q[94613]={name="My Kingdom for a Horse",lvl=38,req=36,side=1,startNpc=257558,mapID=2548,x=66.6,y=81.0,rewards={274919,274920},choice=true}
 Q[94679]={name="Snargl's Snout",lvl=40,req=36,side=1,startNpc=259353,mapID=2548,x=39.5,y=74.6,rewards={274938,274939,274940,274941},choice=true}
-Q[94768]={name="Bring Me His Head",lvl=46,req=38,side=2,startNpc=258570,mapID=2548,x=33.4,y=38.0,rewards={275050,275051},choice=true,pre={94745,94748}}
+Q[94768]={name="Bring Me His Head",lvl=46,req=38,side=2,startNpc=258570,mapID=2548,x=33.4,y=38.0,rewards={275050,275051},choice=true,preAll={94745,94748}}
 Q[94861]={name="Helping Hands",lvl=39,req=36,side=1,startNpc=258963,mapID=2548,x=41.4,y=64.5,rewards={274928,274929},choice=true,pre={94857}}
 Q[94877]={name="Saving Sunnyglade",lvl=40,req=36,side=1,startNpc=257558,mapID=2548,x=66.6,y=81.0,rewards={274919,274920},choice=true}
-Q[94890]={name="Bring Me His Head",lvl=46,req=38,side=1,startNpc=258023,mapID=2548,x=30.6,y=49.1,rewards={275046,275049},choice=true,pre={94888,94889}}
+Q[94890]={name="Bring Me His Head",lvl=46,req=38,side=1,startNpc=258023,mapID=2548,x=30.6,y=49.1,rewards={275046,275049},choice=true,preAll={94888,94889}}
 Q[94927]={name="Dunston Checks Out",lvl=44,req=38,side=1,startNpc=259057,mapID=2548,x=68.6,y=12.9,rewards={275021,275023,275025},choice=true,pre={96126}}
 Q[94968]={name="Eye of Mugg",lvl=45,req=40,side=2,startNpc=256418,mapID=2548,x=59.3,y=45.6,rewards={279480,279852,279853},choice=true,pre={95278}}
-Q[94972]={name="Tome of Twilight",lvl=44,req=39,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,rewards={279859,279860},choice=true,pre={95278,94672,94680,94727}}
+Q[94972]={name="Tome of Twilight",lvl=44,req=39,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,rewards={279859,279860},choice=true,preAll={95278,94672,94680,94727,94744,94745,94748,94768,95417,95418,95420,95424,95425,95427,95428,95431,95432,95601,95602}}
 Q[94975]={name="A Token of Vengeance",lvl=42,req=38,side=2,startNpc=258570,mapID=2548,x=33.4,y=38.0,rewards={267090},pre={94768}}
 Q[94982]={name="Eye of Mugg",lvl=45,req=40,side=1,startNpc=257558,mapID=2548,x=66.6,y=81.0,rewards={279480,279852,279853},choice=true,pre={94890}}
 Q[95026]={name="Blight No More",lvl=58,req=54,side=2,startNpc=244511,mapID=2482,x=13.9,y=54.7,rewards={276341}}
 Q[95027]={name="Feathers in Flight",lvl=57,req=54,side=1,startNpc=249968,mapID=2482,x=15.5,y=50.1,rewards={275439}}
-Q[95063]={name="Bloodmaster's Ring",lvl=45,req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,rewards={275043,275044,275045},choice=true,pre={94965,94734,94737}}
+Q[95063]={name="Bloodmaster's Ring",lvl=45,req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,rewards={275043,275044,275045},choice=true,preAll={94965,94734,94737}}
 Q[95064]={name="Preventative Measures",lvl=39,req=36,side=1,startNpc=259352,mapID=2548,x=59.4,y=63.9,rewards={274959,274961},choice=true,pre={94924}}
-Q[95066]={name="The Rog'mar Situation",lvl=39,req=36,side=1,startNpc=259352,mapID=2548,x=59.4,y=63.9,rewards={275052},pre={95064,95426}}
+Q[95066]={name="The Rog'mar Situation",lvl=39,req=36,side=1,startNpc=259352,mapID=2548,x=59.4,y=63.9,rewards={275052},preAll={95064,95426}}
 Q[95120]={name="WANTED: Old Rot-Chum",lvl=42,req=36,side=3,startNpc=-628948,mapID=2548,x=78.5,y=53.9,rewards={274963}}
 Q[95126]={name="The Moonsilver Blade",lvl=25,req=20,side=2,startNpc=3539,mapID=1424,x=60.4,y=26.3,rewards={268484},reqClass=2,pre={95125}}
 Q[95140]={name="老火眼",lvl=26,req=20,side=2,startNpc=259620,mapID=1421,x=43.3,y=41.0,rewards={267369},reqClass=2,pre={95126}}
 Q[95161]={name="Remember That I Love You",lvl=22,req=15,side=1,startNpc=14450,mapID=1453,x=56.2,y=54.2,rewards={279870},choice=true,pre={92415}}
-Q[95195]={name="血污徽章",lvl=22,req=15,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,rewards={279868,279869},choice=true}
+Q[95195]={name="血污徽章",lvl=22,req=15,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,rewards={279868,279869},choice=true,zoneOnly=true}
 Q[95216]={name="新的瘟疫",lvl=22,req=15,side=2,startNpc=11835,mapID=1458,x=46.5,y=71.6,rewards={279876,279877},choice=true,pre={451}}
-Q[95250]={name="憎恶生物",lvl=21,req=15,side=1,startNpc=265701,mapID=1424,x=0.0,y=0.0,rewards={279864,279865,279867},dungeon=true,choice=true}
+Q[95250]={name="憎恶生物",lvl=21,req=15,side=1,startNpc=265701,mapID=1424,x=0.0,y=0.0,rewards={279864,279865,279867},dungeon=true,choice=true,entranceKey="LORD"}
 Q[95267]={name="The Monster Surfaces",lvl=42,req=38,side=3,startNpc=260231,mapID=2548,x=79.9,y=52.4,rewards={274948},pre={95261}}
-Q[95316]={name="The Experimental Method",lvl=57,req=54,side=3,startNpc=257753,mapID=2482,x=48.2,y=85.8,rewards={275832,275833},choice=true,pre={95380,96262}}
+Q[95316]={name="The Experimental Method",lvl=57,req=54,side=3,startNpc=257753,mapID=2482,x=48.2,y=85.8,rewards={275832,275833},choice=true,preAll={95380,96262}}
 Q[95318]={name="Taste of Ash",lvl=57,req=0,side=3,startNpc=263757,mapID=2482,x=48.6,y=73.5,rewards={275836},pre={95320}}
-Q[95384]={name="Partial Mystical Notes",lvl=40,req=32,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,rewards={277256}}
-Q[95385]={name="Torn Mystical Scroll",lvl=43,req=0,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,rewards={277211}}
+Q[95384]={name="Partial Mystical Notes",lvl=40,req=32,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,rewards={277256},zoneOnly=true}
+Q[95385]={name="Torn Mystical Scroll",lvl=43,req=0,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,rewards={277211},zoneOnly=true}
 Q[95433]={name="Death to the Executioner",lvl=46,req=36,side=2,startNpc=260993,mapID=2548,x=27.3,y=37.0,rewards={275011},pre={95432}}
 Q[95508]={name="不速之客",lvl=18,req=14,side=2,startNpc=261366,mapID=1413,x=42.0,y=11.4,rewards={269716,269717,269742},choice=true,pre={95621}}
-Q[95534]={name="斯坦恩布莱德之谜",lvl=36,req=25,side=2,startNpc=0,mapID=1424,x=0.0,y=0.0,rewards={277206}}
+Q[95534]={name="斯坦恩布莱德之谜",lvl=36,req=25,side=2,startNpc=0,mapID=1424,x=0.0,y=0.0,rewards={277206},zoneOnly=true}
 Q[95611]={name="Rites of Respect",lvl=56,req=54,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,rewards={274035},pre={93759}}
 Q[95615]={name="In Memoriam",lvl=38,req=36,side=1,startNpc=262031,mapID=2548,x=61.8,y=83.2,rewards={274915,274916},choice=true,pre={95613}}
 Q[95646]={name="高地的恐魔",lvl=31,req=24,side=1,startNpc=1244,mapID=1437,x=56.2,y=40.5,rewards={271664,271667,271670},choice=true,pre={275}}
 Q[95682]={name="Open the Maw",lvl=31,req=24,side=2,startNpc=13155,mapID=1437,x=51.4,y=59.2,rewards={271732,271740},choice=true,pre={95663}}
 Q[95697]={name="Changing Tastes",lvl=31,req=24,side=2,startNpc=3368,mapID=1454,x=57.2,y=53.3,rewards={280805},choice=true}
-Q[95776]={name="The Only Good Brinescale...",lvl=38,req=30,side=2,startNpc=2464,mapID=1434,x=32.1,y=28.8,rewards={279888,279889},choice=true,pre={95770,95773}}
+Q[95776]={name="The Only Good Brinescale...",lvl=38,req=30,side=2,startNpc=2464,mapID=1434,x=32.1,y=28.8,rewards={279888,279889},choice=true,preAll={95770,95773}}
 Q[95789]={name="Shady Saltseers",lvl=40,req=33,side=3,startNpc=773,mapID=1434,x=26.9,y=77.2,rewards={279882,279930},choice=true}
 Q[95791]={name="The Saltseer Captain",lvl=40,req=33,side=3,startNpc=773,mapID=1434,x=26.9,y=77.2,rewards={279883,279884},choice=true}
-Q[95795]={name="命丧沼泽",lvl=31,req=24,side=1,startNpc=262465,mapID=1433,x=0.0,y=0.0,rewards={271768,271769},dungeon=true,choice=true,pre={95772}}
+Q[95795]={name="命丧沼泽",lvl=31,req=24,side=1,startNpc=262465,mapID=1433,x=0.0,y=0.0,rewards={271768,271769},dungeon=true,choice=true,pre={95772},entranceKey="EXCV"}
 Q[95882]={name="WANTED: Scoutmaster Vargas",lvl=43,req=38,side=2,startNpc=-707249,mapID=2548,x=59.6,y=46.9,rewards={276105}}
 Q[95885]={name="鲜血供奉",lvl=23,req=20,side=2,startNpc=-645153,mapID=1421,x=58.0,y=69.8,rewards={281673},pre={95883}}
 Q[95912]={name="WANTED: Blademaster Kaijo",lvl=42,req=38,side=1,startNpc=-707245,mapID=2548,x=65.9,y=81.1,rewards={276102,287072},choice=true}
@@ -1061,7 +1061,7 @@ Q[95999]={name="通缉：焚化者加因姆",lvl=25,req=16,side=1,startNpc=-6490
 Q[96003]={name="Drawing Down the Malevolent",lvl=60,req=54,side=3,startNpc=263406,mapID=2482,x=43.6,y=32.3,rewards={275630},pre={92960}}
 Q[96009]={name="High Stakes",lvl=38,req=36,side=1,startNpc=260070,mapID=2548,x=63.3,y=80.6,rewards={274957},pre={95943}}
 Q[96015]={name="A Miner Problem",lvl=43,req=38,side=1,startNpc=258023,mapID=2548,x=30.6,y=49.1,rewards={275028},pre={94886}}
-Q[96016]={name="The Tempest's Weapons",lvl=40,req=30,side=1,startNpc=259023,mapID=1417,x=59.7,y=27.6,rewards={280604,280605,280607,280696},reqClass=64,choice=true,pre={79366,96135}}
+Q[96016]={name="The Tempest's Weapons",lvl=40,req=30,side=1,startNpc=259023,mapID=1417,x=59.7,y=27.6,rewards={280604,280605,280607,280696},reqClass=64,choice=true,preAny={79366,96135}}
 Q[96060]={name="Tempered Expectations",lvl=42,req=35,side=3,startNpc=254717,mapID=2652,x=42.0,y=79.0,rewards={272179,272180,272181},choice=true,pre={93546}}
 Q[96077]={name="Belle's Ring",lvl=58,req=54,side=1,startNpc=264521,mapID=2482,x=15.4,y=52.1,rewards={273800},pre={94832}}
 Q[96222]={name="Khan Hratha",lvl=42,req=35,side=2,startNpc=253066,mapID=1443,x=43.4,y=79.0,rewards={6773,6774,6788,6789},choice=true}
@@ -1070,7 +1070,7 @@ Q[96260]={name="Stronger than Steel",lvl=29,req=23,side=2,startNpc=264072,mapID=
 Q[96322]={name="A Revenge Now Bitter",lvl=58,req=54,side=3,startNpc=263757,mapID=2482,x=48.6,y=73.5,rewards={275837,275838},choice=true,pre={96255}}
 Q[96393]={name="旧铁炉堡入侵",lvl=16,req=9,side=1,startNpc=264936,mapID=1426,x=64.8,y=58.4,rewards={279894,279895,279896},choice=true,pre={96391}}
 Q[96394]={name="永不安息的亡者",lvl=15,req=10,side=1,startNpc=264943,mapID=1455,x=33.2,y=47.9,rewards={279897,280095},choice=true}
-Q[96395]={name="远古的宿怨",lvl=15,req=10,side=3,startNpc=265002,mapID=0,x=0.0,y=0.0,rewards={279899,279900},dungeon=true,choice=true}
+Q[96395]={name="远古的宿怨",lvl=15,req=10,side=3,startNpc=265002,mapID=0,x=0.0,y=0.0,rewards={279899,279900},dungeon=true,choice=true,entranceKey="HALL"}
 Q[96403]={name="重要的传家宝",lvl=15,req=10,side=1,startNpc=265003,mapID=1455,x=32.3,y=44.8,rewards={279898,280096},choice=true}
 Q[96558]={name="Soldier's Solace",lvl=60,req=0,side=3,startNpc=265375,mapID=2482,x=27.5,y=51.1,rewards={274383,274384,274386},choice=true,pre={93567}}
 Q[96609]={name="A Taste of Home",lvl=52,req=44,side=1,startNpc=29049,mapID=1416,x=18.4,y=65.8,rewards={276903,276904},choice=true}
@@ -1080,7 +1080,7 @@ Q[96812]={name="Thicker Than Water",lvl=54,req=45,side=1,startNpc=266593,mapID=1
 Q[96983]={name="Yashiro's Windwalk",lvl=60,req=56,side=3,startNpc=267121,mapID=2482,x=61.7,y=31.1,rewards={276335,276336},choice=true,pre={96959}}
 Q[96984]={name="Heart of Disruption",lvl=33,req=24,side=2,startNpc=269127,mapID=1421,x=68.6,y=45.2,rewards={279842,279843,279844},choice=true,pre={92434}}
 Q[96986]={name="墓穴骑士",lvl=33,req=24,side=2,startNpc=2278,mapID=1424,x=62.5,y=20.6,rewards={251963,251965},choice=true}
-Q[96987]={name="投机教育",lvl=33,req=24,side=2,startNpc=268743,mapID=1421,x=0.0,y=0.0,rewards={279845,279846},dungeon=true,choice=true}
+Q[96987]={name="投机教育",lvl=33,req=24,side=2,startNpc=268743,mapID=1421,x=0.0,y=0.0,rewards={279845,279846},dungeon=true,choice=true,entranceKey="DAL"}
 Q[96988]={name="力量之源",lvl=33,req=24,side=2,startNpc=11044,mapID=1458,x=46.5,y=74.1,rewards={279847,279848},choice=true}
 Q[96999]={name="Wrap Return",lvl=58,req=54,side=2,startNpc=244511,mapID=2482,x=13.9,y=54.7,rewards={277215,277222},choice=true,pre={96998}}
 Q[97003]={name="噬灭者乔拉鲁克",lvl=21,req=15,side=2,startNpc=267310,mapID=1413,x=52.6,y=29.1,rewards={276886,276887,276888,276889},choice=true}
@@ -1094,7 +1094,7 @@ Q[97265]={name="Hate the Hatefury",lvl=33,req=28,side=2,startNpc=268705,mapID=14
 Q[97282]={name="风暴潜能",lvl=10,req=6,side=2,startNpc=3293,mapID=1411,x=46.3,y=22.9,rewards={281274,287060},choice=true,pre={97281}}
 Q[97290]={name="无尽的折磨",lvl=21,req=15,side=2,startNpc=271613,mapID=1458,x=45.9,y=61.8,rewards={279864,279865,279867},choice=true,pre={97289}}
 Q[97326]={name="以石为座",lvl=15,req=5,side=2,startNpc=268684,mapID=1454,x=37.4,y=28.8,rewards={281269,281270,281271,281272,281273},choice=true,pre={97249}}
-Q[97332]={name="Twice Misplaced Trust",lvl=41,req=36,side=2,startNpc=4631,mapID=1434,x=26.3,y=73.5,rewards={278017,278018,278019},choice=true,pre={97328,97331}}
+Q[97332]={name="Twice Misplaced Trust",lvl=41,req=36,side=2,startNpc=4631,mapID=1434,x=26.3,y=73.5,rewards={278017,278018,278019},choice=true,preAll={97328,97331}}
 Q[97386]={name="The Offense of Grom'gol",lvl=44,req=38,side=2,startNpc=2464,mapID=1434,x=32.1,y=28.8,rewards={277979,277980,277981},choice=true,pre={569}}
 Q[97405]={name="Noise Complaints",lvl=44,req=38,side=1,startNpc=8679,mapID=1434,x=50.8,y=35.8,rewards={277979,277980,277981},choice=true}
 Q[97490]={name="Halt the Hail",lvl=60,req=56,side=3,startNpc=11757,mapID=1452,x=61.9,y=38.2,rewards={281279,281280,281281},choice=true}
@@ -1102,7 +1102,7 @@ Q[97558]={name="被遗忘者的皮",lvl=11,req=6,side=2,startNpc=3549,mapID=1420
 Q[97987]={name="Stormwind's High Order",lvl=57,req=53,side=1,startNpc=11706,mapID=1423,x=50.9,y=11.5,rewards={281286,281288},choice=true,pre={98109}}
 Q[98025]={name="通缉：贾伊瓦内尔",lvl=13,req=10,side=1,startNpc=-175320,mapID=1439,x=37.2,y=44.3,rewards={281289,287062},choice=true}
 Q[98027]={name="Gleaming Crescent Necklace",lvl=26,req=22,side=1,startNpc=-669176,mapID=1440,x=62.9,y=71.5,rewards={281290}}
-Q[98028]={name="马里诺斯男爵",lvl=21,req=17,side=1,startNpc=0,mapID=1439,x=0.0,y=0.0,rewards={281291,281292},choice=true}
+Q[98028]={name="马里诺斯男爵",lvl=21,req=17,side=1,startNpc=0,mapID=1439,x=0.0,y=0.0,rewards={281291,281292},choice=true,zoneOnly=true}
 Q[98071]={name="Brewer's Trade",lvl=27,req=23,side=1,startNpc=2705,mapID=1424,x=52.1,y=58.7,rewards={279388}}
 Q[98093]={name="Field to Clear",lvl=23,req=18,side=2,startNpc=14242,mapID=1413,x=47.8,y=77.6,rewards={287064},choice=true}
 Q[98095]={name="Valuable Vantages",lvl=25,req=19,side=2,startNpc=270438,mapID=1424,x=63.9,y=53.7,rewards={281293,281294},choice=true,pre={98094}}
@@ -1115,12 +1115,12 @@ Q[98216]={name="了解现状",lvl=31,req=23,side=1,startNpc=1077,mapID=1437,x=38
 Q[98223]={name="Old Habits",lvl=31,req=23,side=1,startNpc=-671518,mapID=1437,x=53.5,y=54.6,rewards={281306,281307},choice=true}
 Q[98233]={name="Sword in the Slime",lvl=42,req=36,side=1,startNpc=271167,mapID=1445,x=65.5,y=45.6,rewards={281308}}
 Q[98283]={name="诛灭",lvl=30,req=22,side=1,startNpc=1244,mapID=1437,x=56.2,y=40.5,rewards={281309,281310},choice=true,pre={275}}
-Q[98297]={name="终结循环",lvl=34,req=24,side=1,startNpc=270637,mapID=1437,x=49.2,y=42.1,rewards={281312,281313,281314},choice=true,pre={98291,98245,98246}}
+Q[98297]={name="终结循环",lvl=34,req=24,side=1,startNpc=270637,mapID=1437,x=49.2,y=42.1,rewards={281312,281313,281314},choice=true,preAll={98291,98245,98246}}
 Q[98298]={name="阿鲁高的愚行",lvl=16,req=9,side=2,startNpc=1938,mapID=1421,x=44.1,y=39.8,rewards={281315},dungeon=true,pre={99}}
 Q[98310]={name="探寻未来",lvl=32,req=24,side=1,startNpc=1077,mapID=1437,x=38.7,y=52.3,rewards={281319,281320,281321},choice=true,pre={98216}}
 Q[98403]={name="扭曲的仇恨",lvl=12,req=4,side=1,startNpc=3567,mapID=1438,x=55.5,y=56.9,rewards={282284},pre={932}}
 Q[98435]={name="Thunderhorn's Report",lvl=10,req=4,side=2,startNpc=2948,mapID=1412,x=47.4,y=63.6,rewards={3443,4961},choice=true,pre={760}}
-Q[98545]={name="Leonid's Letter",lvl=12,req=10,side=2,startNpc=267008,mapID=1420,x=22.0,y=44.8,rewards={277247,277255,282064},choice=true,pre={96896,96899}}
+Q[98545]={name="Leonid's Letter",lvl=12,req=10,side=2,startNpc=267008,mapID=1420,x=22.0,y=44.8,rewards={277247,277255,282064},choice=true,preAll={96896,96899}}
 Q[98823]={name="大地的回音",lvl=31,req=24,side=2,startNpc=9087,mapID=1456,x=70.8,y=33.9,rewards={271719,271766,271767},choice=true,pre={95664}}
 Q[98824]={name="史前棱镜",lvl=31,req=24,side=1,startNpc=1077,mapID=1437,x=38.7,y=52.3,rewards={271716,271766,271767},choice=true,pre={95810}}
 Q[99052]={name="来自深海的威胁",lvl=11,req=8,side=2,startNpc=3142,mapID=1411,x=52.2,y=43.2,rewards={286730,286731},choice=true,pre={99051}}
@@ -1134,7 +1134,7 @@ Q[99670]={name="Return to Jereman",lvl=60,req=54,side=3,startNpc=40833,mapID=248
 local P = {}
 ns.QuestPrereqs = P
 
-P[2]={name="沙普塔隆的爪子",req=20,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,pre={6383}}
+P[2]={name="沙普塔隆的爪子",req=20,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,pre={6383},zoneOnly=true}
 P[7]={name="剿灭狗头人",req=1,side=1,startNpc=197,mapID=1429,x=49.1,y=41.6,pre={783}}
 P[10]={name="谢申克的救赎",req=39,side=3,startNpc=7724,mapID=1446,x=50.2,y=27.5,pre={82}}
 P[12]={name="西部荒野人民军",req=9,side=1,startNpc=234,mapID=1436,x=56.2,y=47.5}
@@ -1142,8 +1142,8 @@ P[13]={name="西部荒野人民军",req=9,side=1,startNpc=234,mapID=1436,x=56.2,
 P[15]={name="回音山调查行动",req=1,side=1,startNpc=197,mapID=1429,x=49.1,y=41.6,pre={7}}
 P[20]={name="黑石氏族的威胁",req=18,side=1,startNpc=382,mapID=1433,x=28.4,y=48.8}
 P[21]={name="回音山清剿行动",req=1,side=1,startNpc=197,mapID=1429,x=49.1,y=41.6,pre={15}}
-P[23]={name="乌萨苟斯的爪子",req=20,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,pre={6383}}
-P[24]={name="萨杜布拉的头颅",req=20,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,pre={6383}}
+P[23]={name="乌萨苟斯的爪子",req=20,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,pre={6383},zoneOnly=true}
+P[24]={name="萨杜布拉的头颅",req=20,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,pre={6383},zoneOnly=true}
 P[26]={name="必修的课程",req=16,side=1,startNpc=4217,mapID=1457,x=35.4,y=8.4}
 P[27]={name="必修的课程",req=16,side=2,startNpc=3033,mapID=1456,x=76.2,y=27.6}
 P[28]={name="湖中试炼",req=16,side=2,startNpc=11802,mapID=1450,x=56.1,y=30.5,pre={27}}
@@ -1162,6 +1162,10 @@ P[50]={name="琥珀酒",req=40,side=1,startNpc=239,mapID=1436,x=44.6,y=80.2,pre=
 P[51]={name="琥珀酒",req=40,side=1,startNpc=239,mapID=1436,x=44.6,y=80.2,pre={50}}
 P[62]={name="法戈第矿洞",req=4,side=1,startNpc=240,mapID=1429,x=42.1,y=65.9}
 P[65]={name="迪菲亚兄弟会",req=14,side=1,startNpc=234,mapID=1436,x=56.2,y=47.5}
+P[66]={name="斯塔文的传说",req=22,side=1,startNpc=265,mapID=1431,x=75.6,y=45.3}
+P[67]={name="斯塔文的传说",req=22,side=1,startNpc=267,mapID=1431,x=72.5,y=46.8,pre={66}}
+P[68]={name="斯塔文的传说",req=22,side=1,startNpc=-3643,mapID=1436,x=41.5,y=66.9,pre={67}}
+P[69]={name="斯塔文的传说",req=22,side=1,startNpc=267,mapID=1431,x=72.5,y=46.8,pre={68}}
 P[70]={name="斯塔文的传说",req=22,side=1,startNpc=295,mapID=1429,x=43.7,y=65.8,pre={69}}
 P[71]={name="回复托马斯",req=7,side=1,startNpc=-56,mapID=1429,x=79.7,y=55.5,pre={45}}
 P[72]={name="斯塔文的传说",req=22,side=1,startNpc=297,mapID=1453,x=42.7,y=72.2,pre={70}}
@@ -1171,7 +1175,9 @@ P[76]={name="玉石矿洞",req=4,side=1,startNpc=240,mapID=1429,x=42.1,y=65.9,pr
 P[78]={name="斯塔文的传说",req=22,side=1,startNpc=294,mapID=1429,x=84.5,y=69.3,pre={75}}
 P[79]={name="斯塔文的传说",req=22,side=1,startNpc=273,mapID=1431,x=73.9,y=44.7,pre={78}}
 P[80]={name="斯塔文的传说",req=22,side=1,startNpc=264,mapID=1431,x=73.5,y=46.8,pre={79}}
+P[82]={name="腐化之巢",req=39,side=3,startNpc=7724,mapID=1446,x=50.2,y=27.5,pre={992}}
 P[94]={name="法师的眼线",req=20,side=1,startNpc=313,mapID=1429,x=65.2,y=69.8}
+P[95]={name="斯温的复仇",req=20,side=1,startNpc=311,mapID=1431,x=7.7,y=34.1}
 P[97]={name="斯塔文的传说",req=22,side=1,startNpc=267,mapID=1431,x=72.5,y=46.8,pre={80}}
 P[110]={name="昆虫研究",req=39,side=3,startNpc=7724,mapID=1446,x=50.2,y=27.5,pre={10}}
 P[113]={name="昆虫研究",req=39,side=3,startNpc=5594,mapID=1446,x=50.9,y=27.0,pre={110}}
@@ -1182,13 +1188,18 @@ P[125]={name="丢失的工具",req=15,side=1,startNpc=341,mapID=1433,x=27.1,y=48
 P[132]={name="迪菲亚兄弟会",req=14,side=1,startNpc=266,mapID=1433,x=21.4,y=45.3,pre={65}}
 P[133]={name="食尸鬼假人",req=20,side=1,startNpc=289,mapID=1431,x=27.9,y=31.4,pre={159}}
 P[134]={name="食人魔潜行者",req=20,side=1,startNpc=289,mapID=1431,x=27.9,y=31.4,pre={133}}
-P[136]={name="杉德尔船长的宝藏",req=10,side=3,startNpc=0,mapID=1436,x=0.0,y=0.0}
+P[136]={name="杉德尔船长的宝藏",req=10,side=3,startNpc=0,mapID=1436,x=0.0,y=0.0,zoneOnly=true}
 P[138]={name="杉德尔船长的宝藏",req=10,side=3,startNpc=-35,mapID=1436,x=25.9,y=47.7,pre={136}}
 P[139]={name="杉德尔船长的宝藏",req=10,side=3,startNpc=-36,mapID=1436,x=40.5,y=47.9,pre={138}}
 P[141]={name="迪菲亚兄弟会",req=14,side=1,startNpc=332,mapID=1453,x=78.3,y=70.9,pre={135}}
 P[142]={name="迪菲亚兄弟会",req=14,side=1,startNpc=234,mapID=1436,x=56.2,y=47.5,pre={141}}
+P[148]={name="来自夜色镇的货物",req=20,side=1,startNpc=289,mapID=1431,x=27.9,y=31.4}
+P[149]={name="幽灵的发丝",req=20,side=1,startNpc=265,mapID=1431,x=75.6,y=45.3,pre={148}}
+P[154]={name="归还梳子",req=20,side=1,startNpc=302,mapID=1431,x=81.9,y=59.3,pre={149}}
 P[155]={name="迪菲亚兄弟会",req=14,side=1,startNpc=467,mapID=1436,x=55.6,y=47.4,pre={142}}
 P[156]={name="收集腐败之花",req=20,side=1,startNpc=273,mapID=1431,x=73.9,y=44.7,pre={158}}
+P[157]={name="幽灵的发丝",req=20,side=1,startNpc=265,mapID=1431,x=75.6,y=45.3,pre={154}}
+P[158]={name="僵尸",req=20,side=1,startNpc=289,mapID=1431,x=27.9,y=31.4,pre={157}}
 P[159]={name="僵尸酒",req=20,side=1,startNpc=273,mapID=1431,x=73.9,y=44.7,pre={156}}
 P[160]={name="给镇长的信",req=20,side=1,startNpc=289,mapID=1431,x=27.9,y=31.4,pre={134}}
 P[161]={name="水坝危机",req=16,side=1,startNpc=1093,mapID=1432,x=45.9,y=13.7,pre={199}}
@@ -1210,7 +1221,7 @@ P[199]={name="水坝危机",req=16,side=1,startNpc=-257,mapID=1432,x=56.0,y=13.1
 P[200]={name="书呆子赫罗德",req=30,side=1,startNpc=469,mapID=1434,x=38.0,y=3.0,pre={215}}
 P[203]={name="以彼之道还施彼身",req=30,side=1,startNpc=733,mapID=1434,x=37.9,y=3.3}
 P[205]={name="巨魔巫术",req=30,side=1,startNpc=739,mapID=1434,x=37.8,y=3.5,pre={207}}
-P[207]={name="库尔森的秘密",req=30,side=1,startNpc=739,mapID=1434,x=37.8,y=3.5,pre={204,203}}
+P[207]={name="库尔森的秘密",req=30,side=1,startNpc=739,mapID=1434,x=37.8,y=3.5,preAll={204,203}}
 P[210]={name="克拉兹克的烹调锅",req=32,side=1,startNpc=770,mapID=1434,x=37.8,y=3.4}
 P[215]={name="丛林中的秘密",req=30,side=1,startNpc=738,mapID=1434,x=38.0,y=3.4}
 P[216]={name="蓟皮熊怪的麻烦",req=21,side=2,startNpc=12757,mapID=1440,x=11.8,y=34.5}
@@ -1220,6 +1231,7 @@ P[225]={name="饱经风霜的墓碑",req=28,side=1,startNpc=-61,mapID=1431,x=17.
 P[227]={name="摩根·拉迪莫尔",req=28,side=1,startNpc=268,mapID=1431,x=72.5,y=47.7,pre={225}}
 P[228]={name="摩拉迪姆",req=28,side=1,startNpc=264,mapID=1431,x=73.5,y=46.8,pre={227}}
 P[229]={name="幸存的女儿",req=28,side=1,startNpc=264,mapID=1431,x=73.5,y=46.8,pre={228}}
+P[230]={name="斯温的营地",req=20,side=1,startNpc=-59,mapID=1431,x=49.8,y=77.7,pre={95}}
 P[232]={name="金格的货物",req=38,side=2,startNpc=5204,mapID=1458,x=49.9,y=68.2}
 P[237]={name="保卫国王的领土",req=10,side=1,startNpc=1091,mapID=1432,x=23.4,y=76.3,pre={224}}
 P[238]={name="金格的货物",req=38,side=2,startNpc=7683,mapID=1458,x=58.5,y=55.0,pre={232}}
@@ -1229,7 +1241,10 @@ P[250]={name="水坝危机",req=16,side=1,startNpc=1093,mapID=1432,x=45.9,y=13.7
 P[251]={name="翻译亚伯克隆比的信",req=20,side=1,startNpc=263,mapID=1431,x=71.9,y=46.6,pre={160}}
 P[252]={name="翻译好的信件",req=20,side=1,startNpc=268,mapID=1431,x=72.5,y=47.7,pre={401}}
 P[261]={name="血色之路",req=34,side=1,startNpc=1182,mapID=1443,x=66.5,y=7.8}
+P[262]={name="模糊的人影",req=20,side=1,startNpc=311,mapID=1431,x=7.7,y=34.1,pre={230}}
 P[263]={name="保卫国王的领土",req=10,side=1,startNpc=1090,mapID=1432,x=23.4,y=74.6,pre={237}}
+P[265]={name="继续搜寻",req=20,side=1,startNpc=265,mapID=1431,x=75.6,y=45.3,pre={262}}
+P[266]={name="调查旅店",req=20,side=1,startNpc=267,mapID=1431,x=72.5,y=46.8,pre={265}}
 P[267]={name="穴居人的威胁",req=10,side=1,startNpc=1092,mapID=1432,x=23.1,y=73.8}
 P[268]={name="回复斯温",req=20,side=1,startNpc=288,mapID=1431,x=18.2,y=56.4,pre={453}}
 P[269]={name="寻求指引",req=20,side=1,startNpc=311,mapID=1431,x=7.7,y=34.1,pre={323}}
@@ -1273,9 +1288,9 @@ P[344]={name="帕克斯顿修士",req=20,side=1,startNpc=1440,mapID=1453,x=76.9,
 P[345]={name="墨水短缺",req=20,side=1,startNpc=951,mapID=1429,x=49.5,y=40.4,pre={344}}
 P[347]={name="瑞斯班矿石",req=20,side=1,startNpc=341,mapID=1433,x=27.1,y=48.7,pre={345}}
 P[350]={name="老朋友",req=16,side=1,startNpc=332,mapID=1453,x=78.3,y=70.9,pre={393}}
-P[351]={name="寻找OOX-17/TN！",req=43,side=3,startNpc=0,mapID=1446,x=0.0,y=0.0}
+P[351]={name="寻找OOX-17/TN！",req=43,side=3,startNpc=0,mapID=1446,x=0.0,y=0.0,zoneOnly=true}
 P[354]={name="阿加曼德家族",req=7,side=2,startNpc=1500,mapID=1420,x=61.7,y=52.3}
-P[355]={name="与塞弗伦交谈",req=7,side=2,startNpc=1500,mapID=1420,x=61.7,y=52.3,pre={354,362}}
+P[355]={name="与塞弗伦交谈",req=7,side=2,startNpc=1500,mapID=1420,x=61.7,y=52.3,preAll={354,362}}
 P[356]={name="巡查后方",req=6,side=2,startNpc=1495,mapID=1420,x=65.4,y=60.2}
 P[357]={name="巫妖的身份",req=5,side=2,startNpc=1498,mapID=1458,x=84.1,y=17.4,pre={405}}
 P[358]={name="盗墓贼",req=4,side=2,startNpc=1499,mapID=1420,x=61.1,y=50.8}
@@ -1283,10 +1298,13 @@ P[362]={name="闹鬼的磨坊",req=7,side=2,startNpc=1500,mapID=1420,x=61.7,y=52
 P[366]={name="归还书籍",req=5,side=2,startNpc=1498,mapID=1458,x=84.1,y=17.4,pre={357}}
 P[370]={name="与血色十字军的战争",req=5,side=2,startNpc=1515,mapID=1420,x=60.5,y=51.9,pre={427}}
 P[371]={name="与血色十字军的战争",req=5,side=2,startNpc=1515,mapID=1420,x=60.5,y=51.9,pre={370}}
+P[373]={name="未寄出的信",req=16,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,zoneOnly=true}
 P[376]={name="被诅咒者",req=2,side=2,startNpc=1661,mapID=1420,x=30.8,y=66.1}
 P[379]={name="口渴的比格维兹",req=38,side=2,startNpc=7407,mapID=1446,x=52.3,y=28.4,pre={243}}
 P[380]={name="夜行蜘蛛洞穴",req=2,side=2,startNpc=1570,mapID=1420,x=32.1,y=66.0,pre={376}}
 P[383]={name="重要情报",req=2,side=2,startNpc=1570,mapID=1420,x=32.1,y=66.0,pre={382}}
+P[389]={name="巴吉尔·特雷德",req=16,side=1,startNpc=1646,mapID=1453,x=57.6,y=47.8,pre={373}}
+P[391]={name="监狱暴动",req=16,side=1,startNpc=1719,mapID=1453,x=51.3,y=68.7,pre={389}}
 P[392]={name="好奇的访客",req=16,side=1,startNpc=1719,mapID=1453,x=51.3,y=68.7,pre={391}}
 P[393]={name="往日的阴影",req=16,side=1,startNpc=1646,mapID=1453,x=57.6,y=47.8,pre={392}}
 P[394]={name="禽兽的首级",req=16,side=1,startNpc=482,mapID=1453,x=66.0,y=74.2,pre={434}}
@@ -1314,11 +1332,12 @@ P[447]={name="致命的配方",req=9,side=2,startNpc=1937,mapID=1421,x=42.8,y=40
 P[448]={name="给哈德瑞克的报告",req=10,side=2,startNpc=1937,mapID=1421,x=42.8,y=40.9,pre={446}}
 P[449]={name="亡灵哨兵的报告",req=10,side=2,startNpc=1950,mapID=1421,x=53.3,y=13.5,pre={435}}
 P[450]={name="致命的配方",req=9,side=2,startNpc=2055,mapID=1458,x=48.7,y=69.3,pre={447}}
+P[453]={name="搜寻乌鸦岭",req=20,side=1,startNpc=273,mapID=1431,x=73.9,y=44.7,pre={266}}
 P[454]={name="恶战之后",req=10,side=1,startNpc=2057,mapID=1432,x=51.8,y=69.7,pre={273}}
-P[460]={name="支离破碎",req=12,side=2,startNpc=0,mapID=1421,x=0.0,y=0.0}
+P[460]={name="支离破碎",req=12,side=2,startNpc=0,mapID=1421,x=0.0,y=0.0,zoneOnly=true}
 P[461]={name="密室",req=12,side=2,startNpc=-1599,mapID=1421,x=67.8,y=24.8,startNpcs={-1599,-556683},pre={460}}
 P[464]={name="龙喉战旗",req=23,side=1,startNpc=2104,mapID=1437,x=9.8,y=57.5}
-P[465]={name="纳克罗什的优势",req=23,side=1,startNpc=2104,mapID=1437,x=9.8,y=57.5,pre={464,98221}}
+P[465]={name="纳克罗什的优势",req=23,side=1,startNpc=2104,mapID=1437,x=9.8,y=57.5,preAll={464,98221}}
 P[475]={name="烦恼之风",req=4,side=1,startNpc=2078,mapID=1438,x=55.9,y=57.3}
 P[476]={name="瘤背熊怪的堕落",req=4,side=1,startNpc=2107,mapID=1438,x=66.2,y=58.6,pre={475}}
 P[477]={name="越境",req=10,side=2,startNpc=2121,mapID=1421,x=43.9,y=41.0}
@@ -1327,7 +1346,7 @@ P[479]={name="调查安伯米尔",req=10,side=2,startNpc=2121,mapID=1421,x=43.9,
 P[481]={name="达拉尔的推理",req=10,side=2,startNpc=2121,mapID=1421,x=43.9,y=41.0,pre={478}}
 P[482]={name="达拉然的意图",req=10,side=2,startNpc=1938,mapID=1421,x=44.1,y=39.8,pre={481}}
 P[484]={name="小鳄鱼皮",req=18,side=1,startNpc=2094,mapID=1437,x=8.4,y=55.8}
-P[485]={name="找到OOX-09/HL！",req=43,side=3,startNpc=0,mapID=1425,x=0.0,y=0.0}
+P[485]={name="找到OOX-09/HL！",req=43,side=3,startNpc=0,mapID=1425,x=0.0,y=0.0,zoneOnly=true}
 P[500]={name="破碎岭食人魔",req=30,side=1,startNpc=2263,mapID=1424,x=49.3,y=58.8}
 P[503]={name="高迪尔",req=29,side=2,startNpc=2229,mapID=1424,x=63.2,y=20.7,pre={533}}
 P[506]={name="布莱克摩尔的余孽",req=29,side=2,startNpc=2316,mapID=1416,x=60.0,y=43.9,pre={503}}
@@ -1346,7 +1365,7 @@ P[536]={name="清理海岸",req=25,side=1,startNpc=2228,mapID=1424,x=51.4,y=58.5
 P[539]={name="希尔斯布莱德之战",req=19,side=2,startNpc=2215,mapID=1424,x=62.3,y=20.3,pre={532}}
 P[541]={name="希尔斯布莱德之战",req=19,side=2,startNpc=2215,mapID=1424,x=62.3,y=20.3,pre={539}}
 P[544]={name="入室偷窃",req=30,side=2,startNpc=2410,mapID=1424,x=61.5,y=20.8}
-P[545]={name="达拉然巡逻队",req=30,side=2,startNpc=2410,mapID=1424,x=61.5,y=20.8,pre={544,93680}}
+P[545]={name="达拉然巡逻队",req=30,side=2,startNpc=2410,mapID=1424,x=61.5,y=20.8,preAll={544,93680}}
 P[559]={name="法尔林的证据",req=25,side=1,startNpc=2228,mapID=1424,x=51.4,y=58.5,pre={536}}
 P[560]={name="法尔林的证据",req=25,side=1,startNpc=2228,mapID=1424,x=51.4,y=58.5,pre={559}}
 P[561]={name="法尔林的证据",req=25,side=1,startNpc=2263,mapID=1424,x=49.3,y=58.8,pre={560}}
@@ -1354,7 +1373,7 @@ P[568]={name="格罗姆高保卫战",req=33,side=2,startNpc=2464,mapID=1434,x=32
 P[570]={name="摩克萨尔丁的魔法",req=33,side=2,startNpc=2465,mapID=1434,x=32.1,y=29.2}
 P[571]={name="摩克萨尔丁的魔法",req=33,side=2,startNpc=2465,mapID=1434,x=32.1,y=29.2,pre={572}}
 P[572]={name="摩克萨尔丁的魔法",req=33,side=2,startNpc=2465,mapID=1434,x=32.1,y=29.2,pre={570}}
-P[574]={name="特种部队",req=30,side=1,startNpc=733,mapID=1434,x=37.9,y=3.3,pre={203,204}}
+P[574]={name="特种部队",req=30,side=1,startNpc=733,mapID=1434,x=37.9,y=3.3,preAll={203,204}}
 P[575]={name="供与求",req=26,side=3,startNpc=2495,mapID=1434,x=28.2,y=77.6}
 P[577]={name="收集鳄鱼皮",req=31,side=3,startNpc=2495,mapID=1434,x=28.2,y=77.6,pre={575}}
 P[578]={name="海潮之石",req=32,side=1,startNpc=2496,mapID=1434,x=27.2,y=76.9,pre={616}}
@@ -1363,10 +1382,10 @@ P[583]={name="欢迎来到丛林",req=28,side=3,startNpc=716,mapID=1434,x=35.6,y
 P[584]={name="血顶之颅",req=30,side=2,startNpc=2497,mapID=1434,x=32.1,y=27.8,pre={582}}
 P[585]={name="奈兹里奥克",req=30,side=2,startNpc=-2076,mapID=1434,x=32.2,y=27.5,pre={584}}
 P[586]={name="甘祖拉恩",req=30,side=2,startNpc=-2076,mapID=1434,x=32.2,y=27.5,pre={584}}
-P[588]={name="耶尼库的命运",req=30,side=2,startNpc=-2076,mapID=1434,x=32.2,y=27.5,pre={585,586}}
+P[588]={name="耶尼库的命运",req=30,side=2,startNpc=-2076,mapID=1434,x=32.2,y=27.5,preAll={585,586}}
 P[589]={name="歌唱水晶",req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,pre={588}}
 P[591]={name="心灵之眼",req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,pre={589}}
-P[594]={name="瓶中信",req=45,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0}
+P[594]={name="瓶中信",req=45,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,zoneOnly=true}
 P[595]={name="血帆海盗",req=37,side=3,startNpc=2490,mapID=1434,x=28.0,y=76.2}
 P[597]={name="血帆海盗",req=37,side=3,startNpc=-2083,mapID=1434,x=27.2,y=69.5,pre={595}}
 P[599]={name="血帆海盗",req=37,side=3,startNpc=2490,mapID=1434,x=28.0,y=76.2,pre={597}}
@@ -1385,7 +1404,7 @@ P[627]={name="克拉兹克的要求",req=32,side=1,startNpc=773,mapID=1434,x=26.
 P[629]={name="暗礁海",req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7}
 P[631]={name="萨多尔大桥",req=26,side=1,startNpc=1075,mapID=1437,x=49.8,y=18.3}
 P[632]={name="萨多尔大桥",req=26,side=1,startNpc=-2652,mapID=1417,x=45.6,y=93.1,pre={631}}
-P[637]={name="苏利·巴鲁的信",req=25,side=1,startNpc=0,mapID=1455,x=0.0,y=0.0}
+P[637]={name="苏利·巴鲁的信",req=25,side=1,startNpc=0,mapID=1455,x=0.0,y=0.0,zoneOnly=true}
 P[639]={name="激流堡符印",req=32,side=2,startNpc=2703,mapID=1417,x=73.7,y=33.8}
 P[640]={name="破碎的符印",req=32,side=2,startNpc=2703,mapID=1417,x=73.7,y=33.8,pre={639}}
 P[641]={name="索拉丁符印",req=32,side=2,startNpc=2706,mapID=1417,x=74.6,y=36.3,pre={640}}
@@ -1396,7 +1415,7 @@ P[645]={name="托卡拉尔",req=32,side=2,startNpc=2703,mapID=1417,x=73.7,y=33.8
 P[651]={name="禁锢之石",req=30,side=3,startNpc=-2701,mapID=1417,x=84.2,y=31.0,pre={642}}
 P[652]={name="打开钥匙之石",req=30,side=3,startNpc=-2702,mapID=1417,x=36.2,y=57.4,pre={651}}
 P[653]={name="密斯莱尔的盟友",req=30,side=1,startNpc=-2688,mapID=1417,x=36.1,y=58.0,pre={652}}
-P[654]={name="塔纳利斯的样本",req=38,side=2,startNpc=0,mapID=1446,x=0.0,y=0.0,pre={379}}
+P[654]={name="塔纳利斯的样本",req=38,side=2,startNpc=0,mapID=1446,x=0.0,y=0.0,pre={379},zoneOnly=true}
 P[657]={name="新的瘟疫？",req=30,side=1,startNpc=2712,mapID=1417,x=60.1,y=53.9,pre={658}}
 P[658]={name="新的瘟疫？",req=30,side=1,startNpc=2712,mapID=1417,x=60.1,y=53.9,pre={659}}
 P[659]={name="新的瘟疫？",req=30,side=1,startNpc=2711,mapID=1424,x=50.2,y=58.9}
@@ -1412,7 +1431,7 @@ P[678]={name="短兵相接",req=30,side=2,startNpc=2771,mapID=1417,x=74.1,y=33.8
 P[681]={name="诺斯弗德农场",req=30,side=1,startNpc=2700,mapID=1417,x=45.7,y=47.5}
 P[683]={name="萨拉·巴鲁的请求",req=25,side=1,startNpc=2695,mapID=1455,x=63.6,y=67.6,pre={637}}
 P[686]={name="国王的礼物",req=25,side=1,startNpc=2784,mapID=1455,x=39.3,y=55.9,pre={683}}
-P[687]={name="迷失者塞尔杜林",req=30,side=3,startNpc=2786,mapID=1455,x=50.5,y=5.8,startNpcs={2786,2787},pre={653,688}}
+P[687]={name="迷失者塞尔杜林",req=30,side=3,startNpc=2786,mapID=1455,x=50.5,y=5.8,startNpcs={2786,2787},preAny={653,688}}
 P[688]={name="密斯莱尔的盟友",req=30,side=2,startNpc=-2688,mapID=1417,x=36.1,y=58.0,pre={652}}
 P[689]={name="国王的礼物",req=25,side=1,startNpc=2790,mapID=1455,x=38.7,y=87.4,pre={686}}
 P[691]={name="证明实力",req=30,side=1,startNpc=2788,mapID=1417,x=46.1,y=47.7}
@@ -1502,7 +1521,7 @@ P[929]={name="大地之冠",req=1,side=1,startNpc=3515,mapID=1438,x=56.1,y=61.6,
 P[932]={name="扭曲的仇恨",req=4,side=1,startNpc=3567,mapID=1438,x=55.5,y=56.9}
 P[933]={name="大地之冠",req=1,side=1,startNpc=3515,mapID=1438,x=56.1,y=61.6,pre={929}}
 P[937]={name="神谕林地",req=6,side=1,startNpc=3519,mapID=1438,x=38.2,y=34.4}
-P[939]={name="萨瓦里克长笛",req=49,side=1,startNpc=0,mapID=1448,x=0.0,y=0.0}
+P[939]={name="萨瓦里克长笛",req=49,side=1,startNpc=0,mapID=1448,x=0.0,y=0.0,zoneOnly=true}
 P[942]={name="健忘的勘察员",req=15,side=1,startNpc=2912,mapID=1457,x=31.3,y=84.1,pre={741}}
 P[944]={name="主宰之剑",req=12,side=1,startNpc=3616,mapID=1439,x=43.5,y=76.3,pre={948}}
 P[948]={name="安努",req=12,side=1,startNpc=3583,mapID=1439,x=37.3,y=43.7,pre={947}}
@@ -1522,6 +1541,8 @@ P[980]={name="新的泉水",req=51,side=3,startNpc=10302,mapID=1449,x=30.9,y=50.
 P[984]={name="熊怪的威胁",req=10,side=1,startNpc=3693,mapID=1439,x=39.3,y=43.5}
 P[985]={name="熊怪的威胁",req=10,side=1,startNpc=3693,mapID=1439,x=39.3,y=43.5,pre={984}}
 P[986]={name="丢失的主人",req=10,side=1,startNpc=3693,mapID=1439,x=39.3,y=43.5,pre={985}}
+P[991]={name="莱恩的净化",req=18,side=1,startNpc=3691,mapID=1440,x=36.5,y=49.6}
+P[992]={name="加基森水业公司",req=38,side=3,startNpc=7724,mapID=1446,x=50.2,y=27.5}
 P[993]={name="丢失的主人",req=10,side=1,startNpc=3693,mapID=1439,x=39.3,y=43.5,pre={986}}
 P[1000]={name="新的边疆",req=54,side=2,startNpc=10881,mapID=1456,x=42.2,y=56.6}
 P[1004]={name="新的边疆",req=54,side=2,startNpc=10879,mapID=1458,x=66.1,y=39.5}
@@ -1534,6 +1555,7 @@ P[1019]={name="新的边疆",req=54,side=1,startNpc=10877,mapID=1455,x=70.7,y=47
 P[1020]={name="奥雷迪尔的药剂",req=20,side=1,startNpc=3847,mapID=1440,x=26.4,y=38.6,pre={1010}}
 P[1021]={name="身陷危险的树妖！",req=26,side=1,startNpc=3901,mapID=1440,x=21.7,y=53.4}
 P[1022]={name="狼嚎谷",req=25,side=1,startNpc=3880,mapID=1440,x=22.2,y=53.0}
+P[1023]={name="莱恩的净化",req=18,side=1,startNpc=3891,mapID=1440,x=20.2,y=42.4,pre={991}}
 P[1024]={name="莱恩的净化",req=18,side=1,startNpc=3691,mapID=1440,x=36.5,y=49.6,pre={1023}}
 P[1026]={name="莱恩的净化",req=18,side=1,startNpc=3916,mapID=1440,x=53.4,y=46.2,pre={1024}}
 P[1027]={name="莱恩的净化",req=18,side=1,startNpc=3916,mapID=1440,x=53.4,y=46.2,pre={1026}}
@@ -1554,6 +1576,7 @@ P[1047]={name="新的边疆",req=54,side=1,startNpc=10878,mapID=1457,x=35.6,y=40
 P[1052]={name="血色之路",req=34,side=1,startNpc=1182,mapID=1443,x=66.5,y=7.8,pre={261}}
 P[1055]={name="莱恩的净化",req=18,side=1,startNpc=-19024,mapID=1440,x=56.4,y=49.2,pre={1028}}
 P[1057]={name="夺回焦炭谷",req=20,side=1,startNpc=3994,mapID=1442,x=37.0,y=8.0}
+P[1070]={name="守卫石爪山",req=17,side=1,startNpc=4079,mapID=1440,x=34.9,y=49.8}
 P[1071]={name="侏儒学者",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,pre={1085}}
 P[1072]={name="老同事",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,pre={1071}}
 P[1073]={name="失职+药剂=快乐",req=17,side=1,startNpc=4081,mapID=1455,x=71.9,y=51.7,pre={1072}}
@@ -1561,31 +1584,33 @@ P[1074]={name="失职+药剂=快乐",req=17,side=1,startNpc=4081,mapID=1455,x=71
 P[1075]={name="马伦的卷轴",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,pre={1071}}
 P[1076]={name="西部荒野中的恶魔",req=17,side=1,startNpc=4078,mapID=1453,x=52.9,y=86.5,pre={1075}}
 P[1077]={name="给加克希姆的特快专递",req=17,side=1,startNpc=4078,mapID=1453,x=52.9,y=86.5,pre={1076}}
-P[1079]={name="隐秘行动：A",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,pre={1077,1074}}
-P[1080]={name="隐秘行动：B",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,pre={1077,1074}}
-P[1082]={name="向塞恩希尔报告",req=17,side=1,startNpc=4080,mapID=1442,x=59.8,y=66.9,pre={1083,1084}}
+P[1079]={name="隐秘行动：A",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,preAll={1077,1074}}
+P[1080]={name="隐秘行动：B",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,preAll={1077,1074}}
+P[1082]={name="向塞恩希尔报告",req=17,side=1,startNpc=4080,mapID=1442,x=59.8,y=66.9,preAll={1083,1084}}
 P[1083]={name="怒灵",req=20,side=1,startNpc=4080,mapID=1442,x=59.8,y=66.9,pre={1091}}
 P[1084]={name="受伤的古树",req=22,side=1,startNpc=4080,mapID=1442,x=59.8,y=66.9,pre={1091}}
+P[1085]={name="守卫石爪山",req=17,side=1,startNpc=4080,mapID=1442,x=59.8,y=66.9,pre={1070}}
 P[1087]={name="塞纳留斯的遗产",req=20,side=2,startNpc=4198,mapID=1442,x=45.9,y=60.3}
 P[1088]={name="奥达努斯",req=20,side=2,startNpc=4198,mapID=1442,x=45.9,y=60.3,pre={1087}}
 P[1090]={name="格雷苏的要求",req=17,side=3,startNpc=4276,mapID=1442,x=71.8,y=60.0}
-P[1091]={name="向凯拉回报",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,pre={1079,1080}}
+P[1091]={name="向凯拉回报",req=17,side=1,startNpc=4077,mapID=1442,x=59.4,y=67.2,preAll={1079,1080}}
 P[1093]={name="超级收割机6000",req=16,side=3,startNpc=4201,mapID=1442,x=58.9,y=62.6}
 P[1094]={name="新的指示",req=16,side=3,startNpc=4201,mapID=1442,x=58.9,y=62.6,pre={1093}}
 P[1095]={name="新的指示",req=16,side=3,startNpc=3442,mapID=1413,x=62.9,y=37.2,pre={1094}}
-P[1100]={name="亨里格的日记",req=29,side=1,startNpc=0,mapID=1441,x=0.0,y=0.0}
+P[1100]={name="亨里格的日记",req=29,side=1,startNpc=0,mapID=1441,x=0.0,y=0.0,zoneOnly=true}
 P[1104]={name="含盐的蝎毒",req=28,side=3,startNpc=4454,mapID=1441,x=78.0,y=77.2}
 P[1105]={name="硬化龟壳",req=28,side=3,startNpc=4453,mapID=1441,x=78.0,y=77.1}
-P[1106]={name="流放者马特克",req=26,side=3,startNpc=4454,mapID=1441,x=78.0,y=77.2,pre={1104,1105}}
+P[1106]={name="流放者马特克",req=26,side=3,startNpc=4454,mapID=1441,x=78.0,y=77.2,preAll={1104,1105}}
 P[1108]={name="精铁碎片",req=28,side=3,startNpc=4618,mapID=1418,x=42.2,y=52.8,pre={1106}}
-P[1123]={name="拉比恩·萨图纳",req=54,side=2,startNpc=5769,mapID=1456,x=78.3,y=28.7,pre={1000,1004,1018}}
-P[1124]={name="废土",req=54,side=3,startNpc=11801,mapID=1450,x=51.6,y=45.0,pre={1123,6762}}
+P[1123]={name="拉比恩·萨图纳",req=54,side=2,startNpc=5769,mapID=1456,x=78.3,y=28.7,preAny={1000,1004,1018}}
+P[1124]={name="废土",req=54,side=3,startNpc=11801,mapID=1450,x=51.6,y=45.0,preAny={1123,6762}}
 P[1125]={name="南风村的灵魂",req=54,side=3,startNpc=13220,mapID=1451,x=81.8,y=18.9,pre={1124}}
 P[1126]={name="塔中之巢",req=54,side=3,startNpc=13220,mapID=1451,x=81.8,y=18.9,pre={1125}}
 P[1131]={name="钢齿土狼",req=20,side=2,startNpc=3441,mapID=1456,x=61.2,y=80.6}
 P[1140]={name="奥萨拉克斯之塔",req=13,side=1,startNpc=3663,mapID=1440,x=26.1,y=38.7,pre={973}}
 P[1143]={name="奥萨拉克斯之塔",req=13,side=1,startNpc=3661,mapID=1439,x=54.9,y=24.9,pre={1167}}
-P[1148]={name="虫群的样本",req=28,side=2,startNpc=0,mapID=1413,x=0.0,y=0.0}
+P[1148]={name="虫群的样本",req=28,side=2,startNpc=0,mapID=1413,x=0.0,y=0.0,zoneOnly=true}
+P[1149]={name="信仰的试炼",req=25,side=2,startNpc=2986,mapID=1441,x=53.9,y=41.6}
 P[1150]={name="耐力的试炼",req=25,side=2,startNpc=2986,mapID=1441,x=53.9,y=41.6,pre={1149}}
 P[1151]={name="力量的试炼",req=25,side=2,startNpc=2986,mapID=1441,x=53.9,y=41.6,pre={1150}}
 P[1152]={name="知识试炼",req=26,side=2,startNpc=2986,mapID=1441,x=53.9,y=41.6,pre={1151}}
@@ -1595,6 +1620,7 @@ P[1160]={name="知识试炼",req=26,side=2,startNpc=4488,mapID=1458,x=57.6,y=65.
 P[1167]={name="奥萨拉克斯之塔",req=13,side=1,startNpc=3663,mapID=1440,x=26.1,y=38.7,pre={1140}}
 P[1170]={name="奥妮克希亚的血脉",req=38,side=2,startNpc=4501,mapID=1445,x=37.1,y=33.0,pre={1169}}
 P[1171]={name="奥妮克希亚的血脉",req=38,side=2,startNpc=4500,mapID=1445,x=36.2,y=31.5,pre={1170}}
+P[1176]={name="减轻负重",req=29,side=3,startNpc=4630,mapID=1441,x=80.1,y=75.9}
 P[1178]={name="地精赞助商",req=29,side=3,startNpc=4630,mapID=1441,x=80.1,y=75.9,pre={1176}}
 P[1180]={name="地精赞助商",req=29,side=3,startNpc=3391,mapID=1413,x=62.6,y=36.3,pre={1178}}
 P[1181]={name="地精赞助商",req=29,side=3,startNpc=4631,mapID=1434,x=26.3,y=73.5,pre={1180}}
@@ -1611,6 +1637,12 @@ P[1218]={name="舒心草",req=30,side=3,startNpc=4792,mapID=1445,x=55.4,y=26.2}
 P[1238]={name="遗失的报告",req=30,side=2,startNpc=-20985,mapID=1445,x=55.4,y=25.9}
 P[1239]={name="被斩下的头颅",req=30,side=2,startNpc=-20985,mapID=1445,x=55.4,y=25.9,pre={1238}}
 P[1240]={name="巨魔巫医",req=30,side=2,startNpc=4791,mapID=1445,x=35.2,y=30.6,pre={1239}}
+P[1241]={name="失踪的使节",req=28,side=1,startNpc=4960,mapID=1453,x=80.1,y=43.9,pre={1274}}
+P[1242]={name="失踪的使节",req=28,side=1,startNpc=4959,mapID=1453,x=76.2,y=85.1,pre={1241}}
+P[1243]={name="失踪的使节",req=28,side=1,startNpc=482,mapID=1453,x=66.0,y=74.2,pre={1242}}
+P[1244]={name="失踪的使节",req=28,side=1,startNpc=840,mapID=1431,x=72.6,y=36.1,pre={1243}}
+P[1245]={name="失踪的使节",req=28,side=1,startNpc=840,mapID=1431,x=72.6,y=36.1,pre={1244}}
+P[1246]={name="失踪的使节",req=28,side=1,startNpc=482,mapID=1453,x=66.0,y=74.2,pre={1245}}
 P[1247]={name="失踪的使节",req=28,side=1,startNpc=4961,mapID=1453,x=74.1,y=59.2,pre={1447}}
 P[1248]={name="失踪的使节",req=28,side=1,startNpc=482,mapID=1453,x=66.0,y=74.2,pre={1247}}
 P[1249]={name="失踪的使节",req=28,side=1,startNpc=4963,mapID=1437,x=10.6,y=60.7,pre={1248}}
@@ -1621,13 +1653,14 @@ P[1264]={name="失踪的使节",req=28,side=1,startNpc=4963,mapID=1437,x=10.6,y=
 P[1265]={name="失踪的使节",req=28,side=1,startNpc=4964,mapID=1445,x=67.9,y=48.5,pre={1264}}
 P[1266]={name="失踪的使节",req=28,side=1,startNpc=4967,mapID=1445,x=66.4,y=49.3,pre={1265}}
 P[1269]={name="帕瓦尔·雷瑟上尉",req=30,side=2,startNpc=-21042,mapID=1445,x=29.7,y=48.2}
+P[1274]={name="失踪的使节",req=28,side=1,startNpc=4982,mapID=1453,x=50.7,y=46.7}
 P[1324]={name="失踪的使节",req=28,side=1,startNpc=4966,mapID=1445,x=45.2,y=24.6,pre={1266}}
 P[1359]={name="给金格的货物",req=10,side=2,startNpc=1937,mapID=1421,x=42.8,y=40.9,pre={3221}}
 P[1363]={name="马森的请求",req=37,side=1,startNpc=338,mapID=1453,x=51.7,y=74.0}
 P[1365]={name="戴兹帕可汗",req=30,side=2,startNpc=5395,mapID=1443,x=56.2,y=59.5}
 P[1367]={name="玛格拉姆部族",req=30,side=2,startNpc=5412,mapID=1443,x=56.2,y=59.6}
 P[1368]={name="吉尔吉斯部族",req=30,side=2,startNpc=5412,mapID=1443,x=56.2,y=59.6}
-P[1369]={name="破碎之泪",req=30,side=3,startNpc=5398,mapID=1443,x=74.9,y=68.1,pre={1367,1386}}
+P[1369]={name="破碎之泪",req=30,side=3,startNpc=5398,mapID=1443,x=74.9,y=68.1,preAny={1367,1386}}
 P[1371]={name="瓦鲁格的玩具",req=30,side=3,startNpc=5398,mapID=1443,x=74.9,y=68.1,pre={1369}}
 P[1372]={name="真言药水",req=37,side=2,startNpc=5418,mapID=1431,x=87.7,y=35.7}
 P[1373]={name="盎格库尔",req=30,side=3,startNpc=5397,mapID=1443,x=36.2,y=79.1,pre={1370}}
@@ -1649,6 +1682,7 @@ P[1435]={name="灵魂的燃烧",req=25,side=2,startNpc=4498,mapID=1443,x=52.1,y=
 P[1437]={name="瓦拉里尔的搜寻",req=30,side=1,startNpc=5642,mapID=1443,x=66.4,y=11.7}
 P[1438]={name="瓦拉里尔的搜寻",req=30,side=1,startNpc=5642,mapID=1443,x=66.4,y=11.7,pre={1465}}
 P[1439]={name="寻找泰拉尼斯",req=30,side=1,startNpc=5644,mapID=1443,x=54.8,y=26.2,pre={1438}}
+P[1447]={name="失踪的使节",req=28,side=1,startNpc=4961,mapID=1453,x=74.1,y=59.2,pre={1246}}
 P[1453]={name="寻物公司的业务",req=30,side=1,startNpc=5637,mapID=1455,x=68.4,y=20.3}
 P[1454]={name="卡尼托的海难",req=30,side=1,startNpc=5638,mapID=1443,x=66.1,y=9.7,pre={1453}}
 P[1455]={name="卡尼托的海难",req=30,side=1,startNpc=-35251,mapID=1443,x=36.1,y=30.4,pre={1454}}
@@ -1658,7 +1692,7 @@ P[1459]={name="寻物公司的委托",req=30,side=1,startNpc=5638,mapID=1443,x=6
 P[1465]={name="瓦拉里尔的搜寻",req=30,side=1,startNpc=-50961,mapID=1443,x=56.5,y=17.8,pre={1437}}
 P[1466]={name="寻物公司的委托",req=30,side=1,startNpc=5638,mapID=1443,x=66.1,y=9.7,pre={1459}}
 P[1470]={name="控制小鬼",req=1,side=2,startNpc=5667,mapID=1420,x=31.0,y=66.3}
-P[1480]={name="堕落者",req=25,side=2,startNpc=0,mapID=1443,x=0.0,y=0.0}
+P[1480]={name="堕落者",req=25,side=2,startNpc=0,mapID=1443,x=0.0,y=0.0,zoneOnly=true}
 P[1481]={name="堕落者",req=25,side=2,startNpc=4498,mapID=1443,x=52.1,y=53.4,pre={1480}}
 P[1482]={name="堕落者",req=25,side=2,startNpc=4498,mapID=1443,x=52.1,y=53.4,pre={1481}}
 P[1484]={name="堕落者",req=25,side=2,startNpc=4498,mapID=1443,x=52.1,y=53.4,pre={1482}}
@@ -1666,12 +1700,12 @@ P[1485]={name="邪灵劣魔",req=1,side=2,startNpc=5765,mapID=1411,x=42.6,y=68.9
 P[1489]={name="哈缪尔·符文图腾",req=10,side=2,startNpc=3448,mapID=1413,x=52.2,y=31.9,pre={880}}
 P[1490]={name="纳拉·蛮鬃",req=10,side=2,startNpc=5769,mapID=1456,x=78.3,y=28.7,pre={1489}}
 P[1498]={name="防御之道",req=10,side=2,startNpc=5810,mapID=1413,x=61.4,y=21.1}
-P[1502]={name="索恩格瑞姆·火眼",req=10,side=2,startNpc=5810,mapID=1413,x=61.4,y=21.1,pre={1498,1819}}
+P[1502]={name="索恩格瑞姆·火眼",req=10,side=2,startNpc=5810,mapID=1413,x=61.4,y=21.1,preAny={1498,1819}}
 P[1531]={name="空气的召唤",req=30,side=2,startNpc=5892,mapID=1454,x=38.0,y=37.6}
 P[1532]={name="空气的召唤",req=30,side=2,startNpc=5906,mapID=1456,x=25.2,y=21.0}
 P[1639]={name="醉鬼巴特莱比",req=10,side=1,startNpc=6089,mapID=1453,x=76.9,y=53.3}
-P[1640]={name="击败巴特莱比",req=10,side=1,startNpc=6090,mapID=1453,x=76.6,y=52.8,pre={1639,1678,1683}}
-P[1649]={name="勇气之书",req=20,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0}
+P[1640]={name="击败巴特莱比",req=10,side=1,startNpc=6090,mapID=1453,x=76.6,y=52.8,preAny={1639,1678,1683}}
+P[1649]={name="勇气之书",req=20,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,zoneOnly=true}
 P[1650]={name="勇气之书",req=20,side=1,startNpc=6171,mapID=1453,x=50.5,y=47.4,pre={1649}}
 P[1651]={name="勇气之书",req=20,side=1,startNpc=6182,mapID=1436,x=41.5,y=88.8,pre={1650}}
 P[1653]={name="正义试炼",req=20,side=1,startNpc=6171,mapID=1453,x=50.5,y=47.4,pre={1652}}
@@ -1679,9 +1713,9 @@ P[1654]={name="正义试炼",req=20,side=1,startNpc=6181,mapID=1426,x=52.5,y=36.
 P[1665]={name="巴特莱比的酒杯",req=10,side=1,startNpc=6090,mapID=1453,x=76.6,y=52.8,pre={1640}}
 P[1666]={name="治安官哈迦德",req=10,side=1,startNpc=6089,mapID=1453,x=76.9,y=53.3,pre={1665}}
 P[1678]={name="维吉雷克",req=10,side=1,startNpc=6114,mapID=1455,x=70.6,y=90.3}
-P[1681]={name="铁环营地",req=10,side=1,startNpc=6031,mapID=1455,x=48.6,y=43.0,pre={1683,1678,1639}}
+P[1681]={name="铁环营地",req=10,side=1,startNpc=6031,mapID=1455,x=48.6,y=43.0,preAny={1683,1678,1639}}
 P[1683]={name="沃鲁斯·邪蹄",req=10,side=1,startNpc=4088,mapID=1457,x=57.4,y=35.0}
-P[1686]={name="艾鲁拉的阴影",req=10,side=1,startNpc=4088,mapID=1457,x=57.4,y=35.0,pre={1683,1678,1639}}
+P[1686]={name="艾鲁拉的阴影",req=10,side=1,startNpc=4088,mapID=1457,x=57.4,y=35.0,preAny={1683,1678,1639}}
 P[1692]={name="铁匠玛希尔",req=10,side=1,startNpc=4088,mapID=1457,x=57.4,y=35.0,pre={1686}}
 P[1699]={name="往返瑞斯班洞穴",req=20,side=1,startNpc=6166,mapID=1433,x=21.5,y=44.7}
 P[1701]={name="弗伦的铠甲",req=20,side=1,startNpc=5413,mapID=1453,x=64.5,y=37.4,pre={1702}}
@@ -1697,7 +1731,7 @@ P[1791]={name="捕风者",req=30,side=3,startNpc=6236,mapID=1413,x=68.6,y=49.1,p
 P[1796]={name="魔化金线血袍",req=31,side=3,startNpc=6266,mapID=1413,x=62.5,y=35.5}
 P[1799]={name="宝珠碎片",req=35,side=3,startNpc=6266,mapID=1413,x=62.5,y=35.5}
 P[1819]={name="切割者奥拉格",req=10,side=2,startNpc=1496,mapID=1420,x=58.1,y=51.5}
-P[1821]={name="阿加曼德家传武器",req=10,side=2,startNpc=1500,mapID=1420,x=61.7,y=52.3,pre={1498,1819}}
+P[1821]={name="阿加曼德家传武器",req=10,side=2,startNpc=1500,mapID=1420,x=61.7,y=52.3,preAny={1498,1819}}
 P[1838]={name="野蛮护甲",req=20,side=2,startNpc=5878,mapID=1413,x=57.2,y=30.3,pre={1824}}
 P[1842]={name="萨特之蹄",req=20,side=2,startNpc=6408,mapID=1411,x=56.3,y=74.3,pre={1848}}
 P[1844]={name="奇美拉之角",req=20,side=2,startNpc=6410,mapID=1456,x=39.0,y=56.0,pre={1848}}
@@ -1705,7 +1739,7 @@ P[1846]={name="龙喉胫骨",req=20,side=2,startNpc=6411,mapID=1458,x=62.1,y=39.
 P[1886]={name="亡灵哨兵",req=10,side=2,startNpc=6467,mapID=1458,x=83.3,y=68.9}
 P[1898]={name="亡灵哨兵",req=10,side=2,startNpc=6467,mapID=1458,x=83.3,y=68.9,pre={1886}}
 P[1899]={name="亡灵哨兵",req=10,side=2,startNpc=6522,mapID=1458,x=54.8,y=76.0,pre={1898}}
-P[1918]={name="被污染的水元素",req=23,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0}
+P[1918]={name="被污染的水元素",req=23,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,zoneOnly=true}
 P[1920]={name="调查蓝色隐士",req=15,side=1,startNpc=5497,mapID=1453,x=49.5,y=86.0}
 P[1921]={name="收集原料",req=15,side=1,startNpc=5497,mapID=1453,x=49.5,y=86.0,pre={1920}}
 P[1938]={name="乌尔的暗影魔法研究论文",req=26,side=1,startNpc=5694,mapID=1453,x=48.8,y=87.6}
@@ -1726,10 +1760,10 @@ P[1961]={name="收集原料",req=15,side=2,startNpc=4568,mapID=1458,x=85.0,y=10.
 P[1963]={name="碎手氏族",req=10,side=2,startNpc=6446,mapID=1454,x=42.8,y=53.4}
 P[2118]={name="瘟疫蔓延",req=10,side=1,startNpc=3701,mapID=1439,x=38.8,y=43.4}
 P[2138]={name="清除疫病",req=10,side=1,startNpc=3701,mapID=1439,x=38.8,y=43.4,pre={2118}}
-P[2198]={name="破碎的项链",req=37,side=1,startNpc=0,mapID=1455,x=0.0,y=0.0}
+P[2198]={name="破碎的项链",req=37,side=1,startNpc=0,mapID=1455,x=0.0,y=0.0,zoneOnly=true}
 P[2199]={name="昂贵的知识",req=37,side=1,startNpc=6826,mapID=1455,x=36.1,y=3.8,pre={2198}}
 P[2200]={name="回到奥达曼",req=37,side=1,startNpc=6826,mapID=1455,x=36.1,y=3.8,pre={2199}}
-P[2201]={name="寻找宝石",req=37,side=1,startNpc=6912,mapID=1455,x=0.0,y=0.0,pre={2200}}
+P[2201]={name="寻找宝石",req=37,side=1,startNpc=6912,mapID=1455,x=0.0,y=0.0,pre={2200},entranceKey="ULD"}
 P[2204]={name="修复项链",req=37,side=1,startNpc=6826,mapID=1455,x=36.1,y=3.8,startNpcs={6826,-112877},pre={2201}}
 P[2205]={name="军情七处",req=10,side=1,startNpc=917,mapID=1429,x=43.8,y=65.9}
 P[2218]={name="救赎之路",req=10,side=1,startNpc=1234,mapID=1426,x=47.6,y=52.6}
@@ -1737,7 +1771,7 @@ P[2238]={name="国王的财宝",req=10,side=1,startNpc=5165,mapID=1455,x=51.5,y=
 P[2241]={name="詹诺克的花",req=10,side=1,startNpc=3599,mapID=1438,x=56.3,y=60.1}
 P[2283]={name="搜寻项链",req=37,side=2,startNpc=6986,mapID=1454,x=59.4,y=36.8}
 P[2284]={name="搜寻项链，再来一次",req=37,side=2,startNpc=6986,mapID=1454,x=59.4,y=36.8,pre={2283}}
-P[2318]={name="翻译日记",req=37,side=2,startNpc=6912,mapID=1418,x=0.0,y=0.0,pre={2284}}
+P[2318]={name="翻译日记",req=37,side=2,startNpc=6912,mapID=1418,x=0.0,y=0.0,pre={2284},entranceKey="ULD"}
 P[2338]={name="翻译日记",req=37,side=2,startNpc=6868,mapID=1418,x=2.4,y=46.2,pre={2318}}
 P[2339]={name="寻找宝贝",req=37,side=2,startNpc=6868,mapID=1418,x=2.4,y=46.2,pre={2338}}
 P[2340]={name="交付宝石",req=37,side=2,startNpc=6868,mapID=1418,x=2.4,y=46.2,pre={2339}}
@@ -1747,15 +1781,17 @@ P[2622]={name="丢失的命令",req=45,side=2,startNpc=7623,mapID=1435,x=47.8,y=
 P[2623]={name="沼泽空谈者",req=45,side=2,startNpc=7643,mapID=1435,x=45.0,y=57.2,pre={2622}}
 P[2681]={name="禁锢我们的石头",req=45,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,pre={2801}}
 P[2702]={name="古代英雄",req=45,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,pre={2681}}
+P[2721]={name="基利斯",req=45,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,pre={2701}}
 P[2742]={name="林吉被困住了！",req=42,side=2,startNpc=7780,mapID=1425,x=30.6,y=47.0}
+P[2743]={name="黑暗笼罩",req=45,side=3,startNpc=7729,mapID=1419,x=68.8,y=31.1,pre={2721}}
 P[2744]={name="恶魔猎手",req=45,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,pre={2743}}
 P[2745]={name="潜入城堡",req=16,side=1,startNpc=482,mapID=1453,x=66.0,y=74.2,pre={350}}
 P[2746]={name="必备物品",req=16,side=1,startNpc=7766,mapID=1453,x=73.1,y=35.6,pre={2745}}
-P[2766]={name="寻找OOX-22/FE！",req=40,side=3,startNpc=0,mapID=1444,x=0.0,y=0.0}
+P[2766]={name="寻找OOX-22/FE！",req=40,side=3,startNpc=0,mapID=1444,x=0.0,y=0.0,zoneOnly=true}
 P[2782]={name="林吉的秘密",req=42,side=2,startNpc=-142127,mapID=1425,x=86.2,y=59.1,pre={2742}}
 P[2783]={name="争论",req=50,side=1,startNpc=7826,mapID=1419,x=67.4,y=19.3}
 P[2784]={name="失落的荣耀",req=45,side=2,startNpc=7572,mapID=1435,x=34.3,y=66.0}
-P[2801]={name="悲伤的故事",req=45,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,pre={2623,2783}}
+P[2801]={name="悲伤的故事",req=45,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,preAny={2623,2783}}
 P[2844]={name="大保姆",req=44,side=1,startNpc=7765,mapID=1444,x=42.3,y=22.0}
 P[2862]={name="与豺狼人开战",req=39,side=2,startNpc=7875,mapID=1444,x=74.9,y=42.5}
 P[2863]={name="突然袭击",req=39,side=2,startNpc=7875,mapID=1444,x=74.9,y=42.5,pre={2862}}
@@ -1776,9 +1812,9 @@ P[2940]={name="菲拉斯的历史",req=42,side=1,startNpc=-142958,mapID=1438,x=5
 P[2941]={name="海龟照片",req=42,side=1,startNpc=7907,mapID=1438,x=55.4,y=92.2,pre={2940}}
 P[2943]={name="向特洛亚斯回复",req=42,side=1,startNpc=7907,mapID=1438,x=55.4,y=92.2,pre={2944}}
 P[2944]={name="超级摄影器FX",req=42,side=1,startNpc=7763,mapID=1446,x=52.3,y=26.9,pre={2941}}
-P[2945]={name="脏兮兮的戒指",req=28,side=3,startNpc=0,mapID=1426,x=0.0,y=0.0}
-P[2947]={name="戒指归来",req=28,side=1,startNpc=-142487,mapID=1455,x=0.0,y=0.0,pre={2945}}
-P[2949]={name="戒指归来",req=28,side=2,startNpc=-142487,mapID=1454,x=0.0,y=0.0,pre={2945}}
+P[2945]={name="脏兮兮的戒指",req=28,side=3,startNpc=0,mapID=1426,x=0.0,y=0.0,zoneOnly=true}
+P[2947]={name="戒指归来",req=28,side=1,startNpc=-142487,mapID=1455,x=0.0,y=0.0,pre={2945},zoneOnly=true}
+P[2949]={name="戒指归来",req=28,side=2,startNpc=-142487,mapID=1454,x=0.0,y=0.0,pre={2945},zoneOnly=true}
 P[2969]={name="精灵龙的自由",req=38,side=1,startNpc=7956,mapID=1444,x=65.9,y=45.7}
 P[2970]={name="菲拉斯的正义",req=38,side=1,startNpc=7957,mapID=1444,x=65.9,y=45.6,pre={2969}}
 P[2973]={name="新斗篷的光辉",req=38,side=2,startNpc=4544,mapID=1444,x=75.9,y=42.8}
@@ -1822,9 +1858,9 @@ P[3508]={name="破坏结界",req=45,side=3,startNpc=7783,mapID=1447,x=60.8,y=66.
 P[3509]={name="恶魔之名",req=45,side=3,startNpc=7783,mapID=1447,x=60.8,y=66.4,pre={3508}}
 P[3510]={name="恶魔之名",req=45,side=3,startNpc=6134,mapID=1447,x=77.1,y=42.8,pre={3509}}
 P[3511]={name="恶魔之名",req=45,side=3,startNpc=6134,mapID=1447,x=77.1,y=42.8,pre={3510}}
-P[3513]={name="符文卷轴",req=15,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0}
+P[3513]={name="符文卷轴",req=15,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,zoneOnly=true}
 P[3520]={name="尖啸者的灵魂",req=40,side=3,startNpc=8579,mapID=1446,x=66.9,y=22.4}
-P[3523]={name="剃刀高地的亡灵天灾",req=32,side=3,startNpc=8516,mapID=300,x=0.0,y=0.0}
+P[3523]={name="剃刀高地的亡灵天灾",req=32,side=3,startNpc=8516,mapID=300,x=0.0,y=0.0,entranceKey="RFD"}
 P[3524]={name="搁浅的巨兽",req=11,side=1,startNpc=10219,mapID=1439,x=36.6,y=45.6}
 P[3527]={name="摩沙鲁的预言",req=40,side=3,startNpc=8579,mapID=1446,x=66.9,y=22.4,pre={3520}}
 P[3602]={name="艾萨拉水晶",req=45,side=3,startNpc=7783,mapID=1447,x=60.8,y=66.4,pre={3511}}
@@ -1838,7 +1874,11 @@ P[3781]={name="晨光麦研究",req=47,side=1,startNpc=3516,mapID=1457,x=34.8,y=
 P[3821]={name="巨槌石",req=48,side=2,startNpc=9082,mapID=1418,x=3.4,y=48.1}
 P[3823]={name="消灭火腹食人魔",req=48,side=1,startNpc=9177,mapID=1428,x=84.6,y=68.7}
 P[3824]={name="蛮王戈泰什",req=48,side=1,startNpc=9177,mapID=1428,x=84.6,y=68.7,pre={3823}}
+P[3844]={name="无人知晓的秘密",req=47,side=3,startNpc=-161505,mapID=1449,x=63.0,y=68.7}
+P[3845]={name="无人知晓的秘密",req=47,side=3,startNpc=-161504,mapID=1449,x=63.0,y=69.0,pre={3844}}
 P[3906]={name="不和谐的烈焰",req=48,side=2,startNpc=9084,mapID=1418,x=3.3,y=48.2}
+P[3908]={name="无人知晓的秘密",req=47,side=3,startNpc=8737,mapID=1449,x=44.7,y=8.1,pre={3845}}
+P[3909]={name="视灵药剂",req=47,side=3,startNpc=9298,mapID=1452,x=31.1,y=45.4,pre={3908}}
 P[3912]={name="墓地相见",req=47,side=3,startNpc=9298,mapID=1452,x=31.1,y=45.4,pre={3909}}
 P[3913]={name="寻找墓碑",req=47,side=3,startNpc=9299,mapID=1446,x=54.0,y=23.3,startNpcs={9299,208518},pre={3912}}
 P[3914]={name="林克的剑",req=47,side=3,startNpc=-148504,mapID=1446,x=53.8,y=29.0,pre={3913}}
@@ -1849,8 +1889,8 @@ P[3941]={name="侏儒的援助",req=47,side=3,startNpc=8737,mapID=1449,x=44.7,y=
 P[3942]={name="林克的记忆",req=47,side=3,startNpc=9117,mapID=1449,x=41.8,y=2.6,pre={3941}}
 P[3961]={name="林克的冒险",req=47,side=3,startNpc=9117,mapID=1449,x=41.8,y=2.6,pre={4005}}
 P[3981]={name="指挥官哥沙克",req=48,side=2,startNpc=9081,mapID=1418,x=5.9,y=47.7,pre={3906}}
-P[3982]={name="出了什么事？",req=48,side=2,startNpc=9020,mapID=242,x=0.0,y=0.0,pre={3981}}
-P[4001]={name="出了什么事？",req=48,side=2,startNpc=9020,mapID=1454,x=0.0,y=0.0,pre={3982}}
+P[3982]={name="出了什么事？",req=48,side=2,startNpc=9020,mapID=242,x=0.0,y=0.0,pre={3981},entranceKey="BRD"}
+P[4001]={name="出了什么事？",req=48,side=2,startNpc=9020,mapID=1454,x=0.0,y=0.0,pre={3982},entranceKey="BRD"}
 P[4002]={name="东部王国",req=48,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,pre={4001}}
 P[4003]={name="拯救公主",req=48,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,pre={4002}}
 P[4005]={name="亚奎门塔斯",req=47,side=3,startNpc=9116,mapID=1448,x=51.3,y=81.6,pre={4084}}
@@ -1879,17 +1919,17 @@ P[4223]={name="真正的主人",req=48,side=1,startNpc=344,mapID=1433,x=24.8,y=4
 P[4224]={name="真正的主人",req=48,side=1,startNpc=9560,mapID=1428,x=84.6,y=69.0,pre={4223}}
 P[4241]={name="温德索尔元帅",req=48,side=1,startNpc=9560,mapID=1428,x=84.6,y=69.0,pre={4224}}
 P[4262]={name="征服者派隆",req=48,side=1,startNpc=9561,mapID=1428,x=85.3,y=69.9}
-P[4264]={name="弄皱的便笺",req=50,side=1,startNpc=0,mapID=242,x=0.0,y=0.0,pre={4242}}
+P[4264]={name="弄皱的便笺",req=50,side=1,startNpc=0,mapID=242,x=0.0,y=0.0,pre={4242},zoneOnly=true}
 P[4265]={name="逃离虫巢",req=40,side=1,startNpc=-164954,mapID=1444,x=72.1,y=63.8,pre={4135}}
-P[4282]={name="一丝希望",req=50,side=1,startNpc=9023,mapID=242,x=0.0,y=0.0,pre={4264}}
+P[4282]={name="一丝希望",req=50,side=1,startNpc=9023,mapID=242,x=0.0,y=0.0,pre={4264},entranceKey="BRD"}
 P[4289]={name="安戈洛的猩猩",req=47,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0}
 P[4290]={name="拉克维的食物",req=48,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0}
 P[4291]={name="拉克维的气味",req=48,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0,pre={4290}}
 P[4293]={name="软泥怪的样本…",req=48,side=2,startNpc=10136,mapID=1458,x=47.5,y=73.0}
 P[4294]={name="一大堆软泥怪",req=48,side=2,startNpc=10136,mapID=1458,x=47.5,y=73.0}
 P[4341]={name="卡兰·巨锤",req=50,side=1,startNpc=2784,mapID=1455,x=39.3,y=55.9,pre={3701}}
-P[4342]={name="卡兰的故事",req=50,side=1,startNpc=9021,mapID=242,x=0.0,y=0.0,pre={4341}}
-P[4361]={name="糟糕的消息",req=50,side=1,startNpc=9021,mapID=1455,x=0.0,y=0.0,pre={4342}}
+P[4342]={name="卡兰的故事",req=50,side=1,startNpc=9021,mapID=242,x=0.0,y=0.0,pre={4341},entranceKey="BRD"}
+P[4361]={name="糟糕的消息",req=50,side=1,startNpc=9021,mapID=1455,x=0.0,y=0.0,pre={4342},entranceKey="BRD"}
 P[4362]={name="王国的命运",req=50,side=1,startNpc=2784,mapID=1455,x=39.3,y=55.9,pre={4361}}
 P[4421]={name="碧火萨特",req=49,side=1,startNpc=9116,mapID=1448,x=51.3,y=81.6}
 P[4441]={name="被禁锢的古树",req=49,side=1,startNpc=9116,mapID=1448,x=51.3,y=81.6,pre={939}}
@@ -1897,8 +1937,8 @@ P[4442]={name="净化！",req=49,side=1,startNpc=9116,mapID=1448,x=51.3,y=81.6,p
 P[4449]={name="被锁起来的矮人",req=43,side=3,startNpc=-173265,mapID=1427,x=65.5,y=62.2}
 P[4492]={name="走丢了！",req=50,side=3,startNpc=9997,mapID=1449,x=43.6,y=8.5}
 P[4493]={name="异种蝎的远征",req=50,side=1,startNpc=7740,mapID=1457,x=42.0,y=85.6,pre={162}}
-P[4494]={name="异种蝎的远征",req=50,side=2,startNpc=7010,mapID=1454,x=56.3,y=46.6,pre={32,7732}}
-P[4496]={name="擒虫先擒王",req=50,side=3,startNpc=5594,mapID=1446,x=50.9,y=27.0,pre={4493,4494}}
+P[4494]={name="异种蝎的远征",req=50,side=2,startNpc=7010,mapID=1454,x=56.3,y=46.6,preAny={32,7732}}
+P[4496]={name="擒虫先擒王",req=50,side=3,startNpc=5594,mapID=1446,x=50.9,y=27.0,preAny={4493,4494}}
 P[4507]={name="捕捉皇后",req=50,side=3,startNpc=5594,mapID=1446,x=50.9,y=27.0,pre={4496}}
 P[4508]={name="临危不惧",req=50,side=1,startNpc=5594,mapID=1446,x=50.9,y=27.0,pre={4507}}
 P[4509]={name="临危不惧",req=50,side=2,startNpc=5594,mapID=1446,x=50.9,y=27.0,pre={4507}}
@@ -1925,32 +1965,35 @@ P[4812]={name="清洗水晶",req=12,side=1,startNpc=2930,mapID=1439,x=37.6,y=43.
 P[4821]={name="异型卵",req=24,side=2,startNpc=10539,mapID=1441,x=44.6,y=50.2}
 P[4841]={name="清除半人马",req=23,side=2,startNpc=10537,mapID=1441,x=45.5,y=50.7}
 P[4865]={name="狂热之蛇",req=24,side=2,startNpc=10539,mapID=1441,x=44.6,y=50.2,pre={4821}}
-P[4881]={name="暗杀计划",req=23,side=2,startNpc=0,mapID=1441,x=0.0,y=0.0}
-P[4882]={name="守护秘密",req=52,side=2,startNpc=0,mapID=1439,x=0.0,y=0.0,pre={4741}}
+P[4881]={name="暗杀计划",req=23,side=2,startNpc=0,mapID=1441,x=0.0,y=0.0,zoneOnly=true}
+P[4882]={name="守护秘密",req=52,side=2,startNpc=0,mapID=1439,x=0.0,y=0.0,pre={4741},zoneOnly=true}
 P[4901]={name="祭坛守护者",req=52,side=1,startNpc=10300,mapID=1452,x=63.0,y=59.4,pre={979}}
 P[4941]={name="伊崔格的智慧",req=55,side=2,startNpc=9077,mapID=1418,x=5.8,y=47.5,pre={4903}}
-P[4961]={name="奥拉赫宝珠的净化",req=35,side=3,startNpc=6546,mapID=1445,x=45.9,y=57.1,pre={1799,4962}}
+P[4961]={name="奥拉赫宝珠的净化",req=35,side=3,startNpc=6546,mapID=1445,x=45.9,y=57.1,preAll={1799,4962}}
 P[4962]={name="地狱犬的灵魂",req=35,side=3,startNpc=6254,mapID=1413,x=62.6,y=35.3}
 P[4976]={name="归还净化过的宝珠",req=35,side=3,startNpc=6546,mapID=1445,x=45.9,y=57.1,pre={4961}}
 P[4981]={name="狡猾的比修",req=55,side=2,startNpc=9080,mapID=1418,x=5.8,y=47.6}
-P[4982]={name="比修的装置",req=55,side=2,startNpc=10257,mapID=253,x=0.0,y=0.0,pre={4981}}
+P[4982]={name="比修的装置",req=55,side=2,startNpc=10257,mapID=253,x=0.0,y=0.0,pre={4981},entranceKey="LBRS"}
 P[4984]={name="大自然的苦楚",req=51,side=3,startNpc=10739,mapID=1422,x=53.6,y=64.7}
 P[4985]={name="大自然的苦楚",req=51,side=3,startNpc=10739,mapID=1422,x=53.6,y=64.7,pre={4984}}
-P[5001]={name="比修的装置",req=55,side=1,startNpc=10257,mapID=253,x=0.0,y=0.0}
-P[5002]={name="给麦克斯韦尔的消息",req=55,side=1,startNpc=10257,mapID=1428,x=0.0,y=0.0,pre={5001}}
-P[5047]={name="皮普·急智，为您效劳！",req=55,side=3,startNpc=10776,mapID=1452,x=0.0,y=0.0}
+P[5001]={name="比修的装置",req=55,side=1,startNpc=10257,mapID=253,x=0.0,y=0.0,entranceKey="LBRS"}
+P[5002]={name="给麦克斯韦尔的消息",req=55,side=1,startNpc=10257,mapID=1428,x=0.0,y=0.0,pre={5001},entranceKey="LBRS"}
+P[5047]={name="皮普·急智，为您效劳！",req=55,side=3,startNpc=10776,mapID=1452,x=0.0,y=0.0,zoneOnly=true}
 P[5052]={name="阿迦玛甘的血岩碎片",req=14,side=2,startNpc=3430,mapID=1413,x=44.5,y=59.3,pre={878}}
 P[5054]={name="碎齿熊尤西乌斯",req=53,side=2,startNpc=10303,mapID=1452,x=61.9,y=38.3}
 P[5055]={name="冰风奇美拉布鲁米兰",req=53,side=2,startNpc=10303,mapID=1452,x=61.9,y=38.3,pre={5054}}
 P[5062]={name="神圣之火",req=24,side=2,startNpc=10428,mapID=1441,x=21.4,y=32.3,pre={4865}}
 P[5065]={name="失落的摩沙鲁石板",req=40,side=3,startNpc=10460,mapID=1446,x=66.8,y=24.0,pre={3528}}
-P[5083]={name="冬泉火酒",req=52,side=3,startNpc=0,mapID=1452,x=0.0,y=0.0}
+P[5083]={name="冬泉火酒",req=52,side=3,startNpc=0,mapID=1452,x=0.0,y=0.0,zoneOnly=true}
 P[5084]={name="堕落熊怪",req=52,side=3,startNpc=9298,mapID=1452,x=31.1,y=45.4,pre={5083}}
 P[5085]={name="神秘的粘液",req=52,side=3,startNpc=-176091,mapID=1448,x=60.1,y=5.8,pre={5084}}
 P[5086]={name="剧毒之水",req=52,side=3,startNpc=9298,mapID=1452,x=31.1,y=45.4,pre={5085}}
 P[5087]={name="冬泉信使",req=52,side=3,startNpc=9298,mapID=1452,x=31.1,y=45.4,pre={5086}}
-P[5089]={name="达基萨斯将军的命令",req=55,side=1,startNpc=0,mapID=1428,x=0.0,y=0.0}
-P[5122]={name="信仰奖章",req=55,side=3,startNpc=10917,mapID=317,x=0.0,y=0.0}
+P[5089]={name="达基萨斯将军的命令",req=55,side=1,startNpc=0,mapID=1428,x=0.0,y=0.0,zoneOnly=true}
+P[5092]={name="扫清道路",req=50,side=1,startNpc=10838,mapID=1422,x=42.7,y=83.9}
+P[5096]={name="误导血色十字军",req=50,side=2,startNpc=10837,mapID=1420,x=83.0,y=68.9}
+P[5122]={name="信仰奖章",req=55,side=3,startNpc=10917,mapID=317,x=0.0,y=0.0,entranceKey="STRAT"}
+P[5149]={name="帕米拉的洋娃娃",req=50,side=3,startNpc=10926,mapID=1423,x=31.1,y=78.0}
 P[5152]={name="玛莱恩姑妈",req=50,side=3,startNpc=10926,mapID=1423,x=31.1,y=78.0,pre={5149}}
 P[5153]={name="古怪的历史学家",req=50,side=3,startNpc=10927,mapID=1422,x=49.1,y=78.6,pre={5152}}
 P[5154]={name="达隆郡的历史",req=50,side=3,startNpc=10667,mapID=1422,x=39.4,y=66.8,pre={5153}}
@@ -1958,18 +2001,19 @@ P[5155]={name="加德纳尔的势力",req=48,side=3,startNpc=10922,mapID=1448,x=
 P[5157]={name="收集堕落之水",req=48,side=3,startNpc=10922,mapID=1448,x=51.0,y=82.2,pre={5155}}
 P[5158]={name="水之魂的帮助",req=48,side=3,startNpc=10922,mapID=1448,x=51.0,y=82.2,pre={5157}}
 P[5159]={name="净化过的水",req=48,side=3,startNpc=5901,mapID=1413,x=65.8,y=43.8,pre={5158}}
-P[5160]={name="监护者",req=57,side=3,startNpc=10740,mapID=1452,x=0.0,y=0.0}
+P[5160]={name="监护者",req=57,side=3,startNpc=10740,mapID=1452,x=0.0,y=0.0,entranceKey="LBRS"}
 P[5161]={name="蓝龙之怒",req=57,side=3,startNpc=10929,mapID=1452,x=54.6,y=51.2,pre={5160}}
 P[5162]={name="蓝龙之怒",req=57,side=3,startNpc=10929,mapID=1452,x=54.6,y=51.2,pre={5161}}
 P[5164]={name="游荡者目录",req=57,side=3,startNpc=10976,mapID=1422,x=39.4,y=66.8,pre={5162}}
 P[5165]={name="熄灭火焰",req=48,side=3,startNpc=10922,mapID=1448,x=51.0,y=82.2,pre={5159}}
 P[5168]={name="达隆郡的英雄",req=50,side=3,startNpc=11063,mapID=1423,x=71.6,y=50.0,pre={5210}}
 P[5181]={name="达隆郡的恶魔",req=50,side=3,startNpc=11063,mapID=1423,x=71.6,y=50.0,pre={5210}}
-P[5202]={name="奇怪的红钥匙",req=49,side=3,startNpc=0,mapID=1448,x=0.0,y=0.0}
+P[5202]={name="奇怪的红钥匙",req=49,side=3,startNpc=0,mapID=1448,x=0.0,y=0.0,zoneOnly=true}
 P[5203]={name="逃出加德纳尔",req=49,side=3,startNpc=11016,mapID=1448,x=36.2,y=55.5,pre={5202}}
 P[5204]={name="光明的惩戒",req=49,side=3,startNpc=11019,mapID=1448,x=51.3,y=82.1,pre={5203}}
-P[5206]={name="达隆郡的掠夺者",req=50,side=3,startNpc=11063,mapID=1423,x=71.6,y=50.0,pre={5168,5181}}
+P[5206]={name="达隆郡的掠夺者",req=50,side=3,startNpc=11063,mapID=1423,x=71.6,y=50.0,preAll={5168,5181}}
 P[5210]={name="卡林·雷德帕斯",req=50,side=3,startNpc=10667,mapID=1422,x=39.4,y=66.8,pre={5154}}
+P[5215]={name="瘟疫之锅",req=50,side=1,startNpc=10838,mapID=1422,x=42.7,y=83.9,pre={5092}}
 P[5216]={name="目标：费尔斯通农场",req=50,side=1,startNpc=11053,mapID=1422,x=42.9,y=84.4,pre={5215}}
 P[5217]={name="返回冰风岗",req=50,side=1,startNpc=-176361,mapID=1422,x=37.1,y=56.7,pre={5216}}
 P[5219]={name="目标：达尔松之泪",req=50,side=1,startNpc=11053,mapID=1422,x=42.9,y=84.4,pre={5217}}
@@ -1978,6 +2022,7 @@ P[5222]={name="目标：嚎哭鬼屋",req=50,side=1,startNpc=11053,mapID=1422,x=
 P[5223]={name="返回冰风岗",req=50,side=1,startNpc=-176393,mapID=1422,x=52.7,y=65.7,pre={5222}}
 P[5225]={name="目标：盖罗恩农场",req=50,side=1,startNpc=11053,mapID=1422,x=42.9,y=84.4,pre={5223}}
 P[5226]={name="返回冰风岗",req=50,side=1,startNpc=-176392,mapID=1422,x=62.6,y=58.5,pre={5225}}
+P[5228]={name="瘟疫之锅",req=50,side=2,startNpc=10837,mapID=1420,x=83.0,y=68.9,pre={5096}}
 P[5229]={name="目标：费尔斯通农场",req=50,side=2,startNpc=11055,mapID=1420,x=83.0,y=71.8,pre={5228}}
 P[5230]={name="返回亡灵壁垒",req=50,side=2,startNpc=-176361,mapID=1422,x=37.1,y=56.7,pre={5229}}
 P[5231]={name="目标：达尔松之泪",req=50,side=2,startNpc=11055,mapID=1420,x=83.0,y=71.8,pre={5230}}
@@ -1993,7 +2038,7 @@ P[5247]={name="历史的残片",req=53,side=1,startNpc=10304,mapID=1423,x=46.5,y
 P[5248]={name="记忆的折磨",req=53,side=1,startNpc=10304,mapID=1423,x=46.5,y=16.2,pre={5247}}
 P[5251]={name="档案管理员",req=55,side=3,startNpc=11039,mapID=1423,x=71.5,y=50.0}
 P[5252]={name="悔恨的上层精灵",req=53,side=1,startNpc=10684,mapID=1452,x=56.1,y=44.4,pre={5248}}
-P[5262]={name="可怕的真相",req=55,side=3,startNpc=0,mapID=1423,x=0.0,y=0.0,pre={5251}}
+P[5262]={name="可怕的真相",req=55,side=3,startNpc=0,mapID=1423,x=0.0,y=0.0,pre={5251},zoneOnly=true}
 P[5263]={name="超越",req=55,side=3,startNpc=11039,mapID=1423,x=71.5,y=50.0,pre={5262}}
 P[5264]={name="玛克斯韦尔·泰罗索斯男爵",req=55,side=3,startNpc=11039,mapID=1423,x=71.5,y=50.0,pre={5263}}
 P[5281]={name="永不安息的灵魂",req=55,side=3,startNpc=11038,mapID=1423,x=69.8,y=53.7}
@@ -2002,7 +2047,7 @@ P[5382]={name="瑟尔林·卡斯迪诺夫教授",req=55,side=3,startNpc=11216,ma
 P[5461]={name="莱斯·霜语",req=57,side=3,startNpc=11286,mapID=1422,x=70.6,y=74.1,pre={5384}}
 P[5462]={name="亡灵莱斯·霜语",req=57,side=3,startNpc=11286,mapID=1422,x=70.6,y=74.1,pre={5461}}
 P[5463]={name="米奈希尔的礼物",req=57,side=3,startNpc=11036,mapID=1423,x=71.8,y=48.5,pre={5462}}
-P[5464]={name="米奈希尔的礼物",req=57,side=3,startNpc=-176631,mapID=1423,x=0.0,y=0.0,pre={5463}}
+P[5464]={name="米奈希尔的礼物",req=57,side=3,startNpc=-176631,mapID=1423,x=0.0,y=0.0,pre={5463},zoneOnly=true}
 P[5465]={name="禁锢灵魂的遗物",req=57,side=3,startNpc=11036,mapID=1423,x=71.8,y=48.5,pre={5464}}
 P[5515]={name="卡斯迪诺夫的恐惧之袋",req=55,side=3,startNpc=11216,mapID=1422,x=70.2,y=73.7,pre={5382}}
 P[5522]={name="莱尼德·巴萨罗梅",req=57,side=3,startNpc=10267,mapID=1428,x=65.2,y=24.0,pre={4735}}
@@ -2018,7 +2063,7 @@ P[5727]={name="隐藏的敌人",req=9,side=2,startNpc=4949,mapID=1454,x=31.8,y=3
 P[5728]={name="隐藏的敌人",req=9,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,pre={5727}}
 P[5729]={name="隐藏的敌人",req=9,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,pre={5728}}
 P[5741]={name="圣光节杖",req=30,side=3,startNpc=11863,mapID=1443,x=38.8,y=27.1}
-P[5742]={name="救赎",req=52,side=3,startNpc=1855,mapID=1423,x=5.0,y=35.5,pre={5542,5543,5544}}
+P[5742]={name="救赎",req=52,side=3,startNpc=1855,mapID=1423,x=5.0,y=35.5,preAll={5542,5543,5544}}
 P[5781]={name="遗忘的记忆",req=52,side=3,startNpc=1855,mapID=1423,x=5.0,y=35.5,pre={5742}}
 P[5845]={name="失落的荣耀",req=52,side=3,startNpc=1855,mapID=1423,x=5.0,y=35.5,pre={5781}}
 P[5846]={name="爱与家庭",req=52,side=3,startNpc=1855,mapID=1423,x=5.0,y=35.5,pre={5845}}
@@ -2036,7 +2081,7 @@ P[6126]={name="新的课程",req=14,side=2,startNpc=3033,mapID=1456,x=76.2,y=27.
 P[6127]={name="毒水之源",req=14,side=2,startNpc=11802,mapID=1450,x=56.1,y=30.5,pre={6126}}
 P[6128]={name="收集解药",req=14,side=2,startNpc=3448,mapID=1413,x=52.2,y=31.9,pre={6127}}
 P[6133]={name="游侠之王的命令",req=54,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5}
-P[6144]={name="上级的命令",req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,pre={6135,6136}}
+P[6144]={name="上级的命令",req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,preAll={6135,6136}}
 P[6145]={name="红衣信使",req=56,side=2,startNpc=2425,mapID=1458,x=56.2,y=92.2,pre={6144}}
 P[6146]={name="纳萨诺斯的计谋",req=56,side=2,startNpc=11878,mapID=1423,x=22.2,y=63.5,pre={6145}}
 P[6147]={name="向纳萨诺斯复命",req=56,side=2,startNpc=11898,mapID=1423,x=75.2,y=71.2,pre={6146}}
@@ -2052,8 +2097,8 @@ P[6402]={name="集合在暴风城",req=50,side=1,startNpc=9560,mapID=1428,x=84.6
 P[6403]={name="潜藏者",req=50,side=1,startNpc=12580,mapID=1453,x=73.6,y=91.1,pre={6402}}
 P[6421]={name="滚岩峡谷",req=14,side=2,startNpc=11861,mapID=1442,x=47.1,y=64.1}
 P[6501]={name="巨龙之眼",req=50,side=1,startNpc=1748,mapID=1453,x=79.9,y=38.6,pre={6403}}
-P[6522]={name="邪恶的盟友",req=28,side=2,startNpc=0,mapID=1421,x=0.0,y=0.0}
-P[6564]={name="上古之神的仆从",req=17,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0}
+P[6522]={name="邪恶的盟友",req=28,side=2,startNpc=0,mapID=1421,x=0.0,y=0.0,zoneOnly=true}
+P[6564]={name="上古之神的仆从",req=17,side=2,startNpc=0,mapID=1440,x=0.0,y=0.0,zoneOnly=true}
 P[6566]={name="风吹来的消息",req=55,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,pre={4974}}
 P[6567]={name="部落的勇士",req=55,side=2,startNpc=4949,mapID=1454,x=31.8,y=37.8,pre={6566}}
 P[6568]={name="雷克萨的证明",req=55,side=2,startNpc=10182,mapID=1443,x=40.9,y=78.2,pre={6567}}
@@ -2062,20 +2107,20 @@ P[6570]={name="埃博斯塔夫",req=55,side=2,startNpc=11872,mapID=1422,x=50.8,y
 P[6582]={name="龙骨试炼，斯克利尔",req=55,side=2,startNpc=10321,mapID=1445,x=56.7,y=87.7,pre={6570}}
 P[6583]={name="龙骨试炼，索姆努斯",req=55,side=2,startNpc=10321,mapID=1445,x=56.7,y=87.7,pre={6570}}
 P[6584]={name="龙骨试炼，克鲁纳里斯",req=55,side=2,startNpc=10321,mapID=1445,x=56.7,y=87.7,pre={6570}}
-P[6585]={name="龙骨试炼，埃克托兹",req=55,side=2,startNpc=10321,mapID=1445,x=56.7,y=87.7,pre={6582,6583,6584}}
+P[6585]={name="龙骨试炼，埃克托兹",req=55,side=2,startNpc=10321,mapID=1445,x=56.7,y=87.7,preAll={6582,6583,6584}}
 P[6601]={name="晋升……",req=55,side=2,startNpc=10321,mapID=1445,x=56.7,y=87.7,pre={6585}}
 P[6627]={name="知识试炼",req=26,side=2,startNpc=4489,mapID=1442,x=78.7,y=45.7,pre={1154}}
 P[6628]={name="知识试炼",req=26,side=2,startNpc=4488,mapID=1458,x=57.6,y=65.3,pre={1160}}
-P[6761]={name="新的边疆",req=54,side=1,startNpc=3516,mapID=1457,x=34.8,y=8.9,pre={1015,1019,1047}}
+P[6761]={name="新的边疆",req=54,side=1,startNpc=3516,mapID=1457,x=34.8,y=8.9,preAny={1015,1019,1047}}
 P[6762]={name="拉比恩·萨图纳",req=54,side=1,startNpc=4217,mapID=1457,x=35.4,y=8.4,pre={6761}}
 P[6844]={name="档案管理员阿姆伯尔",req=54,side=3,startNpc=13220,mapID=1451,x=81.8,y=18.9,pre={1126}}
-P[6981]={name="发光的碎片",req=15,side=3,startNpc=0,mapID=1413,x=0.0,y=0.0}
+P[6981]={name="发光的碎片",req=15,side=3,startNpc=0,mapID=1413,x=0.0,y=0.0,zoneOnly=true}
 P[7383]={name="大地之冠",req=1,side=1,startNpc=3515,mapID=1438,x=56.1,y=61.6,pre={933}}
-P[7461]={name="伊莫塔尔的疯狂",req=56,side=3,startNpc=14358,mapID=234,x=0.0,y=0.0}
-P[7490]={name="部落的胜利",req=60,side=2,startNpc=0,mapID=1454,x=0.0,y=0.0,pre={6602}}
-P[7495]={name="联盟的胜利",req=60,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,pre={6502}}
-P[7507]={name="诺斯特罗的屠龙技术纲要",req=60,side=3,startNpc=0,mapID=234,x=0.0,y=0.0}
-P[7508]={name="铸造奎尔塞拉",req=60,side=3,startNpc=14368,mapID=234,x=0.0,y=0.0,pre={7507}}
+P[7461]={name="伊莫塔尔的疯狂",req=56,side=3,startNpc=14358,mapID=234,x=0.0,y=0.0,entranceKey="DM_ALL"}
+P[7490]={name="部落的胜利",req=60,side=2,startNpc=0,mapID=1454,x=0.0,y=0.0,pre={6602},zoneOnly=true}
+P[7495]={name="联盟的胜利",req=60,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,pre={6502},zoneOnly=true}
+P[7507]={name="诺斯特罗的屠龙技术纲要",req=60,side=3,startNpc=0,mapID=234,x=0.0,y=0.0,zoneOnly=true}
+P[7508]={name="铸造奎尔塞拉",req=60,side=3,startNpc=14368,mapID=234,x=0.0,y=0.0,pre={7507},entranceKey="DM_ALL"}
 P[7581]={name="监牢之链",req=60,side=3,startNpc=14463,mapID=1419,x=34.1,y=50.1}
 P[7582]={name="监牢之壁",req=60,side=3,startNpc=14463,mapID=1419,x=34.1,y=50.1}
 P[7601]={name="尼比的助手",req=50,side=3,startNpc=14469,mapID=1448,x=41.5,y=45.1}
@@ -2083,8 +2128,8 @@ P[7602]={name="无暇的恶魔精华",req=50,side=3,startNpc=14470,mapID=1448,x=
 P[7667]={name="收集材料",req=58,side=2,startNpc=13417,mapID=1454,x=38.6,y=36.1}
 P[7730]={name="祖卡什的入侵",req=39,side=2,startNpc=7875,mapID=1444,x=74.9,y=42.5,pre={2903}}
 P[7731]={name="毒刺鞭笞者",req=39,side=2,startNpc=7875,mapID=1444,x=74.9,y=42.5,pre={2903}}
-P[7781]={name="黑石之王",req=60,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0}
-P[7783]={name="黑石之王",req=60,side=2,startNpc=0,mapID=1454,x=0.0,y=0.0}
+P[7781]={name="黑石之王",req=60,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,zoneOnly=true}
+P[7783]={name="黑石之王",req=60,side=2,startNpc=0,mapID=1454,x=0.0,y=0.0,zoneOnly=true}
 P[7790]={name="River Ends",req=53,side=3,startNpc=270191,mapID=1422,x=70.1,y=44.2}
 P[7841]={name="给蛮锤部族的警告",req=44,side=2,startNpc=14738,mapID=1425,x=79.2,y=79.1}
 P[7842]={name="又一个给蛮锤部族的警告",req=44,side=2,startNpc=14738,mapID=1425,x=79.2,y=79.1,pre={7841}}
@@ -2110,28 +2155,28 @@ P[8304]={name="亲爱的纳塔莉亚",req=58,side=3,startNpc=15181,mapID=1451,x=
 P[8305]={name="久远的记忆",req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,pre={8303}}
 P[8309]={name="追查雕文",req=58,side=3,startNpc=15170,mapID=1451,x=41.3,y=88.5,pre={8304}}
 P[8310]={name="破译密码",req=58,side=3,startNpc=15171,mapID=1451,x=40.8,y=88.9,pre={8304}}
-P[8314]={name="揭开秘密",req=58,side=3,startNpc=15170,mapID=1451,x=41.3,y=88.5,pre={8309,8310}}
+P[8314]={name="揭开秘密",req=58,side=3,startNpc=15170,mapID=1451,x=41.3,y=88.5,preAll={8309,8310}}
 P[8315]={name="召唤",req=58,side=3,startNpc=15183,mapID=1451,x=49.6,y=37.3,pre={8314}}
 P[8320]={name="暮光地王",req=60,side=3,startNpc=15270,mapID=1451,x=48.6,y=37.9}
 P[8410]={name="元素掌握",req=50,side=2,startNpc=3032,mapID=1456,x=22.2,y=19.1,startNpcs={3032,13417}}
 P[8411]={name="控制元素",req=50,side=2,startNpc=6176,mapID=1416,x=80.3,y=66.9}
-P[8412]={name="灵魂图腾",req=50,side=2,startNpc=6176,mapID=1416,x=80.3,y=66.9,pre={8410,8411}}
+P[8412]={name="灵魂图腾",req=50,side=2,startNpc=6176,mapID=1416,x=80.3,y=66.9,preAny={8410,8411}}
 P[8414]={name="驱散邪恶",req=50,side=1,startNpc=10838,mapID=1422,x=42.7,y=83.9}
 P[8416]={name="惰性天灾石",req=50,side=1,startNpc=1854,mapID=1422,x=52.1,y=83.2,pre={8414}}
 P[8419]={name="小鬼的要求",req=50,side=3,startNpc=461,mapID=1453,x=39.3,y=84.9,startNpcs={461,3326,4563,5172}}
 P[8420]={name="灼热的疼痛",req=50,side=3,startNpc=14470,mapID=1448,x=41.4,y=45.0}
-P[8421]={name="奇怪的材料",req=50,side=3,startNpc=14470,mapID=1448,x=41.4,y=45.0,pre={8419,8420}}
+P[8421]={name="奇怪的材料",req=50,side=3,startNpc=14470,mapID=1448,x=41.4,y=45.0,preAny={8419,8420}}
 P[8423]={name="战士的血脉",req=50,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0}
 P[8424]={name="魔誓者之战",req=50,side=3,startNpc=7572,mapID=1435,x=34.3,y=66.0,pre={8423}}
 P[8519]={name="往日的回忆",req=60,side=3,startNpc=-180633,mapID=1451,x=28.7,y=89.1,pre={8305}}
-P[8552]={name="刺着字母的腰带",req=40,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0}
+P[8552]={name="刺着字母的腰带",req=40,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,zoneOnly=true}
 P[8553]={name="船长的弯刀",req=40,side=3,startNpc=2500,mapID=1434,x=26.6,y=73.6,pre={8552}}
 P[8555]={name="守护之龙",req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,pre={8519}}
 P[8575]={name="艾索雷葛斯的魔法账本",req=60,side=3,startNpc=15481,mapID=1447,x=53.0,y=81.7,pre={8555}}
 P[8576]={name="翻译龙语",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,pre={8575}}
 P[8577]={name="斯图沃尔，前任死党",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,pre={8576}}
 P[8578]={name="占卜眼镜？没问题！",req=60,side=3,startNpc=-180642,mapID=1421,x=46.2,y=86.7,pre={8577}}
-P[8579]={name="凡人中的勇士",req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0}
+P[8579]={name="凡人中的勇士",req=60,side=3,startNpc=15503,mapID=320,x=0.0,y=0.0,entranceKey="AQ40"}
 P[8584]={name="少管闲事",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,pre={8576}}
 P[8585]={name="恐怖之岛！",req=60,side=3,startNpc=8125,mapID=1446,x=52.6,y=28.1,pre={8584}}
 P[8586]={name="迪尔格的超美味奇美拉肉片",req=60,side=3,startNpc=8125,mapID=1446,x=52.6,y=28.1,pre={8585}}
@@ -2139,31 +2184,36 @@ P[8587]={name="向纳瑞安回复",req=60,side=3,startNpc=8125,mapID=1446,x=52.6
 P[8597]={name="龙语傻瓜教程",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,pre={8576}}
 P[8598]={name="敲诈",req=60,side=3,startNpc=-180652,mapID=947,x=30.0,y=89.2,pre={8597}}
 P[8606]={name="螳螂捕蝉！",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,pre={8598}}
-P[8728]={name="好消息和坏消息",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,pre={8578,8587,8620}}
-P[8733]={name="伊兰尼库斯，梦境之暴君",req=60,side=3,startNpc=15362,mapID=1438,x=0.0,y=0.0,pre={8555}}
+P[8728]={name="好消息和坏消息",req=60,side=3,startNpc=11811,mapID=1446,x=65.3,y=18.6,preAll={8578,8587,8620}}
+P[8733]={name="伊兰尼库斯，梦境之暴君",req=60,side=3,startNpc=15362,mapID=1438,x=0.0,y=0.0,pre={8555},zoneOnly=true}
 P[8734]={name="泰兰德和雷姆洛斯",req=60,side=3,startNpc=15624,mapID=1438,x=37.6,y=47.9,pre={8733}}
 P[8735]={name="腐蚀梦魇",req=60,side=3,startNpc=11832,mapID=1450,x=36.1,y=41.8,pre={8734}}
 P[8741]={name="勇士归来",req=60,side=3,startNpc=11832,mapID=1450,x=36.1,y=41.8,pre={8736}}
-P[8742]={name="卡利姆多的力量",req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,pre={8729,8730,8741}}
+P[8742]={name="卡利姆多的力量",req=60,side=3,startNpc=15192,mapID=1446,x=65.3,y=50.0,preAll={8729,8730,8741}}
 P[8800]={name="塞纳里奥的装备",req=60,side=3,startNpc=15540,mapID=1451,x=50.0,y=36.4}
-P[8801]={name="克苏恩的遗产",req=60,side=3,startNpc=0,mapID=320,x=0.0,y=0.0}
+P[8801]={name="克苏恩的遗产",req=60,side=3,startNpc=0,mapID=320,x=0.0,y=0.0,zoneOnly=true}
+P[8921]={name="灵质提纯器",req=58,side=3,startNpc=16014,mapID=1446,x=52.4,y=27.3,preAny={8922,8923}}
+P[8922]={name="超自然的设备",req=58,side=1,startNpc=16013,mapID=1455,x=43.5,y=52.6,startNpcs={16013,230319},preAny={84147,84148,84149,84150,84151,84152,84153,84154,97447}}
+P[8923]={name="超自然的设备",req=58,side=2,startNpc=16012,mapID=1454,x=35.0,y=38.3,startNpcs={16012,230317},preAny={84155,84156,84157,84158,84159,84160,84161,84162,97411}}
+P[8924]={name="猎取灵质",req=58,side=3,startNpc=16014,mapID=1446,x=52.4,y=27.3,pre={8921}}
+P[8925]={name="便携的能量源",req=58,side=3,startNpc=16014,mapID=1446,x=52.4,y=27.3,pre={8924}}
 P[8928]={name="小巧的商人",req=58,side=3,startNpc=16014,mapID=1446,x=52.4,y=27.3,pre={8925}}
-P[8929]={name="寻找安泰恩",req=58,side=1,startNpc=16013,mapID=1455,x=43.5,y=52.6,startNpcs={16013,230319},pre={84163,84164,84165,84166}}
-P[8930]={name="寻找安泰恩",req=58,side=2,startNpc=16012,mapID=1454,x=35.0,y=38.3,startNpcs={16012,230317},pre={84171,84172,84173,84174}}
-P[8945]={name="死人的请求",req=58,side=3,startNpc=16016,mapID=1423,x=26.1,y=11.3,pre={8929,8930}}
-P[8946]={name="生命的证据",req=58,side=3,startNpc=16031,mapID=1423,x=0.0,y=0.0,pre={8945}}
+P[8929]={name="寻找安泰恩",req=58,side=1,startNpc=16013,mapID=1455,x=43.5,y=52.6,startNpcs={16013,230319},preAny={84163,84164,84165,84166,84167,84168,84169,84170}}
+P[8930]={name="寻找安泰恩",req=58,side=2,startNpc=16012,mapID=1454,x=35.0,y=38.3,startNpcs={16012,230317},preAny={84171,84172,84173,84174,84175,84176,84177,84178,97412}}
+P[8945]={name="死人的请求",req=58,side=3,startNpc=16016,mapID=1423,x=26.1,y=11.3,preAny={8929,8930}}
+P[8946]={name="生命的证据",req=58,side=3,startNpc=16031,mapID=1423,x=0.0,y=0.0,pre={8945},entranceKey="STRAT"}
 P[8947]={name="安泰恩的奇怪请求",req=58,side=3,startNpc=16016,mapID=1423,x=26.1,y=11.3,pre={8946}}
 P[8948]={name="安泰恩的老朋友",req=58,side=3,startNpc=16016,mapID=1423,x=26.1,y=11.3,pre={8947}}
 P[8977]={name="向德莉亚娜回复",req=58,side=1,startNpc=16014,mapID=1446,x=52.4,y=27.3,pre={8928}}
 P[8978]={name="向莫克瓦尔回复",req=58,side=2,startNpc=16014,mapID=1446,x=52.4,y=27.3,pre={8928}}
-P[9033]={name="战争的回响",req=60,side=3,startNpc=16115,mapID=1423,x=71.7,y=48.6,pre={9121,9122,9123}}
+P[9033]={name="战争的回响",req=60,side=3,startNpc=16115,mapID=1423,x=71.7,y=48.6,preAny={9121,9122,9123}}
 P[9051]={name="毒性测试",req=50,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0,pre={9052}}
 P[9052]={name="血瓣毒药",req=50,side=3,startNpc=9619,mapID=1449,x=71.5,y=76.0}
 P[9121]={name="恐怖之城，纳克萨玛斯",req=60,side=3,startNpc=16116,mapID=1423,x=71.7,y=48.7}
 P[9122]={name="恐怖之城，纳克萨玛斯",req=60,side=3,startNpc=16116,mapID=1423,x=71.7,y=48.7}
 P[9123]={name="恐怖之城，纳克萨玛斯",req=60,side=3,startNpc=16116,mapID=1423,x=71.7,y=48.7}
 P[9229]={name="拉玛兰迪的命运",req=60,side=3,startNpc=16112,mapID=1423,x=72.0,y=48.5,pre={9033}}
-P[9233]={name="奥玛里恩的手册",req=60,side=3,startNpc=0,mapID=1423,x=0.0,y=0.0,pre={9121,9122,9123}}
+P[9233]={name="奥玛里恩的手册",req=60,side=3,startNpc=0,mapID=1423,x=0.0,y=0.0,preAny={9121,9122,9123},zoneOnly=true}
 P[76156]={name="Stalk With The Earthmother",req=4,side=2,startNpc=205729,mapID=1456,x=39.5,y=65.6}
 P[76160]={name="Stalk With The Earthmother",req=4,side=2,startNpc=205729,mapID=1456,x=39.5,y=65.6,pre={76156}}
 P[78088]={name="A Strange Artifact",req=22,side=1,startNpc=-409289,mapID=1439,x=56.2,y=26.4}
@@ -2173,19 +2223,35 @@ P[78091]={name="Earning Your Salt",req=22,side=1,startNpc=5495,mapID=1453,x=39.8
 P[78092]={name="It Must Be Destroyed",req=22,side=1,startNpc=5495,mapID=1453,x=39.8,y=84.3,pre={78091}}
 P[78261]={name="谢尔索斯号角",req=1,side=3,startNpc=-410369,mapID=1421,x=47.1,y=71.0}
 P[78676]={name="波斯卡之眼",req=30,side=3,startNpc=-410369,mapID=1421,x=47.1,y=71.0,pre={78307}}
-P[78823]={name="Terror of the Desert Skies",req=26,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0}
+P[78823]={name="Terror of the Desert Skies",req=26,side=3,startNpc=0,mapID=1434,x=0.0,y=0.0,zoneOnly=true}
 P[79007]={name="……以及你找到的那张字条",req=14,side=2,startNpc=-415106,mapID=1413,x=46.3,y=73.9}
 P[79008]={name="……以及你找到的那张字条",req=14,side=1,startNpc=-415107,mapID=1436,x=37.4,y=50.8}
 P[79229]={name="Highway Robbery",req=30,side=3,startNpc=-417353,mapID=1443,x=47.5,y=54.6}
 P[79235]={name="On the Lam",req=30,side=3,startNpc=11438,mapID=1443,x=62.3,y=39.0,pre={79229}}
 P[79236]={name="Cherry for Your Thoughts?",req=30,side=3,startNpc=215643,mapID=1434,x=27.0,y=77.3,pre={79235}}
 P[79358]={name="Storm, Earth, and Fire",req=30,side=1,startNpc=259023,mapID=1417,x=59.7,y=27.6,pre={96264}}
-P[79360]={name="Elemental Aid",req=30,side=2,startNpc=5905,mapID=1441,x=53.5,y=42.7,pre={1531,1532,96136}}
+P[79360]={name="Elemental Aid",req=30,side=2,startNpc=5905,mapID=1441,x=53.5,y=42.7,preAny={1531,1532,96136}}
 P[79361]={name="风暴、大地与火焰",req=30,side=2,startNpc=5905,mapID=1441,x=53.5,y=42.7,startNpcs={5905,6176},pre={79364}}
 P[79364]={name="Eyes on the Sky",req=30,side=2,startNpc=4722,mapID=1441,x=46.1,y=51.6,startNpcs={4722,6176},pre={79360}}
 P[79366]={name="Heed My Call",req=30,side=2,startNpc=5905,mapID=1441,x=53.5,y=42.7,pre={79361}}
-P[79624]={name="Anyone Can Cook",req=32,side=3,startNpc=0,mapID=1417,x=0.0,y=0.0}
+P[79624]={name="Anyone Can Cook",req=32,side=3,startNpc=0,mapID=1417,x=0.0,y=0.0,zoneOnly=true}
 P[79677]={name="A Quick Grocery Run",req=26,side=3,startNpc=217300,mapID=1417,x=57.6,y=74.5,pre={79624}}
+P[84147]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84148]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84149]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84150]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84151]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84152]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84153]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84154]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
+P[84155]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84156]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84157]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84158]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84159]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84160]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84161]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
+P[84162]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
 P[84163]={name="Just Compensation",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5,pre={8977}}
 P[84164]={name="Just Compensation",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5,pre={8977}}
 P[84165]={name="Just Compensation",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5,pre={8977}}
@@ -2223,9 +2289,9 @@ P[88917]={name="Slithering Looters",req=47,side=1,startNpc=239831,mapID=1447,x=5
 P[89001]={name="Home on the Range",req=45,side=1,startNpc=240482,mapID=1447,x=12.5,y=77.3}
 P[89038]={name="A Monumental Task",req=47,side=1,startNpc=239831,mapID=1447,x=50.5,y=42.6,pre={89037}}
 P[89470]={name="Ill Tidings",req=47,side=1,startNpc=-527828,mapID=1447,x=49.4,y=41.9,pre={89053}}
-P[90647]={name="The Staff of the Mountain",req=54,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,pre={92317,92335,92500}}
+P[90647]={name="The Staff of the Mountain",req=54,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,preAll={92317,92335,92500}}
 P[90702]={name="Disturbed Grave",req=54,side=1,startNpc=-651262,mapID=2482,x=22.5,y=48.7}
-P[90750]={name="More Work?",req=0,side=1,startNpc=244517,mapID=2482,x=15.6,y=54.7,pre={92449,95026}}
+P[90750]={name="More Work?",req=0,side=1,startNpc=244517,mapID=2482,x=15.6,y=54.7,preAny={92449,95026}}
 P[91294]={name="Touring the Grounds",req=8,side=2,startNpc=246349,mapID=1420,x=21.8,y=45.4,pre={91285}}
 P[91488]={name="Home on the Range",req=45,side=2,startNpc=3621,mapID=1447,x=21.8,y=52.1}
 P[91497]={name="Seals of the Sin'dorei",req=44,side=2,startNpc=247449,mapID=1447,x=59.4,y=31.4,pre={3505}}
@@ -2233,16 +2299,18 @@ P[91500]={name="An Explosive Gambit",req=44,side=2,startNpc=247449,mapID=1447,x=
 P[91538]={name="Sin'dorei Tome of Summoning",req=44,side=2,startNpc=247449,mapID=1447,x=59.4,y=31.4,pre={91497}}
 P[91547]={name="Sin'dorei Tome of Summoning",req=44,side=2,startNpc=8587,mapID=1447,x=22.4,y=51.5,pre={91538}}
 P[91569]={name="Blue Gold",req=45,side=2,startNpc=247473,mapID=1447,x=22.4,y=51.9}
-P[91741]={name="被啃过的书",req=1,side=1,startNpc=0,mapID=1429,x=0.0,y=0.0}
+P[91741]={name="被啃过的书",req=1,side=1,startNpc=0,mapID=1429,x=0.0,y=0.0,zoneOnly=true}
 P[91743]={name="鼠辈泛滥",req=1,side=1,startNpc=951,mapID=1429,x=49.5,y=40.4,pre={92124}}
 P[91745]={name="采矿顾问",req=1,side=1,startNpc=951,mapID=1429,x=49.5,y=40.4,pre={91743}}
 P[91752]={name="着眼大局",req=1,side=1,startNpc=247226,mapID=1429,x=47.1,y=32.3,pre={91745}}
 P[91754]={name="Rub Some Dirt In It",req=0,side=3,startNpc=248367,mapID=2482,x=54.0,y=84.3}
 P[91755]={name="Leaves to Ligatures",req=54,side=3,startNpc=248367,mapID=2482,x=54.0,y=84.3}
 P[91758]={name="跟上那个狗头人！",req=1,side=1,startNpc=197,mapID=1429,x=49.1,y=41.6,pre={91752}}
-P[91770]={name="Bark Bite",req=0,side=3,startNpc=248367,mapID=2482,x=54.0,y=84.3,pre={91754,91755}}
+P[91770]={name="Bark Bite",req=0,side=3,startNpc=248367,mapID=2482,x=54.0,y=84.3,preAll={91754,91755}}
 P[91772]={name="狩猎狗头人",req=1,side=1,startNpc=248415,mapID=1429,x=51.1,y=40.8,pre={91758}}
 P[91775]={name="归还书籍",req=1,side=1,startNpc=240,mapID=1429,x=42.1,y=65.9,pre={91772}}
+P[91858]={name="Diplomatic Incident",req=18,side=2,startNpc=246378,mapID=1420,x=22.0,y=44.7}
+P[91859]={name="A Curious Pair",req=18,side=2,startNpc=248840,mapID=1421,x=43.3,y=41.0,pre={91858}}
 P[91860]={name="A Grim Fate",req=18,side=2,startNpc=259611,mapID=1421,x=45.7,y=41.8,pre={91859}}
 P[91861]={name="进入芬里斯城堡",req=18,side=2,startNpc=-566037,mapID=1421,x=64.9,y=34.4,pre={91860}}
 P[91862]={name="卢米娜·风歌",req=18,side=2,startNpc=248755,mapID=1421,x=65.6,y=23.5,pre={91861}}
@@ -2257,27 +2325,27 @@ P[92171]={name="Taking to New Heights",req=54,side=3,startNpc=256222,mapID=2482,
 P[92317]={name="Stolen Life",req=0,side=3,startNpc=267113,mapID=2482,x=27.0,y=50.2,pre={96939}}
 P[92328]={name="Siegecraft",req=54,side=3,startNpc=249235,mapID=2482,x=60.1,y=61.7,pre={92011}}
 P[92335]={name="Ashes of the Legion Ascent",req=0,side=3,startNpc=259695,mapID=2482,x=59.9,y=49.3,pre={96964}}
-P[92415]={name="记住我爱你",req=15,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0}
+P[92415]={name="记住我爱你",req=15,side=1,startNpc=0,mapID=1453,x=0.0,y=0.0,zoneOnly=true}
 P[92432]={name="紧急求援",req=30,side=1,startNpc=247264,mapID=1424,x=48.3,y=60.0}
-P[92434]={name="Blood in the Streets",req=30,side=2,startNpc=2410,mapID=1424,x=61.5,y=20.8,pre={545,93680}}
+P[92434]={name="Blood in the Streets",req=30,side=2,startNpc=2410,mapID=1424,x=61.5,y=20.8,preAll={545,93680}}
 P[92471]={name="烈风之埃瑟恩",req=4,side=3,startNpc=251361,mapID=2521,x=42.0,y=23.4}
 P[92500]={name="A Bit of the Sky",req=0,side=3,startNpc=254131,mapID=2482,x=54.2,y=63.8,pre={92171}}
 P[92514]={name="欢迎来到申达尔村",req=4,side=2,startNpc=251523,mapID=2521,x=45.6,y=45.5}
-P[92517]={name="法外之徒",req=4,side=3,startNpc=251523,mapID=2521,x=45.6,y=45.5,pre={92514,93461}}
+P[92517]={name="法外之徒",req=4,side=3,startNpc=251523,mapID=2521,x=45.6,y=45.5,preAny={92514,93461}}
 P[92529]={name="法拉斯村",req=5,side=3,startNpc=251904,mapID=2521,x=44.8,y=45.4,pre={93036}}
 P[92550]={name="高地之劫",req=5,side=3,startNpc=251523,mapID=2521,x=45.6,y=45.5,pre={92528}}
-P[92579]={name="前往瓦拉纳尔",req=6,side=2,startNpc=251523,mapID=2521,x=45.6,y=45.5,pre={92550,93927}}
+P[92579]={name="前往瓦拉纳尔",req=6,side=2,startNpc=251523,mapID=2521,x=45.6,y=45.5,preAll={92550,93927}}
 P[92596]={name="高阶会",req=4,side=1,startNpc=251903,mapID=2521,x=45.0,y=46.3}
 P[92612]={name="Aid from Moonglade",req=0,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,pre={96131}}
-P[92643]={name="叛徒",req=6,side=3,startNpc=252476,mapID=2521,x=66.2,y=76.5,pre={92881,92880}}
+P[92643]={name="叛徒",req=6,side=3,startNpc=252476,mapID=2521,x=66.2,y=76.5,preAll={92881,92880}}
 P[92679]={name="血之什一税",req=5,side=3,startNpc=252448,mapID=2521,x=62.1,y=73.3}
 P[92682]={name="派点用场",req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,pre={92679}}
 P[92684]={name="暴躁的疾风陆行鸟",req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,pre={92679}}
-P[92685]={name="隔山有眼",req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,pre={92682,92683,92684}}
+P[92685]={name="隔山有眼",req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,preAll={92682,92683,92684}}
 P[92693]={name="坚守阵地",req=5,side=3,startNpc=252800,mapID=2521,x=47.0,y=80.9,pre={92685}}
 P[92699]={name="至高法师",req=4,side=1,startNpc=252383,mapID=2521,x=66.1,y=76.7,pre={92701}}
 P[92700]={name="大星灵",req=4,side=2,startNpc=252383,mapID=2521,x=66.1,y=76.7,pre={92579}}
-P[92701]={name="前往瓦拉纳尔",req=6,side=1,startNpc=251523,mapID=2521,x=45.6,y=45.5,pre={92550,93927}}
+P[92701]={name="前往瓦拉纳尔",req=6,side=1,startNpc=251523,mapID=2521,x=45.6,y=45.5,preAll={92550,93927}}
 P[92702]={name="Branch Out",req=54,side=1,startNpc=249549,mapID=2482,x=25.2,y=76.2}
 P[92727]={name="失踪的学者",req=4,side=1,startNpc=253204,mapID=2521,x=66.2,y=79.8,pre={92699}}
 P[92743]={name="征服者的皇冠",req=30,side=3,startNpc=5398,mapID=1443,x=74.9,y=68.1,pre={1369}}
@@ -2285,7 +2353,7 @@ P[92833]={name="Ve'han's Fall",req=0,side=3,startNpc=40833,mapID=2482,x=68.8,y=5
 P[92841]={name="白骨之谷",req=35,side=3,startNpc=5398,mapID=1443,x=74.9,y=68.1,pre={92743}}
 P[92844]={name="白骨之山",req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,pre={92841}}
 P[92846]={name="流放者通灵师",req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,pre={92841}}
-P[92847]={name="Corrupting Tears",req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,pre={92844,92846}}
+P[92847]={name="Corrupting Tears",req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,preAll={92844,92846}}
 P[92849]={name="失踪的学者",req=4,side=1,startNpc=-581822,mapID=2521,x=53.3,y=72.2,pre={92727}}
 P[92850]={name="失踪的学者",req=4,side=1,startNpc=253284,mapID=2521,x=52.0,y=69.5,pre={92849}}
 P[92860]={name="为泽风岛效力",req=6,side=1,startNpc=252475,mapID=2521,x=66.5,y=79.9,pre={92840}}
@@ -2301,17 +2369,17 @@ P[93034]={name="白骨之谷",req=35,side=3,startNpc=5397,mapID=1443,x=36.2,y=79
 P[93035]={name="肆虐的劫掠者",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,pre={93034}}
 P[93036]={name="潜入密教",req=5,side=3,startNpc=251523,mapID=2521,x=45.6,y=45.5,pre={92517}}
 P[93037]={name="揪出叛徒",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,pre={93034}}
-P[93041]={name="直面真相",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,pre={93035,93037}}
+P[93041]={name="直面真相",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,preAll={93035,93037}}
 P[93044]={name="A Cleansing Cry",req=35,side=3,startNpc=5397,mapID=1443,x=36.2,y=79.1,pre={93041}}
-P[93058]={name="Saving Our Own",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,pre={93045,93035,93037,93041}}
-P[93062]={name="Bone Burying",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,pre={93045,93035,93037,93041}}
+P[93058]={name="Saving Our Own",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,preAll={93045,93035,93037,93041,93044}}
+P[93062]={name="Bone Burying",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,preAll={93045,93035,93037,93041,93044}}
 P[93065]={name="备战",req=7,side=3,startNpc=252383,mapID=2521,x=66.1,y=76.7,pre={92640}}
-P[93066]={name="Bristleback Retreat",req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,pre={92893,92894}}
+P[93066]={name="Bristleback Retreat",req=35,side=3,startNpc=253136,mapID=2652,x=35.7,y=12.7,preAll={92893,92894}}
 P[93072]={name="Long-Term Solutions",req=35,side=3,startNpc=253851,mapID=2652,x=59.3,y=53.9,pre={93066}}
-P[93122]={name="Checking Things Out",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,pre={93058,93062}}
+P[93122]={name="Checking Things Out",req=35,side=3,startNpc=253177,mapID=2652,x=20.9,y=22.7,preAll={93058,93062}}
 P[93129]={name="Threat of Starvation",req=35,side=3,startNpc=253851,mapID=2652,x=59.3,y=53.9,pre={93066}}
 P[93159]={name="奇怪的隐士",req=8,side=3,startNpc=251684,mapID=2521,x=54.0,y=38.9}
-P[93188]={name="Return to Orgrul",req=35,side=3,startNpc=253851,mapID=2652,x=59.3,y=53.9,pre={93072,93129}}
+P[93188]={name="Return to Orgrul",req=35,side=3,startNpc=253851,mapID=2652,x=59.3,y=53.9,preAll={93072,93129}}
 P[93341]={name="Forlorn Gardens",req=35,side=3,startNpc=254578,mapID=2652,x=53.2,y=76.0,pre={93394}}
 P[93394]={name="Meeting the Magister",req=37,side=3,startNpc=253471,mapID=2652,x=35.0,y=46.5,pre={93016}}
 P[93407]={name="A Thorn in the Paw",req=0,side=3,startNpc=40833,mapID=2482,x=68.8,y=50.6}
@@ -2324,7 +2392,7 @@ P[93680]={name="Key to the City",req=30,side=2,startNpc=2410,mapID=1424,x=61.5,y
 P[93735]={name="损坏的构造体",req=4,side=2,startNpc=251968,mapID=2521,x=59.1,y=79.8,pre={92700}}
 P[93737]={name="损坏的构造体",req=4,side=2,startNpc=256083,mapID=2521,x=59.0,y=73.0,pre={93735}}
 P[93738]={name="The Broken Construct",req=4,side=2,startNpc=256083,mapID=2521,x=59.0,y=73.0,pre={93737}}
-P[93759]={name="The Bounty of Nature",req=54,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,pre={94479,95568,95569}}
+P[93759]={name="The Bounty of Nature",req=54,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,preAll={94479,95568,95569}}
 P[93773]={name="The Pact",req=0,side=3,startNpc=11802,mapID=1450,x=56.1,y=30.5,pre={95006}}
 P[93786]={name="A Message in Blood",req=35,side=2,startNpc=256418,mapID=2548,x=59.3,y=45.6}
 P[93787]={name="Food for the Taking",req=36,side=2,startNpc=256418,mapID=2548,x=59.3,y=45.6}
@@ -2333,16 +2401,16 @@ P[93926]={name="西部瞭望塔",req=5,side=3,startNpc=251523,mapID=2521,x=45.6,
 P[93927]={name="最后的请求",req=5,side=3,startNpc=252155,mapID=2521,x=42.3,y=62.1,pre={93926}}
 P[93958]={name="内殿",req=7,side=3,startNpc=253576,mapID=2521,x=63.7,y=50.5,pre={92947}}
 P[94479]={name="One Person's Trash",req=0,side=3,startNpc=-650234,mapID=2482,x=58.2,y=84.1}
-P[94483]={name="Show Them How It's Done",req=36,side=2,startNpc=256418,mapID=2548,x=59.3,y=45.6,pre={93786,93787}}
+P[94483]={name="Show Them How It's Done",req=36,side=2,startNpc=256418,mapID=2548,x=59.3,y=45.6,preAll={93786,93787}}
 P[94484]={name="令人不安的寂静",req=8,side=3,startNpc=252359,mapID=2521,x=63.9,y=75.1}
 P[94493]={name="A Sacrifice in Vain",req=8,side=3,startNpc=257944,mapID=2521,x=61.7,y=39.1}
 P[94568]={name="密教的真正计划",req=6,side=3,startNpc=252476,mapID=2521,x=66.2,y=76.5,pre={92644}}
-P[94668]={name="Bloodmaster's Ring",req=36,side=2,startNpc=255829,mapID=2548,x=64.4,y=14.7,pre={95424,95425}}
-P[94669]={name="Pay to Play",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,pre={94668}}
-P[94670]={name="Bloodmaster's Ring",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,pre={94669,94668,95425}}
+P[94668]={name="Bloodmaster's Ring",req=36,side=2,startNpc=255829,mapID=2548,x=64.4,y=14.7,preAll={95424,95425}}
+P[94669]={name="Pay to Play",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,preAll={94668,95425}}
+P[94670]={name="Bloodmaster's Ring",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,preAll={94669,94668,95425}}
 P[94672]={name="Encroaching Twilight",req=36,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,pre={94483}}
 P[94680]={name="Twilight Missives",req=36,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,pre={94483}}
-P[94727]={name="Digging for Answers",req=36,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,pre={94672,94680}}
+P[94727]={name="Digging for Answers",req=36,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,preAll={94672,94680}}
 P[94733]={name="Our Ogre Friend",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,pre={94964}}
 P[94734]={name="A Boar's Delight",req=36,side=2,startNpc=257058,mapID=2548,x=66.9,y=17.3,pre={94733}}
 P[94737]={name="A Treat for a Friend",req=36,side=2,startNpc=257058,mapID=2548,x=66.9,y=17.3,pre={94734}}
@@ -2351,7 +2419,7 @@ P[94744]={name="The Wayward Warrior",req=38,side=2,startNpc=256418,mapID=2548,x=
 P[94745]={name="Carving a Path",req=38,side=2,startNpc=258570,mapID=2548,x=33.4,y=38.0,pre={94744}}
 P[94748]={name="Break Their Chains",req=38,side=2,startNpc=258570,mapID=2548,x=33.4,y=38.0,pre={94744}}
 P[94789]={name="空气的召唤",req=30,side=1,startNpc=258098,mapID=1455,x=47.2,y=13.6}
-P[94832]={name="Belle's Ring",req=54,side=1,startNpc=244517,mapID=2482,x=15.6,y=54.7,pre={95218,90702,90750}}
+P[94832]={name="Belle's Ring",req=54,side=1,startNpc=244517,mapID=2482,x=15.6,y=54.7,preAll={95218,90702,90750}}
 P[94857]={name="If a Tree Falls, and No One Hears...",req=36,side=1,startNpc=258935,mapID=2548,x=46.1,y=71.0}
 P[94879]={name="Scraps of Knowledge",req=36,side=1,startNpc=257591,mapID=2548,x=66.7,y=81.1}
 P[94886]={name="The Western Front",req=38,side=1,startNpc=257558,mapID=2548,x=66.6,y=81.0,pre={94879}}
@@ -2362,7 +2430,7 @@ P[94925]={name="A Fur Trade",req=36,side=1,startNpc=259352,mapID=2548,x=59.4,y=6
 P[94947]={name="欢迎来到艾泽拉斯",req=7,side=1,startNpc=259084,mapID=1416,x=12.3,y=56.3}
 P[94962]={name="Bloodmaster's Ring",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,pre={94739}}
 P[94964]={name="Bloodmaster's Ring",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,pre={94962}}
-P[94965]={name="Bloodmaster's Ring",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,pre={94737,94734}}
+P[94965]={name="Bloodmaster's Ring",req=36,side=2,startNpc=257062,mapID=2548,x=65.6,y=21.2,preAll={94737,94734}}
 P[95006]={name="Stolen Power",req=0,side=3,startNpc=216289,mapID=1450,x=41.4,y=43.6,pre={96209}}
 P[95034]={name="The Debt",req=18,side=2,startNpc=259620,mapID=1421,x=43.3,y=41.0,pre={96204}}
 P[95036]={name="月吻之刃",req=20,side=2,startNpc=259620,mapID=1421,x=43.3,y=41.0,pre={95034}}
@@ -2380,16 +2448,16 @@ P[95378]={name="The Hydra's Head",req=0,side=3,startNpc=263757,mapID=2482,x=48.6
 P[95380]={name="A Prolific Source",req=54,side=3,startNpc=257753,mapID=2482,x=48.2,y=85.8,pre={95317}}
 P[95417]={name="The Purple Ones",req=36,side=2,startNpc=260931,mapID=2548,x=49.9,y=47.1,pre={94727}}
 P[95418]={name="Spread the Word",req=36,side=2,startNpc=260931,mapID=2548,x=49.9,y=47.1,pre={95427}}
-P[95420]={name="Land of Giants",req=36,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,pre={95418,94672,94680,94727}}
+P[95420]={name="Land of Giants",req=36,side=2,startNpc=256710,mapID=2548,x=59.5,y=44.1,preAll={95418,94672,94680,94727,95417,95427,95601,95602}}
 P[95424]={name="Might Makes Right",req=36,side=2,startNpc=255829,mapID=2548,x=64.4,y=14.7,pre={95420}}
 P[95425]={name="Unworthy Champion",req=36,side=2,startNpc=255829,mapID=2548,x=64.4,y=14.7,pre={95420}}
 P[95426]={name="Rog'mar Supplies",req=36,side=1,startNpc=259352,mapID=2548,x=59.4,y=63.9,pre={94924}}
-P[95427]={name="Twilight No More!",req=36,side=2,startNpc=260931,mapID=2548,x=49.9,y=47.1,pre={95601,95602}}
-P[95428]={name="Clugfist's Decree",req=36,side=2,startNpc=255829,mapID=2548,x=64.4,y=14.7,pre={95424,95425}}
+P[95427]={name="Twilight No More!",req=36,side=2,startNpc=260931,mapID=2548,x=49.9,y=47.1,preAll={95601,95602}}
+P[95428]={name="Clugfist's Decree",req=36,side=2,startNpc=255829,mapID=2548,x=64.4,y=14.7,preAll={95424,95425}}
 P[95431]={name="Rumblings of Discontent",req=38,side=2,startNpc=258570,mapID=2548,x=33.4,y=38.0,pre={94744}}
 P[95432]={name="Rise Up!",req=36,side=2,startNpc=260993,mapID=2548,x=27.3,y=37.0,pre={95431}}
 P[95494]={name="受挫的自尊与狮皮",req=14,side=2,startNpc=3682,mapID=1413,x=43.7,y=12.2}
-P[95495]={name="隐居的制皮匠",req=14,side=2,startNpc=3682,mapID=1413,x=43.7,y=12.2,pre={95494,95507}}
+P[95495]={name="隐居的制皮匠",req=14,side=2,startNpc=3682,mapID=1413,x=43.7,y=12.2,preAll={95494,95507}}
 P[95507]={name="弗朗恩的猎物",req=14,side=2,startNpc=3682,mapID=1413,x=43.7,y=12.2}
 P[95561]={name="Apple of My Eye",req=36,side=1,startNpc=263089,mapID=2548,x=63.8,y=82.3,pre={94877}}
 P[95568]={name="Seeds for a New Season",req=0,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9}
@@ -2400,21 +2468,21 @@ P[95603]={name="Bats in the Belfry",req=36,side=1,startNpc=262031,mapID=2548,x=6
 P[95613]={name="Keeping the Light On",req=36,side=1,startNpc=262031,mapID=2548,x=61.8,y=83.2,pre={95603}}
 P[95621]={name="谷中风波",req=14,side=2,startNpc=261366,mapID=1413,x=42.0,y=11.4,pre={95495}}
 P[95663]={name="Dragonmaw Rumors",req=24,side=2,startNpc=2787,mapID=1417,x=74.4,y=35.6}
-P[95664]={name="Elder Knowledge",req=24,side=2,startNpc=0,mapID=1456,x=0.0,y=0.0}
+P[95664]={name="Elder Knowledge",req=24,side=2,startNpc=0,mapID=1456,x=0.0,y=0.0,zoneOnly=true}
 P[95748]={name="The Gurubashi Legends of Old",req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,pre={629}}
 P[95770]={name="Locating the Lost City",req=30,side=2,startNpc=2519,mapID=1434,x=32.2,y=27.7,pre={95748}}
 P[95772]={name="Songblade Search",req=24,side=1,startNpc=956,mapID=1433,x=25.7,y=46.5}
 P[95773]={name="Enemies in the Water",req=30,side=2,startNpc=2464,mapID=1434,x=32.1,y=28.8,pre={95748}}
-P[95810]={name="送交失落圣物",req=24,side=1,startNpc=0,mapID=1437,x=0.0,y=0.0}
+P[95810]={name="送交失落圣物",req=24,side=1,startNpc=0,mapID=1437,x=0.0,y=0.0,zoneOnly=true}
 P[95883]={name="被折磨的灵魂",req=20,side=2,startNpc=-645153,mapID=1421,x=58.0,y=69.8,pre={95884}}
-P[95884]={name="供奉石",req=20,side=2,startNpc=0,mapID=1421,x=0.0,y=0.0}
+P[95884]={name="供奉石",req=20,side=2,startNpc=0,mapID=1421,x=0.0,y=0.0,zoneOnly=true}
 P[95943]={name="Foreman's Plight",req=36,side=1,startNpc=260070,mapID=2548,x=63.3,y=80.6}
 P[96010]={name="Fragments of the Pylons",req=35,side=3,startNpc=253471,mapID=2652,x=35.0,y=46.5,pre={92914}}
 P[96018]={name="Powering the Pylons",req=35,side=3,startNpc=253471,mapID=2652,x=35.0,y=46.5,pre={96010}}
 P[96107]={name="Feathers for Fletching",req=36,side=2,startNpc=258031,mapID=2548,x=60.5,y=47.8}
 P[96108]={name="Poison Tips",req=36,side=2,startNpc=258031,mapID=2548,x=60.5,y=47.8,pre={96107}}
 P[96109]={name="A Hunter's Quiver",req=36,side=2,startNpc=258031,mapID=2548,x=60.5,y=47.8,pre={96108}}
-P[96125]={name="In Need of Relief",req=38,side=1,startNpc=259352,mapID=2548,x=59.4,y=63.9,pre={94924,94925}}
+P[96125]={name="In Need of Relief",req=38,side=1,startNpc=259352,mapID=2548,x=59.4,y=63.9,preAll={94924,94925}}
 P[96126]={name="An Ogre's Captive",req=38,side=1,startNpc=259057,mapID=2548,x=68.6,y=12.9,pre={96125}}
 P[96131]={name="An Oldstone But An Old Friend",req=0,side=3,startNpc=257753,mapID=2482,x=48.2,y=85.8,pre={96321}}
 P[96135]={name="Heed My Call",req=30,side=1,startNpc=259023,mapID=1417,x=59.7,y=27.6,pre={79358}}
@@ -2424,7 +2492,8 @@ P[96209]={name="The Ancient, Orokai",req=0,side=3,startNpc=11802,mapID=1450,x=56
 P[96255]={name="Amalgamated Marrow",req=54,side=3,startNpc=-652449,mapID=2482,x=40.6,y=80.3,pre={96435}}
 P[96262]={name="Prickly Pinecones",req=54,side=3,startNpc=257753,mapID=2482,x=48.2,y=85.8,pre={95317}}
 P[96264]={name="Elemental Aid",req=30,side=1,startNpc=259023,mapID=1417,x=59.7,y=27.6,pre={94789}}
-P[96391]={name="地下地图",req=9,side=1,startNpc=0,mapID=1426,x=0.0,y=0.0}
+P[96321]={name="The Dying God",req=0,side=3,startNpc=278305,mapID=2482,x=36.6,y=78.3}
+P[96391]={name="地下地图",req=9,side=1,startNpc=0,mapID=1426,x=0.0,y=0.0,zoneOnly=true}
 P[96435]={name="A Fitting End",req=54,side=3,startNpc=263757,mapID=2482,x=48.6,y=73.5,pre={95378}}
 P[96559]={name="Supply Drop",req=54,side=1,startNpc=249549,mapID=2482,x=25.2,y=76.2,pre={92064}}
 P[96797]={name="The Orphan",req=45,side=1,startNpc=34365,mapID=1416,x=21.6,y=73.0}
@@ -2435,7 +2504,7 @@ P[96895]={name="The Argent Emissary",req=10,side=2,startNpc=1738,mapID=1420,x=61
 P[96896]={name="A Righteous Cause",req=10,side=2,startNpc=267008,mapID=1420,x=22.0,y=44.8,pre={96899}}
 P[96897]={name="诅咒神教",req=10,side=2,startNpc=267009,mapID=1420,x=65.8,y=61.0,pre={96895}}
 P[96898]={name="战争的残迹",req=10,side=2,startNpc=267009,mapID=1420,x=65.8,y=61.0,pre={96895}}
-P[96899]={name="班达里安堡",req=10,side=2,startNpc=267009,mapID=1420,x=65.8,y=61.0,pre={96897,96898}}
+P[96899]={name="班达里安堡",req=10,side=2,startNpc=267009,mapID=1420,x=65.8,y=61.0,preAll={96897,96898}}
 P[96930]={name="The Capricious Corvid",req=0,side=3,startNpc=256222,mapID=2482,x=73.3,y=81.9,pre={93773}}
 P[96931]={name="Heading Up the Mountain",req=54,side=3,startNpc=257753,mapID=2482,x=48.2,y=85.8,pre={96930}}
 P[96939]={name="The Balance of Life and Death",req=0,side=3,startNpc=267158,mapID=2482,x=41.6,y=45.8,pre={96931}}
@@ -2449,13 +2518,15 @@ P[97009]={name="Maerion's Misery",req=0,side=3,startNpc=267097,mapID=2482,x=63.2
 P[97047]={name="The Cook in the Cage",req=30,side=3,startNpc=218230,mapID=1434,x=44.2,y=8.0}
 P[97246]={name="午餐诱惑",req=5,side=2,startNpc=268701,mapID=1454,x=55.6,y=72.1}
 P[97249]={name="最爱的食物",req=5,side=2,startNpc=3368,mapID=1454,x=57.2,y=53.3,pre={97246}}
-P[97281]={name="酝酿中的风暴",req=7,side=2,startNpc=0,mapID=1411,x=0.0,y=0.0}
-P[97288]={name="无尽的折磨",req=15,side=2,startNpc=0,mapID=1458,x=0.0,y=0.0}
+P[97281]={name="酝酿中的风暴",req=7,side=2,startNpc=0,mapID=1411,x=0.0,y=0.0,zoneOnly=true}
+P[97288]={name="无尽的折磨",req=15,side=2,startNpc=0,mapID=1458,x=0.0,y=0.0,zoneOnly=true}
 P[97289]={name="无尽的折磨",req=15,side=2,startNpc=2055,mapID=1458,x=48.7,y=69.3,pre={97288}}
 P[97328]={name="Anything of Value",req=30,side=3,startNpc=-661516,mapID=1434,x=31.4,y=12.9}
 P[97329]={name="Where's the Key?",req=30,side=3,startNpc=268992,mapID=1434,x=23.4,y=12.8}
 P[97331]={name="Zimmix's Great Escape",req=30,side=3,startNpc=268992,mapID=1434,x=23.4,y=12.8,pre={97329}}
+P[97411]={name="An Earnest Proposition",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0}
 P[97412]={name="Just Compensation",req=58,side=2,startNpc=230317,mapID=1454,x=34.8,y=38.0,pre={8978}}
+P[97447]={name="An Earnest Proposition",req=58,side=1,startNpc=230319,mapID=1426,x=58.1,y=29.5}
 P[97986]={name="Argent Arbiter",req=0,side=3,startNpc=16284,mapID=1423,x=70.8,y=48.2,pre={8152}}
 P[98094]={name="Scout Support",req=19,side=2,startNpc=2215,mapID=1424,x=62.3,y=20.3,pre={528}}
 P[98109]={name="Bleeding Edge",req=0,side=3,startNpc=2614,mapID=1423,x=40.5,y=35.3,pre={97986}}
@@ -2465,7 +2536,7 @@ P[98190]={name="A Friend of the Family",req=20,side=1,startNpc=2104,mapID=1437,x
 P[98221]={name="灰烬新生",req=23,side=1,startNpc=2104,mapID=1437,x=9.8,y=57.5}
 P[98245]={name="Razormaw Needling",req=21,side=1,startNpc=270637,mapID=1437,x=49.2,y=42.1}
 P[98246]={name="Trying Times",req=21,side=1,startNpc=270637,mapID=1437,x=49.2,y=42.1}
-P[98291]={name="龙喉之死",req=22,side=1,startNpc=270637,mapID=1437,x=49.2,y=42.1,pre={98245,98246}}
+P[98291]={name="龙喉之死",req=22,side=1,startNpc=270637,mapID=1437,x=49.2,y=42.1,preAll={98245,98246}}
 P[98325]={name="Blood and Thunder",req=55,side=2,startNpc=9077,mapID=1418,x=5.8,y=47.5}
 P[98387]={name="封锁黑石",req=18,side=1,startNpc=382,mapID=1433,x=28.4,y=48.8}
 P[98392]={name="林地潜伏的黑暗",req=6,side=1,startNpc=3519,mapID=1438,x=38.2,y=34.4,pre={937}}
@@ -2482,4 +2553,4 @@ P[99128]={name="黏滑的威胁",req=4,side=1,startNpc=383,mapID=1429,x=47.4,y=6
 P[99129]={name="谈谈鱼人的事",req=4,side=1,startNpc=383,mapID=1429,x=47.4,y=62.3,pre={99128}}
 P[99260]={name="菲里昂的任务",req=5,side=1,startNpc=253285,mapID=2521,x=66.2,y=79.9,pre={92850}}
 
-ns.QuestUpgradesMeta = { count = 1126, prereqs = 1347, raidQuests = 164 }
+ns.QuestUpgradesMeta = { count = 1126, prereqs = 1418, raidQuests = 164 }

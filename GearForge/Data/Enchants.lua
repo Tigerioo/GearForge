@@ -23,7 +23,7 @@ E[20015]={spellID=20015,slot="BACK",slotZh="披风",tier=3,reqSkill=285,name="�
 E[25081]={spellID=25081,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 强效火焰抗性",shortName="强效火焰抗性",effect="+15 火焰抗性",stats={},mats={{20725,3},{14344,8},{7078,4}},enchID=2619,formula=20732}
 E[25082]={spellID=25082,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 强效自然抗性",shortName="强效自然抗性",effect="+15 自然抗性",stats={},mats={{20725,2},{14344,8},{12803,4}},enchID=2620,formula=20733}
 E[25083]={spellID=25083,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 潜行",shortName="潜行",effect="使你的潜行效果相当于高 1 级。",stats={},mats={{20725,3},{14344,8},{13468,2}},enchID=2621,formula=20734}
-E[25084]={spellID=25084,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 敏锐",shortName="敏锐",effect="使佩戴者造成的威胁值降低 2%。",stats={threat=2},mats={{20725,4},{14344,6},{11754,2}},enchID=2622,formula=20735}
+E[25084]={spellID=25084,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 敏锐",shortName="敏锐",effect="使佩戴者造成的威胁值降低 2%。",stats={threat=-2},mats={{20725,4},{14344,6},{11754,2}},enchID=2622,formula=20735}
 E[25086]={spellID=25086,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 躲闪",shortName="躲闪",effect="躲闪 +1%",stats={dodge=1},mats={{20725,3},{14344,8},{12809,8}},enchID=2622,formula=20736}
 E[1219587]={spellID=1219587,slot="BACK",slotZh="披风",tier=3,reqSkill=300,name="附魔披风 - 敏捷",shortName="敏捷",effect="+5 敏捷",stats={agi=5},mats={{16203,3},{16204,9},{7078,1}},formula=274399,forever=true}
 E[7420]={spellID=7420,slot="CHEST",slotZh="胸甲",tier=1,reqSkill=15,name="附魔胸甲 - 次级耐力",shortName="次级耐力",effect="耐力 +2",stats={sta=2},mats={{10940,1}},enchID=15}
@@ -171,12 +171,20 @@ E[1220624]={spellID=1220624,slot="WRIST",slotZh="护腕",tier=3,reqSkill=300,nam
 E[1248661]={spellID=1248661,slot="WRIST",slotZh="护腕",tier=3,reqSkill=300,name="附魔护腕 - 超强智力",shortName="超强智力",effect="智力 +9",stats={int=9},mats={{16203,10}},formula=249538,forever=true}
 E[1248665]={spellID=1248665,slot="WRIST",slotZh="护腕",tier=3,reqSkill=300,name="附魔护腕 - 超强偏斜",shortName="超强偏斜",effect="防御 +6",stats={defense=6},mats={{14344,3}},formula=249539,forever=true}
 
+-- Index by slot as well as ID. A conflicting effect in the same slot is unverified.
 for _, rec in pairs(E) do
 	local bucket = ns.EnchantsBySlot[rec.slot]
 	if not bucket then bucket = {}; ns.EnchantsBySlot[rec.slot] = bucket end
 	bucket[#bucket + 1] = rec
-	if rec.enchID and rec.enchID > 0 and not ns.EnchantsByEnchID[rec.enchID] then
-		ns.EnchantsByEnchID[rec.enchID] = rec
+	if rec.enchID and rec.enchID > 0 then
+		local ids = ns.EnchantsByEnchID[rec.slot] or {}
+		ns.EnchantsByEnchID[rec.slot] = ids
+		local prev = ids[rec.enchID]
+		if prev == nil then
+			ids[rec.enchID] = rec
+		elseif prev and (prev.effect ~= rec.effect or prev.tier ~= rec.tier) then
+			ids[rec.enchID] = false
+		end
 	end
 end
 

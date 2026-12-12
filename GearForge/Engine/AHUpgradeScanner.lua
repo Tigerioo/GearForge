@@ -1,6 +1,6 @@
 -- GearForge Engine/AHUpgradeScanner.lua
 -- 3-Stage Smart BOE Upgrade Funnel & Wallet Budget Guard:
---   Stage 1 (Local <5ms): Filter ns.BOEByInv by class/armor/level (L-9..L, matching SlotCatalog!), gain >= 12%, Top 45 candidates
+--   Stage 1 (Local <5ms): Filter ns.BOEByInv by class/armor/level (L-9..L, matching SlotCatalog!), gain >= 12%, up to 50 active searches
 --   Stage 2 (Price): Zero-wait 12h cache / passive browse / external lookup, or throttled C_AuctionHouse scan when AH open
 --   Stage 3 (Budget & Value): Wallet budget guard (20%/40%/80%), Quest-conflict anti-waste guard, S/A/B efficiency rank
 
@@ -18,17 +18,40 @@ end
 
 local lastFunnelIDs = {}
 
+-- The active queue is bounded, but the local ranking uses every known quote.
+-- Historical and third-party prices carry no evidence that an item is listed.
+function AHUpgradeScanner.GetQuote(iid, priceFn, outOfStockFn, moneyKnown)
+	local amount, source = priceFn(iid)
+	if source == "unlisted" then return nil, source, true end
+	if amount and amount > 0 then
+		if moneyKnown ~= false and (source == "scan" or source == nil) then return amount, source, false end
+		return nil, source, false, amount
+	end
+	return nil, source, outOfStockFn(iid) == true
+end
+
+function AHUpgradeScanner.FormatQuote(price, source, outOfStock, estimate)
+	if price then return ns.Compat.FormatMoneyPlain(price) end
+	if outOfStock then return "当前无货" end
+	if estimate then
+		local label = source == "stale" and "历史价" or (source == "scan" and "报价" or "参考价")
+		return label .. ns.Compat.FormatMoneyPlain(estimate)
+	end
+	return "待扫价"
+end
+
 -- Stage 1 + 2 + 3 unified scan (purely deterministic, safe for unit tests)
 function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 	local boeByInv = ns.BOEByInv or {}
 	local items = ns.Items or {}
 	local level = snapshot.level or 1
-	local money = (opts and opts.money) or snapshot.money or 0
+	local money = (opts and opts.money) or snapshot.money
+	local moneyKnown = (opts and opts.money ~= nil) or (money ~= nil and snapshot.moneyKnown ~= false)
 	local budgetRatio = (opts and opts.budgetRatio) or (ns.GetBudgetRatio and ns.GetBudgetRatio()) or 0.40
-	local maxBudget = floor(money * budgetRatio)
+	local maxBudget = floor((money or 0) * budgetRatio)
 	local minGainPct = (opts and opts.minGainPct) or 12
 	local maxFunnel = (opts and opts.maxFunnel) or 50
-	local priceFn = (opts and opts.getPriceFn) or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local priceFn = (opts and opts.getPriceFn) or ns.PriceEngine.GetAHPrice or function() return nil end
 	local outOfStockFn = (opts and opts.isOutOfStockFn) or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 
 	local minReq = max(1, level - 9)
@@ -76,6 +99,7 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 	table.sort(rawCandidates, function(a, b)
 		if a.rawRank ~= b.rawRank then return a.rawRank > b.rawRank end
 		if a.gainPct ~= b.gainPct then return a.gainPct > b.gainPct end
+		if a.delta ~= b.delta then return a.delta > b.delta end
 		return a.itemID < b.itemID
 	end)
 
@@ -112,8 +136,9 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 	local overBudgetCount = 0
 	local questSkippedCount = 0
 
-	for _, c in ipairs(funnel) do
-		local priceCopper, priceSrc = priceFn(c.itemID)
+	for _, c in ipairs(rawCandidates) do
+		local priceCopper, priceSrc, isOut, estimate = AHUpgradeScanner.GetQuote(c.itemID, priceFn, outOfStockFn, moneyKnown)
+		c.estimatePrice = estimate
 		c.price = priceCopper
 		c.priceSource = priceSrc
 
@@ -135,7 +160,7 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 				c.grade = "B"
 			end
 
-			if money > 0 and priceCopper > maxBudget then
+			if priceCopper > maxBudget then
 				c.overBudget = true
 				overBudgetCount = overBudgetCount + 1
 			else
@@ -146,7 +171,7 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 			c.grade = "?"
 			c.valueScore = 0
 			c.overBudget = false
-			c.outOfStock = (priceSrc == "unlisted") or (outOfStockFn(c.itemID) == true)
+			c.outOfStock = isOut
 			unpriced[#unpriced + 1] = c
 		end
 	end
@@ -154,11 +179,15 @@ function AHUpgradeScanner.Scan(snapshot, coveredSlots, opts)
 	table.sort(affordable, function(a, b)
 		if a.valueScore ~= b.valueScore then return a.valueScore > b.valueScore end
 		if a.gainPct ~= b.gainPct then return a.gainPct > b.gainPct end
-		return (a.price or 0) < (b.price or 0)
+		if a.delta ~= b.delta then return a.delta > b.delta end
+		if a.price ~= b.price then return a.price < b.price end
+		return a.itemID < b.itemID
 	end)
 
 	-- Keep best affordable per slot at top, plus remaining unpriced candidates so user knows what can be scanned
 	return {
+		totalCandidates = #rawCandidates,
+		moneyKnown = moneyKnown,
 		funnel = funnel,
 		funnelIDs = lastFunnelIDs,
 		affordable = affordable,

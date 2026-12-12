@@ -65,7 +65,7 @@ local function isDungeonArmorAppropriate(it, snapshot, bisTag)
 	end
 	local sub = it.sub or 0
 	if sub < 1 or sub > 4 then return true end
-	local maxArmor = (snapshot and snapshot.maxArmor) or 1
+	local maxArmor = snapshot.maxArmor or ns.StatScorer.GetMaxArmor(snapshot.classFile, snapshot.level)
 	local role = (snapshot and snapshot.spec and snapshot.spec.role) or "melee"
 	if sub == maxArmor then return true end
 	if bisTag then return true end
@@ -78,8 +78,8 @@ local function isDungeonArmorAppropriate(it, snapshot, bisTag)
 			return true
 		end
 	end
-	-- Healers / Casters who wear Mail/Plate (Paladin/Shaman) can wear 1-tier lower or cloth with spell/heal stats
-	if (role == "healer" or role == "caster") and maxArmor >= 3 then
+	-- Spellcasters can use lower-tier armor when their same spec allows it in the slot browser.
+	if (role == "healer" or role == "caster") and snapshot.spec.crossArmor and sub < maxArmor then
 		local s = it.s or {}
 		if (s.heal or 0) > 0 or (s.sp or 0) > 0 or (s.mpr or 0) > 0 or (s.spellCrit or 0) > 0 then
 			return true
@@ -148,7 +148,6 @@ function DungeonAdvisor.Rank(snapshot, questList, opts)
 		local it = items[iid]
 		if ent and it and isLevelEligible(level, ent.minLv, ent.maxLv, showAllLevels) then
 			local reqLv = (it.req and it.req > 0) and it.req or ent.minLv
-			local ownedCnt = (C and C.GetItemCounts and C.GetItemCounts(iid, true)) or 0
 			if showAllLevels or reqLv <= level + 6 or level >= 55 then
 				local bisTag = ns.BisTags and ns.BisTags.GetTag and ns.BisTags.GetTag(iid, snapshot.classFile, snapshot.spec.key, level)
 				if isDungeonArmorAppropriate(it, snapshot, bisTag) then
@@ -173,7 +172,7 @@ function DungeonAdvisor.Rank(snapshot, questList, opts)
 								curScore = ev.curScore,
 								newScore = ev.newScore,
 								bisTag = bisTag,
-								owned = (ownedCnt > 0),
+								owned = C.GetOwnedCount(iid) > 0,
 							}
 						end
 					end
@@ -184,7 +183,7 @@ function DungeonAdvisor.Rank(snapshot, questList, opts)
 
 	-- 2. Fold in uncompleted Dungeon Quests from questList (e.g., SM Bonebiter, Maraudon Thrash Blade, UBRS Blackhand's Breadth!)
 	for _, q in ipairs(questList or {}) do
-		if q.dungeon and (q.isEmptySlot or (q.gainPct or 0) >= minGainPct) then
+		if q.dungeon and (q.isEmptySlot or (q.gainPct or 0) >= minGainPct) and C.GetOwnedCount(q.itemID) == 0 then
 			local dkey = matchQuestDungeonKey(q)
 			local ent = dkey and ents[dkey]
 			if ent and isLevelEligible(level, ent.minLv, ent.maxLv, showAllLevels) then
@@ -221,8 +220,10 @@ function DungeonAdvisor.Rank(snapshot, questList, opts)
 			table.sort(b.rawDrops, function(a, c)
 				local aQ = (a.kind == "quest" and 25 or 0) + (a.bisTag and 35 or 0) + (a.quality >= 4 and 20 or (a.quality == 3 and 8 or 0))
 				local cQ = (c.kind == "quest" and 25 or 0) + (c.bisTag and 35 or 0) + (c.quality >= 4 and 20 or (c.quality == 3 and 8 or 0))
-				if a.delta ~= c.delta then return (a.delta + aQ * 0.5) > (c.delta + cQ * 0.5) end
-				return (a.gainPct + aQ) > (c.gainPct + cQ)
+				local scoreA, scoreB = a.delta + aQ * 0.5, c.delta + cQ * 0.5
+				if scoreA ~= scoreB then return scoreA > scoreB end
+				if a.gainPct + aQ ~= c.gainPct + cQ then return a.gainPct + aQ > c.gainPct + cQ end
+				return a.itemID < c.itemID
 			end)
 
 			local selected = {}
@@ -343,7 +344,7 @@ function DungeonAdvisor.SummarizeQuests(snapshot, questList)
 	local soloCount, dungeonCount, raidCount, milestoneCount = 0, 0, 0, 0
 
 	for _, q in ipairs(questList or {}) do
-		local ownedCnt = (C and C.GetItemCounts and q.itemID and C.GetItemCounts(q.itemID, true)) or 0
+		local ownedCnt = C.GetOwnedCount(q.itemID)
 		if ownedCnt == 0 and (q.isEmptySlot or (q.gainPct or 0) >= 6) then
 			items[#items + 1] = q
 			if q.raid then
@@ -450,8 +451,7 @@ function DungeonAdvisor.SummarizeAH(snapshot, ahReport)
 	-- 1. First pick the #1 highest-value affordable priced BOE per slot
 	for _, a in ipairs(ahReport.affordable or {}) do
 		local sid = a.slotID or 0
-		local ownedCnt = (C and C.GetItemCounts and a.itemID and C.GetItemCounts(a.itemID, true)) or 0
-		if ownedCnt == 0 and not bestBySlot[sid] then
+		if not bestBySlot[sid] and C.GetOwnedCount(a.itemID) == 0 then
 			local rec = {
 				itemID = a.itemID,
 				itemName = a.itemName,
@@ -491,8 +491,7 @@ function DungeonAdvisor.SummarizeAH(snapshot, ahReport)
 			local wantOut = (pass == 2)
 			if (u.outOfStock == true) == wantOut then
 				local sid = u.slotID or 0
-				local ownedCnt = (C and C.GetItemCounts and u.itemID and C.GetItemCounts(u.itemID, true)) or 0
-				if ownedCnt == 0 and not bestBySlot[sid] then
+				if not bestBySlot[sid] and C.GetOwnedCount(u.itemID) == 0 then
 					local rec = {
 						itemID = u.itemID,
 						itemName = u.itemName,
@@ -504,6 +503,8 @@ function DungeonAdvisor.SummarizeAH(snapshot, ahReport)
 						gainPct = u.gainPct or 0,
 						delta = u.delta or 0,
 						price = nil,
+						estimatePrice = u.estimatePrice,
+						priceSource = u.priceSource,
 						outOfStock = u.outOfStock == true,
 						grade = "?",
 						valueScore = 0,

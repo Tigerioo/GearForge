@@ -8,8 +8,8 @@
 -- Generates:
 --   * GearForge/Data/CampBuffs.lua
 
-local ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
-local OUT_DIR = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data"
+local ADDONS = os.getenv("GEARFORGE_SOURCE_ADDONS") or "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
+local OUT_DIR = (arg[0]:match("^(.*[/])") or "./") .. "../GearForge/Data"
 
 local function sanitize(s)
 	if type(s) ~= "string" then return "" end

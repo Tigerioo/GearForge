@@ -5,11 +5,13 @@ Reads read-only Forever 1.60.1 TravelData (67 flight nodes, 288 flight edges, 15
 portals, teleports, 51 inns, and zone bounds) and compiles GearForge/Data/Zones.lua with complete zhCN labels.
 """
 
+import os
 import re
 from pathlib import Path
 
-SRC = Path("/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns/Polestar/Nav/TravelData.lua")
-OUT = Path("/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data/Zones.lua")
+ADDONS = os.getenv("GEARFORGE_SOURCE_ADDONS") or "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
+SRC = Path(ADDONS) / "Polestar" / "Nav" / "TravelData.lua"
+OUT = Path(__file__).resolve().parents[1] / "GearForge" / "Data" / "Zones.lua"
 
 TAXI_ZH = {
     2: "暴风城", 4: "哨兵岭", 5: "湖畔镇", 6: "铁炉堡", 7: "米奈希尔港", 8: "塞尔萨玛",
@@ -165,14 +167,19 @@ def main():
         mm = re.search(r'map=(\d+)', line)
         mwx = re.search(r'wx=(-?[\d.]+)', line)
         mwy = re.search(r'wy=(-?[\d.]+)', line)
-        mx = re.search(r'x=([\d.]+)', line)
-        my = re.search(r'y=([\d.]+)', line)
+        mx = re.search(r'\bx\s*=\s*(-?[\d.]+)', line)
+        my = re.search(r'\by\s*=\s*(-?[\d.]+)', line)
         mn = re.search(r'names=\{([^}]+)\}', line)
         if mc and mm and mwx and mwy and mx and my and mn:
             en_names = re.findall(r'"([^"]+)"', mn.group(1))
             zh_list = INN_ZH.get(en_names[0], [en_names[0]])
             all_names = list(dict.fromkeys(zh_list + en_names))
-            inns.append((int(mc.group(1)), float(mwx.group(1)), float(mwy.group(1)), int(mm.group(1)), float(mx.group(1)), float(my.group(1)), zh_list[0], all_names))
+            x, y = float(mx.group(1)), float(my.group(1))
+            if not (0 <= x <= 100 and 0 <= y <= 100 and (x or y)):
+                raise ValueError(f"Invalid map percentages for {zh_list[0]}: {x}, {y}")
+            inns.append((int(mc.group(1)), float(mwx.group(1)), float(mwy.group(1)), int(mm.group(1)), x, y, zh_list[0], all_names))
+        else:
+            raise ValueError(f"Cannot parse inn: {line}")
 
     # 5. Zone coordinate bounds (for headless/offline accurate world-coord fallback too!)
     zb_block = re.search(r"zones = \{(.*?)\n\t\},", txt, re.S).group(1)
@@ -256,6 +263,49 @@ def main():
 	[2548] = { name = "河谷林地",         cont = 0 },
 	[2652] = { name = "辛德拉",           cont = 1 },
 	[2665] = { name = "泽弗拉斯岛",       cont = 2991 },
+
+	-- Classic & Forever Instance / Raid Map IDs (prevents "地图 320" raw fallback!)
+	[33]   = { name = "影牙城堡",         cont = 0 },
+	[34]   = { name = "暴风城监狱",       cont = 0 },
+	[36]   = { name = "死亡矿井",         cont = 0 },
+	[43]   = { name = "哀嚎洞穴",         cont = 1 },
+	[47]   = { name = "剃刀沼泽",         cont = 1 },
+	[48]   = { name = "黑暗深渊",         cont = 1 },
+	[70]   = { name = "奥达曼",           cont = 0 },
+	[90]   = { name = "诺莫瑞根",         cont = 0 },
+	[109]  = { name = "沉没的神庙",       cont = 0 },
+	[129]  = { name = "剃刀高地",         cont = 1 },
+	[189]  = { name = "血色修道院",       cont = 0 },
+	[209]  = { name = "祖尔法拉克",       cont = 1 },
+	[229]  = { name = "黑石塔",           cont = 0 },
+	[230]  = { name = "黑石深渊",         cont = 0 },
+	[234]  = { name = "厄运之槌",         cont = 1 },
+	[242]  = { name = "黑石深渊",         cont = 0 },
+	[249]  = { name = "奥妮克希亚的巢穴", cont = 1 },
+	[253]  = { name = "黑石塔",           cont = 0 },
+	[289]  = { name = "通灵学院",         cont = 0 },
+	[300]  = { name = "剃刀高地",         cont = 1 },
+	[309]  = { name = "祖尔格拉布",       cont = 0 },
+	[317]  = { name = "斯坦索姆",         cont = 0 },
+	[320]  = { name = "安其拉神殿",       cont = 1 },
+	[329]  = { name = "斯坦索姆",         cont = 0 },
+	[349]  = { name = "玛拉顿",           cont = 1 },
+	[389]  = { name = "怒焰裂谷",         cont = 1 },
+	[409]  = { name = "熔火之心",         cont = 0 },
+	[429]  = { name = "厄运之槌",         cont = 1 },
+	[469]  = { name = "黑翼之巢",         cont = 0 },
+	[509]  = { name = "安其拉废墟",       cont = 1 },
+	[531]  = { name = "安其拉神殿",       cont = 1 },
+	[533]  = { name = "纳克萨玛斯",       cont = 0 },
+	[2959] = { name = "达拉然城",         cont = 0 },
+	[2970] = { name = "沉没之城",         cont = 0 },
+	[2974] = { name = "黑喉要塞",         cont = 1 },
+	[2994] = { name = "奥卡兹监狱",       cont = 1 },
+	[2998] = { name = "湿地挖掘场",       cont = 0 },
+	[2999] = { name = "洛丹伦废墟",       cont = 0 },
+	[3001] = { name = "造物者平台",       cont = 1 },
+	[3039] = { name = "克罗多克要塞",     cont = 0 },
+	[3065] = { name = "领主之厅",         cont = 0 },
 }
 
 Zones.Auctioneers = {
@@ -371,20 +421,32 @@ function Zones.FindInnByBindName(bindName)
 	return nil
 end
 
+-- A map without a point is useful for the zone label only. (0,0) is the
+-- placeholder used by older generated quest records for unknown coordinates.
+function Zones.IsWaypoint(mapID, x, y)
+	return type(mapID) == "number" and mapID > 0 and mapID < math.huge
+		and type(x) == "number" and x >= 0 and x <= 100
+		and type(y) == "number" and y >= 0 and y <= 100 and (x ~= 0 or y ~= 0)
+end
+
 function Zones.FindNearestAuctioneer(playerMapID, px, py, playerFaction)
 	playerFaction = playerFaction or "Alliance"
-	local pCont = playerMapID and Zones.GetContinent(playerMapID) or nil
+	local toWorld = (ns.Compat and ns.Compat.MapToWorld) or Zones.MapToWorldStatic
+	local c, wx, wy = toWorld(playerMapID, px, py)
+	local pCont = c or Zones.GetContinent(playerMapID)
 	local best, bestScore = nil, math.huge
 	for _, ah in ipairs(Zones.Auctioneers) do
 		if Zones.MatchesFaction(ah.faction, playerFaction) then
+			local ac, ax, ay = toWorld(ah.mapID, ah.x, ah.y)
 			local score
-			if playerMapID and ah.mapID == playerMapID then
-				local dx, dy = ah.x - (px or 50), ah.y - (py or 50)
-				score = math.sqrt(dx * dx + dy * dy)
+			if c and c == ac and wx and wy and ax and ay then
+				score = (wx - ax)^2 + (wy - ay)^2
+			elseif ah.mapID == playerMapID then
+				score = 0
 			elseif pCont and Zones.GetContinent(ah.mapID) == pCont then
-				score = 500 + (ah.faction == playerFaction and 0 or 200)
+				score = 1e12
 			else
-				score = 2000 + (ah.faction == playerFaction and 0 or 500)
+				score = 2e12
 			end
 			if score < bestScore then bestScore, best = score, ah end
 		end

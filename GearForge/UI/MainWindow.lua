@@ -42,6 +42,13 @@ local searchQuery = ""         -- Non-empty = Global All-Item Search across enti
 local searchOnlyUsable = false -- false = 全职业 (all 7,600+ items), true = 仅本职业
 local searchOnlyUpgrades = false -- false = 全部匹配, true = 仅看有提升
 local searchDebounceVer = 0
+local searchOffset, lastSearchKey = 0, nil
+local lastViewKey
+local function toggleSelection(current, value)
+	-- false means explicitly collapsed. nil still auto-opens the first result.
+	if current == value then return false end
+	return value
+end
 local expandedItemID = nil     -- Accordion: itemID whose Acquisition Route drawer is currently expanded
 local expandedDungeonKey = nil -- Accordion: dungeon key expanded in 下副本 view
 local expandedZoneKey = nil    -- Accordion: quest zone key expanded in 做任务(按地区) view
@@ -94,8 +101,8 @@ function MainWindow.IsShown() return win ~= nil and win.IsShown and win:IsShown(
 function MainWindow.GetSelectedSlot() return selectedSlotID end
 
 local function executeAction(actionKind, data)
-	if actionKind == "nav" and data and data.navTarget then
-		ns.Navigator.StartNav(data.navTarget)
+	if actionKind == "nav" and data then
+		if data.navTarget then ns.Navigator.StartNav(data.navTarget) else ns.Print(data.note or data.sub or "暂无确切位置。") end
 	elseif actionKind == "ah" then
 		if ns.PriceEngine and ns.PriceEngine.IsAHOpen() and data and data.itemID then
 			ns.PriceEngine.SearchItemInAH(data.itemID, data.itemName or data.name)
@@ -116,12 +123,13 @@ local function executeAction(actionKind, data)
 		MainWindow.OpenTab("dungeon")
 	elseif actionKind == "tab_cart" then
 		MainWindow.OpenTab("cart")
-	elseif actionKind == "tip" and data and data.note then
-		ns.Print(data.note)
+	elseif actionKind == "tip" and data then
+		ns.Print(data.note or data.sub or "暂无确切位置。")
 	end
 end
 
 local function printQuestChain(c)
+	if c.nav and c.nav.incomplete then ns.Print("部分前置条件未知，以下仅列已收录的步骤。") end
 	local ch = c.nav and c.nav.chain or {}
 	if #ch == 0 then
 		ns.Print(string.format("任务【%s】（需 %d 级）：%s", c.questName or "", c.reqLv or 1, c.routeNote or c.note or ""))
@@ -1777,7 +1785,9 @@ local function renderSlotBrowser(report, child)
 			T.QualityHex(eq.q), eq.name or "装备", eq.ilvl or 0, cat.equippedScore or 0))
 	else
 		win._baseCard._icon._tex:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
-		win._baseCard._line1:SetText("当前：|cffE8635D空槽（任意可穿装备均为巨大提升）|r")
+		local mh = report.snapshot.slots[16]
+		win._baseCard._line1:SetText(selectedSlotID == 17 and mh and mh.inv == 17
+			and "当前：双手武器占用副手，需要先更换主手" or "当前：空槽")
 	end
 
 	local ench = cat.enchantInfo
@@ -1793,6 +1803,9 @@ local function renderSlotBrowser(report, child)
 			end
 		end)
 		win._baseCard._enchBtn:Show()
+	elseif ench and (ench.status == "unknown" or ench.status == "skip") then
+		win._baseCard._line2:SetText(ench.note or ench.statusText or "")
+		win._baseCard._enchBtn:Hide()
 	elseif ench and ench.status == "ok" then
 		win._baseCard._line2:SetText("附魔：|cff58C98F已附魔|r（" .. (ench.curEnchantName or "达标") .. "） · 点下方备选看获取路线")
 		win._baseCard._enchBtn:Hide()
@@ -1857,7 +1870,10 @@ local function renderSlotBrowser(report, child)
 		card._title:SetText(string.format("%s%s【%s】|r 装等%d%s",
 			bisPrefix, T.QualityHex(c.quality), c.itemName or "装备", c.ilvl or 0, upTag))
 		local gain = c.gainPct or 0
-		if gain > 0 then
+		if c.requiresMainHand then
+			card._gainTxt:SetText("需更换主手")
+			card._gainTxt:SetTextColor(T.Unpack(T.Colors.orange))
+		elseif gain > 0 then
 			card._gainTxt:SetText(string.format("+%d%%", gain))
 			card._gainTxt:SetTextColor(T.Unpack(c.upcoming and T.Colors.orange or T.Colors.green))
 		elseif gain == 0 then
@@ -1878,8 +1894,7 @@ local function renderSlotBrowser(report, child)
 		elseif c.kind == "rep" or c.kind == "pvp" or c.kind == "craft" then
 			srcDetail = string.format("%s · %s", c.sourceTag or "", c.specialLabel or "")
 		else
-			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price)
-				or (c.outOfStock and "|cffE8635D当前无货|r" or "待扫价")
+			local pStr = ns.AHUpgradeScanner.FormatQuote(c.price, c.priceSource, c.outOfStock, c.estimatePrice)
 			srcDetail = string.format("AH装绑 · %s%s", pStr, (c.grade and c.grade ~= "?") and (" · " .. c.grade) or "")
 		end
 		if c.statsBrief and c.statsBrief ~= "" then
@@ -1929,10 +1944,10 @@ local function renderSlotBrowser(report, child)
 				dr._extraBtn:SetLabel("查看任务链")
 				dr._extraBtn:SetScript("OnClick", function() printQuestChain(c) end)
 			elseif c.kind == "ah" then
-				local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID)
+				local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID, ns.Compat.GetPlayerName())
 				dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
 				dr._extraBtn:SetScript("OnClick", function()
-					if ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID) then
+					if ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID, ns.Compat.GetPlayerName()) then
 						MainWindow.OpenTab("cart")
 					elseif ns.ShoppingList then
 						ns.ShoppingList.Add({
@@ -1975,14 +1990,23 @@ local function renderSearchBrowser(report, child)
 	hideUnusedCart(0)
 	setRightHeaderChrome("search")
 
+	local searchKey = table.concat({searchQuery, sourceFilter, tostring(searchOnlyUsable), tostring(searchOnlyUpgrades)}, "|")
+	if lastSearchKey ~= searchKey then
+		lastSearchKey, searchOffset = searchKey, 0
+	end
 	local res = ns.SlotCatalog.SearchAllItems(searchQuery, report, {
+		offset = searchOffset, limit = 80,
 		sourceFilter = sourceFilter,
 		onlyUsable = searchOnlyUsable,
 		onlyUpgrades = searchOnlyUpgrades,
 	})
 
+	if searchOffset > 0 and searchOffset >= res.totalMatched then
+		searchOffset = 0
+		return renderSearchBrowser(report, child)
+	end
 	if res.totalMatched > #(res.candidates) then
-		win._rTitle:SetText(string.format("全库搜「%s」（共 %d 件 · 前 %d）", res.query, res.totalMatched, #(res.candidates)))
+		win._rTitle:SetText(string.format("全库搜「%s」%d-%d / %d 件", res.query, searchOffset + 1, searchOffset + #res.candidates, res.totalMatched))
 	else
 		win._rTitle:SetText(string.format("全库搜「%s」（匹配 %d 件 / 全库 %d）", res.query, res.totalMatched, res.totalDB or 0))
 	end
@@ -2058,6 +2082,9 @@ local function renderSearchBrowser(report, child)
 		elseif c.otherFaction then
 			card._gainTxt:SetText("敌对阵营")
 			card._gainTxt:SetTextColor(T.Unpack(T.Colors.red))
+		elseif c.requiresMainHand then
+			card._gainTxt:SetText("需更换主手")
+			card._gainTxt:SetTextColor(T.Unpack(T.Colors.orange))
 		elseif not c.canEquip then
 			card._gainTxt:SetText("不可穿")
 			card._gainTxt:SetTextColor(T.Unpack(T.Colors.textDim))
@@ -2085,8 +2112,7 @@ local function renderSearchBrowser(report, child)
 		elseif c.kind == "rep" or c.kind == "pvp" or c.kind == "craft" then
 			srcDetail = string.format("%s · %s", c.sourceTag or "", c.specialLabel or "")
 		elseif c.kind == "ah" then
-			local pStr = (c.price and c.price > 0) and ns.Compat.FormatMoneyPlain(c.price)
-				or (c.outOfStock and "|cffE8635D当前无货|r" or "待扫价")
+			local pStr = ns.AHUpgradeScanner.FormatQuote(c.price, c.priceSource, c.outOfStock, c.estimatePrice)
 			srcDetail = string.format("AH装绑 · %s%s", pStr, (c.grade and c.grade ~= "?") and (" · " .. c.grade) or "")
 		else
 			srcDetail = string.format("%s · %s", c.sourceTag or "其他来源", (c.subLabel and c.subLabel ~= "") and c.subLabel or (c.slotName or "装备"))
@@ -2138,10 +2164,10 @@ local function renderSearchBrowser(report, child)
 				dr._extraBtn:SetLabel("查看任务链")
 				dr._extraBtn:SetScript("OnClick", function() printQuestChain(c) end)
 			elseif c.kind == "ah" then
-				local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID)
+				local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID, ns.Compat.GetPlayerName())
 				dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
 				dr._extraBtn:SetScript("OnClick", function()
-					if ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID) then
+					if ns.ShoppingList and ns.ShoppingList.IsQueued(c.itemID, ns.Compat.GetPlayerName()) then
 						MainWindow.OpenTab("cart")
 					elseif ns.ShoppingList then
 						ns.ShoppingList.Add({
@@ -2172,6 +2198,25 @@ local function renderSearchBrowser(report, child)
 	end
 
 	hideUnusedCands(usedC)
+	if searchOffset > 0 or res.hasMore then
+		if not win._pagePrev then
+			win._pagePrev = T.CreateGhostButton(child, 90, 24, "上一页", T.Colors.jade, true)
+			win._pageNext = T.CreateGhostButton(child, 90, 24, "下一页", T.Colors.jade, true)
+		end
+		local function pageButton(button, dx, dest)
+			button:ClearAllPoints()
+			button:SetPoint("TOPLEFT", child, "TOPLEFT", dx, -y)
+			if dest < 0 or dest >= res.totalMatched then button:Hide(); return end
+			button:SetScript("OnClick", function()
+				searchOffset, expandedItemID = dest, nil
+				MainWindow.Refresh()
+			end)
+			button:Show()
+		end
+		pageButton(win._pagePrev, 94, searchOffset - 80)
+		pageButton(win._pageNext, 196, searchOffset + 80)
+		y = y + 32
+	end
 	return y + 8
 end
 
@@ -2217,17 +2262,19 @@ local function renderOverviewTab(report, child)
 			curName, h.curScore or 0, h.itemName or "", h.newScore or 0, h.gainPct or 0))
 
 		if isQuest then
-			hc._primaryBtn:SetLabel("带我去接任务 (" .. (h.zoneName or "任务区") .. ")")
-			hc._primaryBtn:SetScript("OnClick", function() executeAction("nav", h) end)
+			hc._primaryBtn:SetLabel(h.navTarget and (h.nav and h.nav.isEntrance and "前往副本入口" or "带我去接任务 (" .. (h.zoneName or "任务区") .. ")") or "查看任务说明")
+			hc._primaryBtn:SetScript("OnClick", function()
+				if h.navTarget then executeAction("nav", h) else printQuestChain(h) end
+			end)
 			hc._secondaryBtn:SetLabel("查看任务链")
 			hc._secondaryBtn:SetScript("OnClick", function() printQuestChain(h) end)
 		else
 			hc._primaryBtn:SetLabel("前往拍卖行购买 (" .. ns.Compat.FormatMoneyPlain(h.price) .. ")")
 			hc._primaryBtn:SetScript("OnClick", function() executeAction("ah", h) end)
-			local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(h.itemID)
+			local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(h.itemID, ns.Compat.GetPlayerName())
 			hc._secondaryBtn:SetLabel(queued and "查看清单" or "加入购物清单")
 			hc._secondaryBtn:SetScript("OnClick", function()
-				if ns.ShoppingList and ns.ShoppingList.IsQueued(h.itemID) then
+				if ns.ShoppingList and ns.ShoppingList.IsQueued(h.itemID, ns.Compat.GetPlayerName()) then
 					MainWindow.OpenTab("cart")
 				elseif ns.ShoppingList then
 					ns.ShoppingList.Add({
@@ -2278,13 +2325,23 @@ local function renderOverviewTab(report, child)
 	return y + 8
 end
 
+-- Keep the route badge and the open checklist on the same phase. A new
+-- audit replaces the report and invalidates the previously selected phase.
+local function currentChecklist(report)
+	if not bisLevelOverride or (report.bis and bisLevelOverride == report.bis.level) then return report.bis end
+	if not report.selectedBis or report.selectedBis.level ~= bisLevelOverride then
+		report.selectedBis = ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride)
+	end
+	return report.selectedBis
+end
+
 local function updateRouteBarBadges(report)
 	if not (win and win._routeBar) then return end
 	local rb = win._routeBar
 	local qCnt = (report.questRoutes and report.questRoutes.totalQuests) or #(report.quests or {})
 	local aCnt = (report.ahRoutes and report.ahRoutes.totalSlots) or 0
 	local dCnt = (report.dungeons and report.dungeons.totalDungeons) or 0
-	local bisSum = report.bis
+	local bisSum = currentChecklist(report)
 	rb._questBtn:SetLabel(string.format("做任务 (%d)", qCnt))
 	rb._ahBtn:SetLabel(string.format("用钱买 (%d)", aCnt))
 	rb._dungBtn:SetLabel(string.format("下副本 (%d)", dCnt))
@@ -2310,12 +2367,11 @@ local function renderBisRouteTab(report, child)
 	hideUnusedDungeons(0)
 	hideUnusedCart(0)
 	setRightHeaderChrome("bis")
-	updateRouteBarBadges(report)
 
-	local bis = (ns.SlotCatalog and ns.SlotCatalog.GetBisChecklist)
-		and ns.SlotCatalog.GetBisChecklist(report, bisLevelOverride)
+	local bis = currentChecklist(report)
 		or (report.bis or { level = 60, slots = {}, totalSlots = 0, ownedCount = 0, equippedCount = 0, bagCount = 0, missingCount = 0, pct = 0, allPrimaryIDs = {} })
 
+	updateRouteBarBadges(report)
 	win._rTitle:SetText(string.format("BiS 毕业清单 · %s（%d级）", bis.specName or "专精", bis.level or 60))
 	win._modeBtn:SetLabel("全套3D试穿")
 	win._modeBtn:SetScript("OnClick", function()
@@ -2418,7 +2474,7 @@ local function renderBisRouteTab(report, child)
 				if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(p.itemID, p.itemName) end
 			end)
 			local function toggleExp()
-				expandedBisSlotID = (expandedBisSlotID == sl.slotID) and nil or sl.slotID
+				expandedBisSlotID = toggleSelection(expandedBisSlotID, sl.slotID)
 				if expandedBisSlotID and ns.PaperdollPanel then
 					ns.PaperdollPanel.TryOn(p.itemID, p.itemName)
 				end
@@ -2476,10 +2532,10 @@ local function renderBisRouteTab(report, child)
 				if p.kind == "ah" then
 					dr._ctaBtn:SetLabel(ahOpen and "在拍卖行搜索 #1 BiS" or "带我去最近拍卖师")
 					dr._ctaBtn:SetScript("OnClick", function() executeAction("ah", p) end)
-					local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID)
+					local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID, ns.Compat.GetPlayerName())
 					dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
 					dr._extraBtn:SetScript("OnClick", function()
-						if ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID) then
+						if ns.ShoppingList and ns.ShoppingList.IsQueued(p.itemID, ns.Compat.GetPlayerName()) then
 							MainWindow.OpenTab("cart")
 						elseif ns.ShoppingList then
 							ns.ShoppingList.Add({
@@ -2582,7 +2638,7 @@ local function renderQuestRouteTab(report, child)
 	if questGroupByZone then
 		hideUnusedCands(0)
 		local zones = qr.zones or {}
-		if not expandedZoneKey and zones[1] then
+		if expandedZoneKey == nil and zones[1] then
 			expandedZoneKey = zones[1].key
 		end
 		local y = 0
@@ -2612,11 +2668,11 @@ local function renderQuestRouteTab(report, child)
 			parts[#parts + 1] = string.format("覆盖%d槽", z.slotsCovered or 1)
 			card._sub:SetText(table.concat(parts, " · "))
 
-			card._gainTxt:SetText(string.format("总提升 +%d%%", z.totalGainPct or 0))
+			card._gainTxt:SetText(string.format("覆盖 %d 槽", z.slotsCovered or 0))
 			card._gainTxt:SetTextColor(T.Unpack(T.Colors.amberBright))
 
 			card:SetScript("OnClick", function()
-				expandedZoneKey = (expandedZoneKey == z.key) and nil or z.key
+				expandedZoneKey = toggleSelection(expandedZoneKey, z.key)
 				MainWindow.Refresh()
 			end)
 
@@ -2642,17 +2698,17 @@ local function renderQuestRouteTab(report, child)
 				end
 				local drawerH = 44 + showN * 22
 				dr:SetHeight(drawerH)
-				dr._navBtn:SetLabel("带我去接本区首任务 (" .. (z.zoneName or "任务区") .. ")")
+				dr._navBtn:SetLabel(z.topQuest and z.topQuest.navTarget and "导航到本区首个目标" or "查看任务说明")
 				dr._navBtn:SetScript("OnClick", function()
 					if z.topQuest and z.topQuest.navTarget then
 						executeAction("nav", z.topQuest)
 					else
-						ns.Print("该任务区暂无起点坐标：" .. (z.zoneName or ""))
+						if z.topQuest then printQuestChain(z.topQuest) end
 					end
 				end)
 				dr._listBtn:SetLabel(string.format("打印本区任务(%d)", z.count or 0))
 				dr._listBtn:SetScript("OnClick", function()
-					ns.Print(string.format("=== %s 任务装备（共 %d 件 · 累计 +%d%%）===", z.zoneName or "", z.count or 0, z.totalGainPct or 0))
+					ns.Print(string.format("=== %s 任务装备（共 %d 件 · 覆盖 %d 槽）===", z.zoneName or "", z.count or 0, z.slotsCovered or 0))
 					for i2, q in ipairs(z.quests or {}) do
 						ns.Print(string.format("%d. [%s] 【%s】 +%d%% - 任务【%s】(需%d级)",
 							i2, q.slotName or "装", q.itemName or "", q.gainPct or 0, q.questName or "", q.reqLv or 1))
@@ -2703,7 +2759,7 @@ local function renderQuestRouteTab(report, child)
 			if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(q.itemID, q.itemName) end
 		end)
 		local function toggleExp()
-			expandedRouteItemID = (expandedRouteItemID == q.itemID) and nil or q.itemID
+			expandedRouteItemID = toggleSelection(expandedRouteItemID, q.itemID)
 			if expandedRouteItemID and ns.PaperdollPanel then ns.PaperdollPanel.TryOn(q.itemID, q.itemName) end
 			MainWindow.Refresh()
 		end
@@ -2717,9 +2773,11 @@ local function renderQuestRouteTab(report, child)
 			local dr = card._drawer
 			dr._line1:SetText(string.format("接取地点：%s（需 %d 级）· 任务【%s】",
 				q.zoneName or "任务区", q.reqLv or 1, q.questName or ""))
-			dr._line2:SetText(q.note or "点击下方按钮开启青玉道路导航直达起点 NPC")
-			dr._ctaBtn:SetLabel("带我去接任务 (" .. (q.zoneName or "任务区") .. ")")
-			dr._ctaBtn:SetScript("OnClick", function() executeAction("nav", q) end)
+			dr._line2:SetText(q.nav and q.nav.incomplete and "部分前置未知，请结合任务日志核对" or q.note or "可展开查看任务链")
+			dr._ctaBtn:SetLabel(q.navTarget and (q.nav and q.nav.isEntrance and "前往副本入口" or "带我去接任务 (" .. (q.zoneName or "任务区") .. ")") or "查看任务说明")
+			dr._ctaBtn:SetScript("OnClick", function()
+				if q.navTarget then executeAction("nav", q) else printQuestChain(q) end
+			end)
 			dr._extraBtn:SetLabel("查看任务链")
 			dr._extraBtn:SetScript("OnClick", function() printQuestChain(q) end)
 			dr:Show()
@@ -2751,28 +2809,22 @@ local function renderAHRouteTab(report, child)
 		or ""
 	win._rTitle:SetText(string.format("用钱买装绑：可购 %d 槽%s · 待扫 %d",
 		ar.pricedCount or 0, costStr, ar.unpricedCount or 0))
-	win._modeBtn:SetLabel("一键全加清单")
-	win._modeBtn:SetScript("OnClick", function()
-		if not ns.ShoppingList then return end
-		local entries = {}
-		local maxN = (ar.pricedCount or 0) > 0 and (ar.pricedCount or 0) or math.min(5, #(ar.items or {}))
-		for i = 1, math.min(maxN, #(ar.items or {})) do
-			local it = ar.items[i]
+	local entries = {}
+	for _, it in ipairs(ar.items or {}) do
+		if it.priced and not it.questConflict and not it.outOfStock then
 			entries[#entries + 1] = {
-				itemID = it.itemID,
-				name = it.itemName,
-				qty = 1,
-				kind = "ah",
-				slotName = it.slotName,
-				note = string.format("装绑 +%d%%", it.gainPct or 0),
+				itemID = it.itemID, name = it.itemName, qty = 1, kind = "ah",
+				slotName = it.slotName, note = string.format("装绑 +%d%%", it.gainPct or 0),
 			}
 		end
+	end
+	win._modeBtn:SetLabel("一键全加清单(" .. #entries .. ")")
+	win._modeBtn:SetScript("OnClick", function()
 		if #entries > 0 then
-			local added = ns.ShoppingList.AddMany(entries)
-			ns.Print(string.format("已一键将 %d 件推荐装绑加入跨角色购物清单，换小号开拍卖行即可连点买齐！", added))
-			MainWindow.Refresh()
+			local added = ns.ShoppingList.AddMany(entries, { fillMissing = true })
+			ns.Print(string.format("新增 %d 件有报价的装绑，已跳过有免费任务替代的部位。", added))
 		else
-			ns.Print("当前预算范围内暂无可加入清单的装绑。")
+			ns.Print("暂无符合条件的装绑。请先扫价，或逐件选择有免费替代的装备。")
 		end
 	end)
 	win._modeBtn:Show()
@@ -2814,14 +2866,14 @@ local function renderAHRouteTab(report, child)
 			scard._statusTxt:SetText("钱包充足")
 			scard._statusTxt:SetTextColor(T.Unpack(T.Colors.green))
 			local remain = money - est
-			scard._line2:SetText(string.format("当前钱包 %s · 买齐剩余 %s · 累计 +%d%%",
-				ns.Compat.FormatMoneyPlain(money), ns.Compat.FormatMoneyPlain(remain), ar.pricedGainPct or ar.totalGainPct or 0))
+			scard._line2:SetText(string.format("当前钱包 %s · 买齐剩余 %s",
+				ns.Compat.FormatMoneyPlain(money), ns.Compat.FormatMoneyPlain(remain)))
 		else
 			local deficit = est - money
 			scard._statusTxt:SetText("差 " .. ns.Compat.FormatMoneyPlain(deficit))
 			scard._statusTxt:SetTextColor(T.Unpack(T.Colors.red))
-			scard._line2:SetText(string.format("当前钱包 %s · 买齐尚差 %s · 累计 +%d%%",
-				ns.Compat.FormatMoneyPlain(money), ns.Compat.FormatMoneyPlain(deficit), ar.pricedGainPct or ar.totalGainPct or 0))
+			scard._line2:SetText(string.format("当前钱包 %s · 买齐尚差 %s",
+				ns.Compat.FormatMoneyPlain(money), ns.Compat.FormatMoneyPlain(deficit)))
 		end
 		local l3Parts = {}
 		if (ar.noConflictCount or 0) > 0 and (ar.noConflictCount < ar.pricedCount) then
@@ -2835,7 +2887,7 @@ local function renderAHRouteTab(report, child)
 			l3Parts[#l3Parts + 1] = string.format("%d 槽当前无货", ar.outOfStockCount)
 		end
 		if #l3Parts == 0 then
-			l3Parts[1] = "点右上「一键全加清单」即可换拍卖行小号连点买齐！"
+			l3Parts[1] = "一键全加清单仅补齐有报价且无免费替代的装备。"
 		end
 		scard._line3:SetText(table.concat(l3Parts, " · "))
 	else
@@ -2845,7 +2897,7 @@ local function renderAHRouteTab(report, child)
 		scard._statusTxt:SetTextColor(T.Unpack(T.Colors.orange))
 		scard._line2:SetText(string.format("当前钱包 %s · 单件预算上限 %s",
 			ns.Compat.FormatMoneyPlain(money), ns.Compat.FormatMoneyPlain(ar.maxBudget or 0)))
-		scard._line3:SetText("打开拍卖行点「全扫武器+护甲」即可几秒扫全拍卖行武器护甲并算出总花费")
+		scard._line3:SetText("打开拍卖行点「全扫武器+护甲」，获取当前报价后再加入清单。")
 	end
 	scard:Show()
 	y = 76
@@ -2877,8 +2929,7 @@ local function renderAHRouteTab(report, child)
 
 		local pTxt = (it.priced and it.price)
 			and string.format("%s · 性价比 %s", ns.Compat.FormatMoneyPlain(it.price), it.grade or "B")
-			or (it.outOfStock and string.format("|cffE8635D当前无货|r · 需%d级", it.reqLv or 1)
-				or string.format("待扫价 · 需%d级", it.reqLv or 1))
+			or (ns.AHUpgradeScanner.FormatQuote(nil, it.priceSource, it.outOfStock, it.estimatePrice) .. " · 需" .. (it.reqLv or 1) .. "级")
 		local conflictTxt = it.questConflict and " · 有免费任务替代" or ""
 		local statTxt = (it.statsSummary and it.statsSummary ~= "") and (" | " .. it.statsSummary) or ""
 		card._sub:SetText(pTxt .. conflictTxt .. statTxt)
@@ -2887,7 +2938,7 @@ local function renderAHRouteTab(report, child)
 			if ns.PaperdollPanel then ns.PaperdollPanel.TryOn(it.itemID, it.itemName) end
 		end)
 		local function toggleExp()
-			expandedRouteItemID = (expandedRouteItemID == it.itemID) and nil or it.itemID
+			expandedRouteItemID = toggleSelection(expandedRouteItemID, it.itemID)
 			if expandedRouteItemID and ns.PaperdollPanel then ns.PaperdollPanel.TryOn(it.itemID, it.itemName) end
 			MainWindow.Refresh()
 		end
@@ -2904,16 +2955,17 @@ local function renderAHRouteTab(report, child)
 					ns.Compat.FormatMoneyPlain(it.price), it.grade or "B",
 					it.questConflict and " · 提示：该部位有免费任务装" or " · 当前预算内可直购"))
 			else
-				dr._line1:SetText(string.format("尚未扫价（需 %d 级）· 打开拍卖行点「全扫武器+护甲」即可自动出价", it.reqLv or 1))
+				dr._line1:SetText(ns.AHUpgradeScanner.FormatQuote(nil, it.priceSource, it.outOfStock, it.estimatePrice)
+					.. " · 请在拍卖行重新查询当前挂单")
 			end
 			dr._line2:SetText(string.format("钱包预算上限 %s（已过滤超预算 %d 件 · 点左栏预算可切换档位）",
 				ns.Compat.FormatMoneyPlain(ar.maxBudget or 0), ar.overBudgetCount or 0))
 			dr._ctaBtn:SetLabel(ahOpen and "立即在拍卖行搜索" or "带我去最近拍卖师")
 			dr._ctaBtn:SetScript("OnClick", function() executeAction("ah", it) end)
-			local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(it.itemID)
+			local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(it.itemID, ns.Compat.GetPlayerName())
 			dr._extraBtn:SetLabel(queued and "查看清单" or "加入购物清单")
 			dr._extraBtn:SetScript("OnClick", function()
-				if ns.ShoppingList and ns.ShoppingList.IsQueued(it.itemID) then
+				if ns.ShoppingList and ns.ShoppingList.IsQueued(it.itemID, ns.Compat.GetPlayerName()) then
 					MainWindow.OpenTab("cart")
 				elseif ns.ShoppingList then
 					ns.ShoppingList.Add({
@@ -2994,7 +3046,7 @@ local function renderDungeonTab(report, child)
 	end
 
 	-- Auto-expand #1 best dungeon so the player immediately sees its drops & nav CTA!
-	if not expandedDungeonKey and list[1] then
+	if expandedDungeonKey == nil and list[1] then
 		expandedDungeonKey = list[1].key
 	end
 
@@ -3032,15 +3084,11 @@ local function renderDungeonTab(report, child)
 		subParts[#subParts + 1] = d.levelFit or "适级"
 		card._sub:SetText(table.concat(subParts, " · "))
 
-		card._gainTxt:SetText(string.format("总提升 +%d%%", d.totalGainPct or 0))
+		card._gainTxt:SetText(string.format("覆盖 %d 槽", d.slotsCovered or 0))
 		card._gainTxt:SetTextColor(T.Unpack(T.Colors.amberBright))
 
 		card:SetScript("OnClick", function()
-			if expandedDungeonKey == d.key then
-				expandedDungeonKey = nil
-			else
-				expandedDungeonKey = d.key
-			end
+			expandedDungeonKey = toggleSelection(expandedDungeonKey, d.key)
 			MainWindow.Refresh()
 		end)
 
@@ -3077,7 +3125,7 @@ local function renderDungeonTab(report, child)
 			end)
 			dr._listBtn:SetLabel(string.format("打印全掉落(%d)", d.needCount or 0))
 			dr._listBtn:SetScript("OnClick", function()
-				ns.Print(string.format("=== %s（需求 %d 件 · 累计 +%d%%）===", d.name or "", d.needCount or 0, d.totalGainPct or 0))
+				ns.Print(string.format("=== %s（需求 %d 件 · 覆盖 %d 槽）===", d.name or "", d.needCount or 0, d.slotsCovered or 0))
 				for i2, drop in ipairs(d.drops or {}) do
 					ns.Print(string.format("%d. [%s] 【%s】 +%d%% (%s)",
 						i2, drop.slotName or "装", drop.itemName or "", drop.gainPct or 0, drop.boss or ""))
@@ -3130,7 +3178,7 @@ local function renderCartTab(report, child)
 		row._title:ClearAllPoints()
 		row._title:SetPoint("TOPLEFT", row, "TOPLEFT", 26, -8)
 		row._title:SetText("账号购物清单目前为空")
-		row._sub:SetText("在「装备升级 -> AH装绑」「附魔体检」「食药增益」点加清单，换小号开拍卖行一键买！")
+		row._sub:SetText("在「装备升级 -> AH装绑」「附魔体检」「食药增益」点加清单，换小号到拍卖行逐项核价采购。")
 		row._rightTop:SetText("待添加")
 		row._rightTop:SetTextColor(T.Unpack(T.Colors.textDim))
 		row._rightSub:SetText("")
@@ -3167,38 +3215,55 @@ local function renderCartTab(report, child)
 		row._sub:SetText(string.format("为 %s(Lv.%d) · %s · %s",
 			it.forChar or "角色", it.forLevel or 1, (it.note ~= "" and it.note or it.slotName or "采购"), pText))
 
-		if ahOpen and not it.done then
-			local ready = ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(it.itemID)
-			row._actBtn:SetLabel(ready and "一键购买" or "去搜价")
-			row._actBtn:SetActive(ready ~= nil)
-			row._actBtn:SetScript("OnClick", function()
-				if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(it.itemID) then
-					ns.PriceEngine.QuickBuyReady(it.itemID, it.remaining)
-				else
-					ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
-				end
-			end)
+		local P, L = ns.PriceEngine, ns.ShoppingList
+		local pending = P.GetPendingPurchase()
+		local mine = pending and pending.key == it.key
+		local search = P.GetSearchState()
+		local ready = ahOpen and P.GetReadyListing(it.itemID)
+		local quote = ready and P.GetBuyQuote(it.itemID, it.remaining)
+		local label, click
+		local function searchAgain() P.SearchItemInAH(it.itemID, it.name, it.remaining) end
+		if mine and pending.status == "quoted" then
+			local total = pending.total
+			label = "确认购买"
+			row._sub:SetText("总价 " .. P.FormatBuyPrice(total) .. " · " .. pending.qty .. " 件 · 为 " .. it.forChar)
+			click = function() P.QuickBuyReady(it.itemID, pending.qty, it.key, total) end
+		elseif mine then
+			label = pending.status == "quoting" and "锁价中" or "待回执"
+		elseif it.unverified then
+			label = "确认已购"
+			row._sub:SetText("待核实 · 点行标为未成交 · 为 " .. it.forChar)
+			click = function() L.ResolveUnverified(it.key, true) end
+		elseif it.done or not ahOpen then
+			label = it.done and "取消已购" or "标记已购"
+			click = function() L.ToggleBought(it.key) end
+		elseif pending then
+			label = "请稍候"
+		elseif ready and quote then
+			label = ready.isCommodity and "获取报价" or "买一件"
+			row._sub:SetText((ready.isCommodity and "预计总价 " or "一件 ") .. P.FormatBuyPrice(quote) .. " · 为 " .. it.forChar)
+			click = function() P.QuickBuyReady(it.itemID, it.remaining, it.key, quote) end
+		elseif search.itemID == it.itemID and search.status == "searching" then
+			label = "查询中"
 		else
-			row._actBtn:SetLabel(it.done and "取消已购" or "标记已购")
-			row._actBtn:SetActive(false)
-			row._actBtn:SetScript("OnClick", function()
-				ns.ShoppingList.ToggleBought(it.key)
-				MainWindow.Refresh()
-			end)
+			label = (ready or search.itemID == it.itemID) and "重新查询" or "去搜价"
+			if ready then row._sub:SetText("库存不足 · 为 " .. it.forChar) end
+			click = searchAgain
 		end
-
-		row._delBtn:SetScript("OnClick", function()
-			ns.ShoppingList.Remove(it.key)
-			MainWindow.Refresh()
-		end)
+		row._actBtn:SetLabel(label)
+		row._actBtn:SetActive(click ~= nil and (mine == true or quote ~= nil))
+		row._actBtn:SetScript("OnClick", click)
+		row._delBtn:SetScript("OnClick", function() L.Remove(it.key) end)
 		row:SetScript("OnClick", function(_, btn)
-			if btn == "RightButton" then
+			if mine then return end
+			if it.unverified then
+				if btn == "LeftButton" then L.ResolveUnverified(it.key, false) end
+			elseif btn == "RightButton" then
 				handleItemRightClick(it.itemID, it.name, it.remaining)
 			elseif ahOpen and not it.done then
-				ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
+				if not pending then searchAgain() end
 			else
-				ns.ShoppingList.ToggleBought(it.key)
-				MainWindow.Refresh()
+				L.ToggleBought(it.key)
 			end
 		end)
 
@@ -3274,7 +3339,7 @@ local function renderEnchantTab(report, child)
 		row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y)
 
 		local isOk = (e.status == "ok")
-		local isSkip = (e.status == "skip")
+		local isSkip = (e.status == "skip" or e.status == "unknown")
 		local barCol = (isOk and T.Colors.green) or (isSkip and T.Colors.textDim) or (e.isForeverSlot and T.Colors.jade or T.Colors.amber)
 		T.AddLeftAccentBar(row, barCol)
 		row._glyph:SetKind(isOk and "check" or (isSkip and "minus" or "bang"))
@@ -3286,13 +3351,14 @@ local function renderEnchantTab(report, child)
 		if isSkip then
 			row._title:SetText(string.format("%s · %s", e.slotLabel, e.itemName or ""))
 			row._sub:SetText(e.note or "建议先换装再附魔")
-			row._rightTop:SetText("暂跳过")
+			row._rightTop:SetText(e.status == "unknown" and "待核实" or "暂跳过")
 			row._rightTop:SetTextColor(T.Unpack(T.Colors.textDim))
-			row._rightSub:SetText("省金币")
+			row._rightSub:SetText(e.status == "unknown" and "查看装备" or "省金币")
+			row._tipTitle, row._tipText = e.itemName, e.note
 			row._onClick = nil
 		else
 			row._title:SetText(string.format("%s · 【%s】", e.slotLabel, e.recShort or e.recName or ""))
-			local costS = e.matCost and (" · 约 " .. ns.Compat.FormatMoneyPlain(e.matCost)) or ""
+			local costS = e.matCost and e.matCost > 0 and (" · 缺口约 " .. ns.Compat.FormatMoneyPlain(e.matCost)) or ""
 			row._sub:SetText(string.format("%s | %s%s", e.recEffect or "", e.tierLabel or "", costS))
 			row._rightTop:SetText(e.statusText or "")
 			row._rightTop:SetTextColor(T.Unpack(barCol))
@@ -3306,7 +3372,7 @@ local function renderEnchantTab(report, child)
 				for _, m in ipairs(e.mats) do mp[#mp + 1] = string.format("%s x%d (有%d)", m.name, m.need, m.owned) end
 				matTip = "所需材料：" .. table.concat(mp, "、")
 			end
-			row._tipText = (e.recEffect or "") .. (matTip ~= "" and ("\n" .. matTip) or "") .. (hasMissingMats and "\n点击将缺口材料一键加入跨角色购物清单" or "")
+			row._tipText = (e.recEffect or "") .. (e.recipePending and "\n技能等级足够，配方待核实。" or "") .. (matTip ~= "" and ("\n" .. matTip) or "") .. (hasMissingMats and "\n点击将缺口材料一键加入跨角色购物清单" or "")
 			row._onClick = function()
 				if isOk then return end
 				if e.canSelfEnchant then
@@ -3317,14 +3383,13 @@ local function renderEnchantTab(report, child)
 						entries[#entries + 1] = {
 							itemID = mm.itemID,
 							name = mm.name,
-							qty = mm.short or mm.need or 1,
+							qty = mm.missing,
 							kind = "enchant",
 							slotName = e.slotLabel,
 							note = "附魔材料:" .. (e.recShort or e.recName or ""),
 						}
 					end
-					ns.ShoppingList.AddMany(entries)
-					MainWindow.Refresh()
+					ns.ShoppingList.AddMany(entries, { fillMissing = true })
 				elseif hasMissingMats then
 					executeAction("ah", { itemID = e.missingMats[1].itemID, itemName = e.missingMats[1].name })
 				else
@@ -3427,9 +3492,8 @@ local function renderFoodTab(report, child)
 	bbar._addAllBtn:SetLabel(missN > 0 and string.format("补缺入清单(%d)", missN) or "已全齐/在包")
 	bbar._addAllBtn:SetScript("OnClick", function()
 		if missN > 0 and ns.ShoppingList then
-			local added = ns.ShoppingList.AddMany(sum.missingEntries)
-			ns.Print(string.format("已将模拟 BUFF 栏中 %d 项缺口食药一键加入跨角色购物清单！", added))
-			MainWindow.Refresh()
+			local added = ns.ShoppingList.AddMany(sum.missingEntries, { fillMissing = true })
+			ns.Print(string.format("已将模拟 BUFF 栏中 %d 项缺口食药加入跨角色购物清单。", added))
 		else
 			ns.Print("当前勾选的食药 BUFF 均已生效或已在背包中！")
 		end
@@ -3634,7 +3698,7 @@ local function renderFoodTab(report, child)
 		end
 
 		local buyQty = item.defaultBuyQty or 10
-		local queued = (not item.preferCraft and not item.bop and ns.ShoppingList and ns.ShoppingList.IsQueued(item.itemID))
+		local queued = (not item.preferCraft and not item.bop and ns.ShoppingList and ns.ShoppingList.IsQueued(item.itemID, ns.Compat.GetPlayerName()))
 		row._rightSub:SetText(item.bop and "赞扎/诅咒兑换" or (item.preferCraft and "自制更省" or (ahOpen and "去搜拍卖行" or (queued and "已在清单" or ("加清单 x" .. tostring(buyQty))))))
 		row._itemID = item.itemID
 		row._itemName = item.name
@@ -3652,7 +3716,7 @@ local function renderFoodTab(report, child)
 			elseif item.preferCraft and item.profKey then
 				executeAction("open_prof", item)
 			elseif ns.ShoppingList and item.itemID then
-				if ns.ShoppingList.IsQueued(item.itemID) then
+				if ns.ShoppingList.IsQueued(item.itemID, ns.Compat.GetPlayerName()) then
 					MainWindow.OpenTab("cart")
 				else
 					ns.ShoppingList.Add({
@@ -3883,6 +3947,8 @@ function MainWindow.Refresh()
 		selectedSlotID = report.bestSlotID or 16
 	end
 
+	if win._pagePrev then win._pagePrev:Hide(); win._pageNext:Hide() end
+	if searchQuery == "" then searchOffset, lastSearchKey = 0, nil end
 	-- Header nav toggle & cart count badge
 	local navOn = ns.Navigator and ns.Navigator.IsNavActive()
 	win._navBtn:SetLabel(navOn and "停止导航" or "开启导航")
@@ -3897,8 +3963,8 @@ function MainWindow.Refresh()
 	win._charTitle:SetText(string.format("Lv.%d %s%s · %s",
 		snap.level or 1, snap.race or "", snap.className or "战士", snap.name or "冒险者"))
 	win._charSub:SetText(string.format("钱包 %s · %d 项高价值提升",
-		ns.Compat.FormatMoneyPlain(snap.money or 0), report.totalHighValue or 0))
-	win._specBtn:SetLabel((snap.spec and snap.spec.name) or "默认专精")
+		snap.moneyKnown == false and "待确认" or ns.Compat.FormatMoneyPlain(snap.money or 0), report.totalHighValue or 0))
+	win._specBtn:SetLabel(snap.specAmbiguous and "猫/熊待确认" or (snap.spec and snap.spec.name) or "默认专精")
 	local _, bMode = ns.GetBudgetRatio()
 	win._budgetBtn:SetLabel("预算" .. tostring(floor((bMode.ratio or 0.4) * 100)) .. "%")
 
@@ -3953,7 +4019,14 @@ function MainWindow.Refresh()
 	else
 		contentH = renderSlotBrowser(report, win._child)
 	end
-	win._scroll:SetContentHeight(contentH, false)
+	local key = table.concat({
+		activeTab, routeMode, tostring(selectedSlotID), tostring(viewOverview), searchQuery,
+		sourceFilter, tostring(searchOffset), tostring(searchOnlyUsable), tostring(searchOnlyUpgrades),
+		tostring(bisLevelOverride), tostring(bisOnlyMissing), tostring(questGroupByZone),
+		foodCategory, selectedBuffSlot or "", foodSortMode, tostring(dungeonShowAll),
+	}, "|")
+	win._scroll:SetContentHeight(contentH, key ~= lastViewKey)
+	lastViewKey = key
 
 	if win._scaleBtn then
 		local curScale = ns.GetUIScale and ns.GetUIScale() or 1.0
@@ -4040,7 +4113,7 @@ function MainWindow.ToggleBisOnlyMissing()
 end
 
 function MainWindow.OpenBis(lv)
-	if lv == 20 or lv == 30 or lv == 40 or lv == 50 or lv == 60 then
+	if lv == nil or lv == 20 or lv == 30 or lv == 40 or lv == 50 or lv == 60 then
 		bisLevelOverride = lv
 	end
 	expandedBisSlotID = nil
@@ -4057,11 +4130,26 @@ end)
 ns.On("SHOPPING_LIST_UPDATED", function()
 	if win and win:IsShown() then MainWindow.Refresh() end
 end)
-ns.On("AH_LISTING_READY", function()
-	if win and win:IsShown() and (ns.GetDB().ui.activeTab == "cart" or ns.GetDB().ui.activeTab == "food") then MainWindow.Refresh() end
+local function refreshCart()
+	if win and win:IsShown() and ns.GetDB().ui.activeTab == "cart" then MainWindow.Refresh() end
+end
+ns.On("AH_PURCHASE_STATE", refreshCart)
+ns.On("AH_SEARCH_STATE", refreshCart)
+ns.RegisterEvent("AUCTION_HOUSE_SHOW", refreshCart)
+ns.RegisterEvent("AUCTION_HOUSE_CLOSED", refreshCart)
+ns.On("BUFFS_UPDATED", function()
+	if not win or not win:IsShown() then return end
+	local tab = ns.GetDB().ui.activeTab
+	if tab == "food" or tab == "camp" or (tab == "gear" and viewOverview) then MainWindow.Refresh() end
 end)
-ns.On("SCAN_PROGRESS", function()
-	if win and win:IsShown() and ns.GetDB().ui.activeTab == "food" then MainWindow.Refresh() end
+ns.On("SCAN_PROGRESS", function(sc)
+	if not (win and win:IsShown() and ns.GetDB().ui.activeTab == "food" and foodHeaderCard) then return end
+	if sc and sc.running then
+		foodHeaderCard._scanBtn:SetLabel(string.format("正在扫价 (%d/%d · 已出价 %d) · 点击停止", sc.done or 0, sc.total or 0, sc.priced or 0))
+		foodHeaderCard._scanBtn:SetScript("OnClick", ns.PriceEngine.CancelScan)
+	else
+		MainWindow.Refresh()
+	end
 end)
 ns.On("UI_SCALE_CHANGED", function(scale)
 	local s = scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0

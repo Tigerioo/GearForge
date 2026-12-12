@@ -138,7 +138,7 @@ function NavBridge.PlanJourney(startPos, target, opts)
 	opts = opts or {}
 	local Z = ns.Zones
 	local C = ns.Compat
-	if not (Z and target and target.mapID and target.x and target.y) then
+	if not (Z and target and Z.IsWaypoint(target.mapID, target.x, target.y)) then
 		return {}, 0, ""
 	end
 
@@ -149,6 +149,7 @@ function NavBridge.PlanJourney(startPos, target, opts)
 	if not (startPos and startPos.c and startPos.wx and startPos.wy and tc and twx and twy) then
 		local zName = C.GetMapName(target.mapID)
 		local fallbackStep = {
+			pendingPosition = true,
 			kind = "walk",
 			tag = "目标点",
 			title = "前往" .. (target.title or zName),
@@ -175,6 +176,14 @@ function NavBridge.PlanJourney(startPos, target, opts)
 	local _, charDB = ns.GetDB()
 	local knownFlights = opts.knownFlights or (charDB and charDB.knownFlights)
 	local hasKnownTable = (type(knownFlights) == "table" and next(knownFlights) ~= nil)
+	-- With records, only suggest a flight if both ends of every hop are
+	-- confirmed. Before the first taxi map, offer a clearly tentative route.
+	local tentativeFlights = not hasKnownTable and not opts.confirmedFlightsOnly
+	local function known(nid, name)
+		if not hasKnownTable then return false end
+		if knownFlights[nid] ~= nil then return knownFlights[nid] == true end
+		return knownFlights[name] == true
+	end
 
 	-- Short local walk shortcut: same continent, unblocked, <= 950 yd -> just walk directly on road!
 	if startPos.c == tc and not isWalkBlocked(tc, startPos.wx, startPos.wy, twx, twy) then
@@ -225,9 +234,9 @@ function NavBridge.PlanJourney(startPos, target, opts)
 		if facOk and clsOk then
 			-- Skip unsafe high-level zone flight masters unless player is close in level, has it discovered, or target is in that zone!
 			local zMinLv = ZONE_SAFE_MIN_LV[tn.mapID] or 1
-			local isKnown = hasKnownTable and knownFlights[tn.name]
+			local isKnown = known(nid, tn.name)
 			local safeForLv = (level + 8 >= zMinLv) or isKnown or (target.mapID == tn.mapID)
-			if safeForLv then
+			if safeForLv and (isKnown or tentativeFlights) then
 				local id = "taxi_" .. tostring(nid)
 				addNode(id, { c = tn.c, wx = tn.wx, wy = tn.wy, mapID = tn.mapID, x = tn.x, y = tn.y, name = tn.name, nodeType = "taxi", taxiID = nid })
 				transitList[#transitList + 1] = id
@@ -242,10 +251,6 @@ function NavBridge.PlanJourney(startPos, target, opts)
 				if nodes[v] then
 					-- Real Classic/Forever taxi flight speed ~36 yd/s; no mid-flight dismount/boarding delay!
 					local flySec = (e[2] / 36.0) + 1.5
-					-- Prefer already-discovered flight points if player has opened taxi map before
-					if hasKnownTable and not knownFlights[nodes[v].name] then
-						flySec = flySec + 28
-					end
 					addEdge(u, v, flySec, "flight", { yards = e[2] })
 				end
 			end
@@ -478,9 +483,10 @@ function NavBridge.PlanJourney(startPos, target, opts)
 			local viaTxt = (#via > 0) and ("（经停 " .. table.concat(via, " -> ") .. "）") or ""
 			steps[#steps + 1] = {
 				kind = "flight",
-				tag = "乘" .. flightNoun,
-				title = string.format("在「%s」飞往「%s」", startFlight.name, endFlight.name),
-				detail = string.format("找飞行管理员直飞「%s」%s · 约 %s", endFlight.name, viaTxt, formatDuration(totalFlySec)),
+				unconfirmed = tentativeFlights,
+				tag = tentativeFlights and "待确认" or ("乘" .. flightNoun),
+				title = string.format(tentativeFlights and "确认「%s」能否飞往「%s」" or "在「%s」飞往「%s」", startFlight.name, endFlight.name),
+				detail = string.format(tentativeFlights and "确认能否飞「%s」%s · 约 %s" or "找飞行管理员直飞「%s」%s · 约 %s", endFlight.name, viaTxt, formatDuration(totalFlySec)),
 				shortLabel = endFlight.name .. "[飞]",
 				fromMapID = startFlight.mapID, fromX = startFlight.x, fromY = startFlight.y, fromWX = startFlight.wx, fromWY = startFlight.wy,
 				mapID = endFlight.mapID, x = endFlight.x, y = endFlight.y, c = endFlight.c, wx = endFlight.wx, wy = endFlight.wy,
@@ -533,7 +539,7 @@ function NavBridge.PlanJourney(startPos, target, opts)
 				local wkDetail = string.format("%s (%.1f, %.1f) · 约 %s", C.GetMapName(vNode.mapID), vNode.x, vNode.y, formatDuration(seg.edge.cost))
 				if not isFinal and nextEdge then
 					if nextEdge.kind == "flight" then
-						wkKind, wkTag = "goto_flight", "跑向飞行点"
+						wkKind, wkTag = "goto_flight", tentativeFlights and "航线待确认" or "跑向飞行点"
 						wkTitle = string.format("前往「%s」找飞行管理员", vNode.name)
 						wkDetail = string.format("%s (%.1f, %.1f) · 约 %s", C.GetMapName(vNode.mapID), vNode.x, vNode.y, formatDuration(seg.edge.cost))
 					elseif nextEdge.kind == "boat" then
@@ -607,7 +613,7 @@ function Navigator.GetActiveTarget()
 end
 
 function Navigator.StartNav(target)
-	if not (target and target.mapID and target.x and target.y and target.mapID > 0) then
+	if not (target and ns.Zones.IsWaypoint(target.mapID, target.x, target.y)) then
 		ns.Print("该目标暂无明确地图坐标，请查看任务说明。")
 		return false
 	end
@@ -625,11 +631,14 @@ function Navigator.StartNav(target)
 	charDB.navActive = true
 	if ns.Compat and ns.Compat.PlayCue then ns.Compat.PlayCue(8959) end
 
-	-- Plan multi-step journey immediately and print full step-by-step route!
+	state.confirmedFlightsOnly = false
 	NavBridge.ReplanJourney()
 	if #state.steps > 1 then
-		ns.Print(string.format("已规划 %d 步最优路线（预计 %s）：%s",
+		ns.Print(string.format("已规划 %d 步路线（预计 %s）：%s",
 			#state.steps, formatDuration(state.totalEstSec), state.routeSummary))
+		if state.unconfirmed then
+			ns.Print("飞行点尚未确认。按住 Shift 点击下一步，可避开未确认航线。")
+		end
 		for i, st in ipairs(state.steps) do
 			ns.Print(string.format("  第%d步 [%s]：%s", i, st.tag or "前往", st.title or ""))
 		end
@@ -654,7 +663,7 @@ function Navigator.StopNav(silent)
 	end
 end
 
-function Navigator.NavigateToAuctioneer(reasonTitle)
+function Navigator.NavigateToAuctioneer(reasonTitle, itemID)
 	local C = ns.Compat
 	local pMap, px, py = C.GetPlayerMapPosition()
 	local fac = C.GetPlayerFaction()
@@ -669,19 +678,35 @@ function Navigator.NavigateToAuctioneer(reasonTitle)
 		y = ah.y,
 		title = reasonTitle or (ah.city .. " · 拍卖行"),
 		subtitle = ah.npc,
+		itemID = itemID,
 		kind = "ah",
 	})
 end
 
+local function startAction(act)
+	if not act then return false end
+	if act.actionKind == "ah" or act.kind == "ah" then
+		return Navigator.NavigateToAuctioneer(nil, act.itemID)
+	end
+	local target = act.navTarget
+	if target and ns.Zones.IsWaypoint(target.mapID, target.x, target.y) then
+		return Navigator.StartNav(target)
+	end
+	return false
+end
+
 function Navigator.StartRecommendedNav()
 	local rep = ns.UpgradeAggregator and ns.UpgradeAggregator.GetReport()
-	if rep and rep.topActions and #rep.topActions > 0 then
-		for _, act in ipairs(rep.topActions) do
-			if act.navTarget and act.navTarget.mapID and act.navTarget.mapID > 0 then
-				return Navigator.StartNav(act.navTarget)
-			end
+	if rep then
+		for _, hint in ipairs(rep.hintItems or {}) do
+			if startAction(hint) then return true end
+		end
+		if startAction(rep.hero) then return true end
+		for _, act in ipairs(rep.topActions or {}) do
+			if startAction(act) then return true end
 		end
 	end
+	ns.Print("当前推荐没有可定位的目标，改为导航至最近的拍卖行。")
 	return Navigator.NavigateToAuctioneer("战备工坊 · 前往拍卖行")
 end
 
@@ -784,7 +809,14 @@ function NavBridge.ReplanJourney()
 	local pc, pwx, pwy = C.GetPlayerWorldPosition()
 	local pMap, px, py = C.GetPlayerMapPosition()
 	local startPos = (pc and pwx and pwy) and { c = pc, wx = pwx, wy = pwy, mapID = pMap, x = px, y = py } or nil
-	local steps, totalSec, summary = NavBridge.PlanJourney(startPos, wp)
+	cancelJobs()
+	local steps, totalSec, summary = NavBridge.PlanJourney(startPos, wp, {
+		confirmedFlightsOnly = state.confirmedFlightsOnly,
+	})
+	state.unconfirmed = false
+	for _, st in ipairs(steps) do
+		if st.unconfirmed then state.unconfirmed = true; break end
+	end
 	state.steps = steps
 	state.stepIndex = 1
 	state.totalEstSec = totalSec
@@ -796,15 +828,33 @@ function NavBridge.ReplanJourney()
 	return state
 end
 
-local function distanceToPath(px, py, pts)
-	if not pts or #pts == 0 then return math.huge end
-	local best = math.huge
-	for i = 1, #pts do
-		local d = euclid(pts[i].x, pts[i].y, px, py)
-		if d < best then best = d end
-	end
-	return best
+function NavBridge.AvoidUnknownFlights()
+	if not Navigator.IsNavActive() or not state.unconfirmed then return false end
+	state.confirmedFlightsOnly = true
+	NavBridge.ReplanJourney()
+	NavBridge.Update(true)
+	ns.Fire("PATH_COMPUTED", state)
+	ns.Print("已避开未确认航线：" .. state.routeSummary)
+	return true
 end
+
+-- Distance to the closest point on the polyline, not to the closest vertex.
+-- Return the next vertex as well, so the arrow and minimap follow the same leg.
+local function project(px, py, pts)
+	local best, idx, x, y = math.huge
+	for i = 2, #pts do
+		local a, b = pts[i - 1], pts[i]
+		local dx, dy = b.x - a.x, b.y - a.y
+		local len2 = dx * dx + dy * dy
+		local t = len2 > 0 and ((px - a.x) * dx + (py - a.y) * dy) / len2 or 0
+		t = math.min(1, max(0, t))
+		local sx, sy = a.x + t * dx, a.y + t * dy
+		local d2 = (px - sx)^2 + (py - sy)^2
+		if d2 < best then best, idx, x, y = d2, i, sx, sy end
+	end
+	return sqrt(best), idx, x, y
+end
+NavBridge.ProjectPath = project
 
 -- Auto-advance stepIndex when player completes the current step (reaches flight master, lands, arrives off boat/tram, finishes hearth!)
 local function checkStepAdvancement(pc, pwx, pwy)
@@ -881,6 +931,10 @@ function NavBridge.Update(force)
 	local C = ns.Compat
 	local pc, pwx, pwy = C.GetPlayerWorldPosition()
 	if pc and pwx and pwy then
+		if state.steps[1] and state.steps[1].pendingPosition and C.MapToWorld(wp.mapID, wp.x, wp.y) then
+			NavBridge.ReplanJourney()
+			ns.Fire("PATH_COMPUTED", state)
+		end
 		checkStepAdvancement(pc, pwx, pwy)
 	end
 
@@ -909,6 +963,13 @@ function NavBridge.Update(force)
 
 	state.continent = pc
 	local directYards = C.WorldDistance(pc, pwx, pwy, tc, twx, twy)
+	local db = ns.GetDB()
+	if curStep.isFinal and directYards and directYards <= ((db.nav and db.nav.arrivalYards) or 18) then
+		C.PlayCue(8959)
+		ns.Print("已抵达：" .. (wp.title or "目的地"))
+		Navigator.StopNav(true)
+		return state
+	end
 	local legKey = string.format("%s#%d", key or "", state.stepIndex)
 	local now = C.GetTime()
 
@@ -924,7 +985,7 @@ function NavBridge.Update(force)
 	local needRecompute = force
 		or (legKey ~= state.lastLegKey)
 		or (#state.points == 0)
-		or (state.isRoadPath and distanceToPath(pwx, pwy, state.points) > 42 and (now - state.lastQueryAt) > 2.5)
+		or (state.isRoadPath and (now - state.lastQueryAt) > 2.5 and project(pwx, pwy, state.points) > 42)
 		or (not state.isRoadPath and state.lastStartX and euclid(pwx, pwy, state.lastStartX, state.lastStartY) > 25 and (now - state.lastQueryAt) > 2.0)
 
 	if not needRecompute then
@@ -936,7 +997,7 @@ function NavBridge.Update(force)
 	state.lastStartX = pwx
 	state.lastStartY = pwy
 
-	if #state.points == 0 or not state.isRoadPath or legKey ~= state.lastLegKey then
+	if #state.points == 0 or not state.isRoadPath then
 		state.points = { { x = pwx, y = pwy }, { x = twx, y = twy } }
 		state.isRoadPath = false
 		state.yards = directYards
@@ -979,68 +1040,77 @@ function NavBridge.GetAimPoint(pwx, pwy)
 	local pts = state.points
 	if not (pts and #pts >= 2 and pwx and pwy) then return nil, nil, nil end
 
-	local nearestIdx = 1
-	local nearestDist = math.huge
-	for i = 1, #pts do
-		local d = euclid(pts[i].x, pts[i].y, pwx, pwy)
-		if d < nearestDist then
-			nearestDist = d
-			nearestIdx = i
-		end
-	end
-
+	local remYards, idx, x, y = project(pwx, pwy, pts)
 	local lookahead = 32
-	local accum = 0
-	local aim = pts[#pts]
-	for i = nearestIdx, #pts - 1 do
-		local a, b = pts[i], pts[i + 1]
-		local seg = euclid(a.x, a.y, b.x, b.y)
-		if accum + seg >= lookahead then
-			local frac = (seg > 0.001) and ((lookahead - accum) / seg) or 1
-			aim = {
-				x = a.x + (b.x - a.x) * frac,
-				y = a.y + (b.y - a.y) * frac,
-			}
-			break
+	local aimX, aimY
+	for i = idx, #pts do
+		local pt = pts[i]
+		local seg = euclid(x, y, pt.x, pt.y)
+		if not aimX and seg >= lookahead and seg > 0 then
+			local t = lookahead / seg
+			aimX, aimY = x + (pt.x - x) * t, y + (pt.y - y) * t
 		end
-		accum = accum + seg
+		remYards = remYards + seg
+		lookahead = lookahead - seg
+		x, y = pt.x, pt.y
 	end
-
-	local remYards = nearestDist
-	for i = nearestIdx, #pts - 1 do
-		local a, b = pts[i], pts[i + 1]
-		remYards = remYards + euclid(a.x, a.y, b.x, b.y)
-	end
-
-	return aim.x, aim.y, remYards
+	return aimX or x, aimY or y, remYards
 end
 
 function NavBridge.GetState()
 	return state
 end
 
--- Automatically learn player's discovered flight nodes whenever Taxi Map opens!
+-- WoW's taxi list can include inaccessible nodes. A missing type is
+-- inconclusive and must not count as a confirmed route.
 ns.RegisterEvent("TAXIMAP_OPENED", function()
-	if not (NumTaxiNodes and TaxiNodeName) then return end
+	if not (NumTaxiNodes and TaxiNodeName and TaxiNodeGetType) then return end
 	local _, charDB = ns.GetDB()
-	charDB.knownFlights = charDB.knownFlights or {}
-	local n = NumTaxiNodes() or 0
-	for i = 1, n do
-		local raw = TaxiNodeName(i)
-		if type(raw) == "string" and raw ~= "" then
-			local short = raw:match("^([^,，]+)") or raw
-			charDB.knownFlights[short] = true
-			charDB.knownFlights[raw] = true
+	local known = charDB.knownFlights or {}
+	charDB.knownFlights = known
+	for i = 1, (NumTaxiNodes() or 0) do
+		local raw, status = TaxiNodeName(i), TaxiNodeGetType(i)
+		local usable = status == "CURRENT" or status == "REACHABLE" or status == "DISTANT"
+		if type(raw) == "string" and raw ~= "" and (usable or status == "UNREACHABLE") then
+			local short = raw:gsub("，", ","):match("^([^,]+)") or raw
+			known[short] = usable
 		end
 	end
-end)
-
-ns.RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
-	if Navigator.IsNavActive() then
+	if state.unconfirmed and Navigator.IsNavActive() and next(known) then
+		NavBridge.ReplanJourney()
 		NavBridge.Update(true)
+		ns.Fire("PATH_COMPUTED", state)
 	end
 end)
 
-ns.On("NAV_CHANGED", function()
+-- The itinerary lives independently from the optional arrow. Stop ticking
+-- entirely when idle, including when a player reaches the final destination.
+local ticker, elapsedSinceTick
+local function tick(_, elapsed)
+	elapsedSinceTick = elapsedSinceTick + elapsed
+	if elapsedSinceTick < 0.35 then return end
+	elapsedSinceTick = 0
+	NavBridge.Update(false)
+end
+
+local function refreshZone()
+	if not Navigator.IsNavActive() then return end
 	NavBridge.Update(true)
+	ns.Fire("PATH_COMPUTED", state)
+end
+ns.RegisterEvent("ZONE_CHANGED_NEW_AREA", refreshZone)
+ns.RegisterEvent("PLAYER_ENTERING_WORLD", refreshZone)
+
+ns.On("NAV_CHANGED", function()
+	if Navigator.IsNavActive() then
+		if not ticker and type(CreateFrame) == "function" then
+			ticker = CreateFrame("Frame", "GearForgeNavigationTicker", UIParent)
+		end
+		elapsedSinceTick = 0
+		if ticker then ticker:SetScript("OnUpdate", tick) end
+		NavBridge.Update(true)
+	else
+		if ticker then ticker:SetScript("OnUpdate", nil) end
+		NavBridge.Clear()
+	end
 end)

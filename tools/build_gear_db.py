@@ -19,10 +19,10 @@ import os
 import re
 import subprocess
 import sys
-from collections import defaultdict
+from collections import defaultdict, deque
 
-ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
-ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge"
+ADDONS = os.getenv("GEARFORGE_SOURCE_ADDONS") or "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 OUT_DIR = os.path.join(ROOT, "GearForge", "Data")
 
 TOFU_MAP = {
@@ -45,7 +45,7 @@ EQUIP_INV_TYPES = {
 
 # Known Classic / Forever 5-man dungeon uiMapIDs / AreaTableIDs
 DUNGEON_MAP_IDS = {
-    33, 34, 36, 43, 47, 48, 70, 90, 109, 129, 189, 209, 229, 230, 289, 329, 349, 389, 429,
+    33, 34, 36, 43, 47, 48, 70, 90, 109, 129, 189, 209, 229, 230, 234, 242, 253, 289, 300, 317, 329, 349, 389, 429,
     1459, 1460, 1461, 1463, 1464, 1465, 1466, 1467, 1468, 1469, 1470, 1471,
     1472, 1473, 1474, 1475, 1476, 1477, 1478, 1479, 1480, 1481, 1482, 1483,
     1484, 1485, 1486, 1487, 1488, 1489, 1490, 1491, 1492, 1493, 1494, 1495,
@@ -731,6 +731,37 @@ def format_stats_lua(st: dict) -> str:
     return "{" + ",".join(parts) + "}"
 
 
+def quest_requirements(codex, questdb):
+    """Keep the all-of and one-of groups separate, including mixed requirements."""
+    codex, questdb = codex or {}, questdb or {}
+    required = list(dict.fromkeys([*(codex.get("pre") or []), *(questdb.get("preAll") or [])]))
+    alternatives = list(dict.fromkeys(codex.get("preAny") or questdb.get("pre") or []))
+    # The same prerequisite can be reported by both databases.
+    if set(required).intersection(alternatives):
+        alternatives = []
+    return required, alternatives
+
+
+def quest_fields(q, codex_npcs):
+    fields = []
+    # Preserve the existing compact encoding when there is only one prerequisite.
+    if len(q["preAll"]) + len(q["preAny"]) == 1:
+        fields.append(f"pre={{{(q['preAll'] or q['preAny'])[0]}}}")
+    else:
+        for key in ("preAll", "preAny"):
+            if q[key]:
+                fields.append(key + "={" + ",".join(map(str, q[key])) + "}")
+    if not (0 <= q["x"] <= 100 and 0 <= q["y"] <= 100 and (q["x"] or q["y"])):
+        npc = codex_npcs.get(str(q["startNpc"]), {})
+        slug = npc.get("instance")
+        entry = RAID_CATALOG.get(slug) or DUNGEON_CATALOG.get(CODEX_DUNG_ZH.get(slug))
+        if entry:
+            fields.append("entranceKey=" + lua_str(entry[0]))
+        elif q["mapID"] > 0:
+            fields.append("zoneOnly=true")
+    return fields
+
+
 def load_codex_export():
     script = os.path.join(ROOT, "tools", "export_codex.lua")
     raw = subprocess.check_output(["luajit", script])
@@ -843,7 +874,7 @@ def main():
         for s_id in starts:
             _nm, sm, sx, sy = resolve_starter(s_id)
             referenced_starters.add(s_id)
-            if map_id == 0 and sm > 0:
+            if sm > 0 and (not map_id or not (x or y)):
                 start_npc, map_id, x, y = s_id, sm, sx, sy
 
         if map_id == 0 and cq and cq.get("zone", 0) > 0:
@@ -859,12 +890,7 @@ def main():
             bool(lq and lq["dungeon"]) or is_dungeon_quest(en_title, zh_title, map_id, raw_rewards, cq, codex_npcs)
         )
 
-        # Merge prerequisite list (Codex pre -> QuestDB preAll/pre -> Codex preAny)
-        pre_list = []
-        for src_p in ((cq.get("pre") if cq else None), qmeta.get("preAll"), qmeta.get("pre"), (cq.get("preAny") if cq else None)):
-            if src_p:
-                pre_list = list(src_p)
-                break
+        pre_all, pre_any = quest_requirements(cq, qmeta)
 
         lvl = (cq and cq.get("lvl")) or (lq and lq["lvl"]) or qmeta.get("lvl", 0)
         req = (cq and cq.get("req")) or (lq and lq["req"]) or qmeta.get("req", 0)
@@ -886,23 +912,21 @@ def main():
             "mapID": int(map_id or 0),
             "x": x,
             "y": y,
-            "pre": pre_list[:4],
+            "preAll": pre_all,
+            "preAny": pre_any,
             "rewards": raw_rewards,
             "choice": len(choices) > 0,
         }
         quest_reward_ids.update(raw_rewards)
 
-    # 2. Recursively collect prerequisite quests (from BOTH QuestDB & Polestar_Codex, depth 8)
+    # Expand all reachable records once. Missing prerequisites stay referenced so
+    # the addon can flag an incomplete chain instead of claiming it is complete.
     prereq_quests = {}
-    frontier = []
-    for q in kept_quests.values():
-        for pq in q["pre"]:
-            if pq not in kept_quests and pq not in prereq_quests:
-                frontier.append((pq, 1))
-    visited_pre = set(kept_quests.keys())
+    frontier = deque(pq for q in kept_quests.values() for pq in q["preAll"] + q["preAny"])
+    visited_pre = set(kept_quests)
     while frontier:
-        pq, depth = frontier.pop(0)
-        if pq in visited_pre or depth > 8:
+        pq = frontier.popleft()
+        if pq in visited_pre:
             continue
         visited_pre.add(pq)
         qmeta = qdb.get(pq)
@@ -926,18 +950,14 @@ def main():
         for s_id in starts:
             _nm, sm, sx, sy = resolve_starter(s_id)
             referenced_starters.add(s_id)
-            if map_id == 0 and sm > 0:
+            if sm > 0 and (not map_id or not (x or y)):
                 start_npc, map_id, x, y = s_id, sm, sx, sy
         if map_id == 0 and cq and cq.get("zone", 0) > 0:
             map_id = int(cq["zone"])
         if map_id == 0 and qmeta and qmeta.get("zone", 0) > 0:
             map_id = int(qmeta["zone"])
 
-        sub_pre = []
-        for src_p in ((cq.get("pre") if cq else None), (qmeta.get("preAll") if qmeta else None), (qmeta.get("pre") if qmeta else None)):
-            if src_p:
-                sub_pre = list(src_p)
-                break
+        pre_all, pre_any = quest_requirements(cq, qmeta)
         en_t = (cq and cq.get("enTitle")) or (qmeta and qmeta.get("title", "")) or ""
         side = (cq and cq.get("side")) if (cq and cq.get("side") in (1, 2)) else (qmeta.get("side", 3) if qmeta else 3)
         req = (cq and cq.get("req")) or (qmeta.get("req", 0) if qmeta else 0)
@@ -950,11 +970,10 @@ def main():
             "mapID": int(map_id or 0),
             "x": x,
             "y": y,
-            "pre": sub_pre[:4],
+            "preAll": pre_all,
+            "preAny": pre_any,
         }
-        for next_pq in sub_pre:
-            if next_pq not in visited_pre:
-                frontier.append((next_pq, depth + 1))
+        frontier.extend(pre_all + pre_any)
 
     # 3. Build unified Items + 28 5-Man Dungeons + 7 Raids + Rep/PvP Special Sources + Clean AH BOE!
     selected_items = {}
@@ -1185,7 +1204,6 @@ def main():
         for qid in sorted(kept_quests.keys()):
             q = kept_quests[qid]
             rew_s = "{" + ",".join(str(r) for r in q["rewards"]) + "}"
-            pre_s = "{" + ",".join(str(p) for p in q["pre"]) + "}"
             extras = []
             if q["reqClass"]: extras.append(f"reqClass={q['reqClass']}")
             if q["raid"]:
@@ -1195,7 +1213,7 @@ def main():
             if q["choice"]: extras.append("choice=true")
             if len(q["startNpcs"]) > 1:
                 extras.append("startNpcs={" + ",".join(str(s) for s in q["startNpcs"]) + "}")
-            if q["pre"]: extras.append(f"pre={pre_s}")
+            extras.extend(quest_fields(q, codex_npcs))
             extra_s = ("," + ",".join(extras)) if extras else ""
             f.write(
                 f"Q[{qid}]={{name={lua_str(q['name'])},lvl={q['lvl']},req={q['req']},side={q['side']},"
@@ -1209,8 +1227,7 @@ def main():
             extras = []
             if len(p["startNpcs"]) > 1:
                 extras.append("startNpcs={" + ",".join(str(s) for s in p["startNpcs"]) + "}")
-            if p["pre"]:
-                extras.append("pre={" + ",".join(str(x) for x in p["pre"]) + "}")
+            extras.extend(quest_fields(p, codex_npcs))
             extra_s = ("," + ",".join(extras)) if extras else ""
             f.write(
                 f"P[{pq}]={{name={lua_str(p['name'])},req={p['req']},side={p['side']},"

@@ -2,7 +2,7 @@
 -- Account-wide Cross-Character Shopping List (GearForgeDB.shoppingList):
 --   * Main character queues AH BOE gear, missing enchant mats, or food/consumables with 1 click ("+清单")
 --   * Bank Alt / Auction Alt opens AH -> sees unified account shopping list with sequential Search & 1-Click Buy!
---   * Auto-detects items bought into bags while AH is open + supports 1-click native AH QuickBuy.
+--   * Only an identified purchase receipt or an explicit manual action advances a cart row.
 
 local _, ns = ...
 
@@ -11,71 +11,91 @@ ns.ShoppingList = ShoppingList
 
 local ipairs, max, floor, tremove = ipairs, math.max, math.floor, table.remove
 
-local bagBaseline = {} -- [itemID] = bagCount snapshot when AH opens (for auto-buy progress tracking)
-
 local function getList()
 	local db = ns.GetDB()
 	db.shoppingList = db.shoppingList or {}
 	return db.shoppingList
 end
 
-local function makeKey(itemID, forChar)
-	return tostring(itemID) .. "@" .. tostring(forChar or "账号通用")
+local function identity(entry)
+	local current = ns.Compat.GetPlayerName()
+	local name = entry.forChar or current or "当前角色"
+	local guid = entry.forGUID or (name == current and ns.Compat.GetPlayerGUID() or nil)
+	-- Keep pre-GUID rows intact. A legacy name cannot establish cross-realm identity.
+	return tostring(entry.itemID) .. "@" .. (guid or name), name, guid
 end
 
-function ShoppingList.Add(entry)
-	if not (entry and entry.itemID and entry.itemID > 0) then return nil end
-	local list = getList()
-	local C = ns.Compat
-	local forChar = entry.forChar or (C and C.GetPlayerName and C.GetPlayerName()) or "当前角色"
-	local forLevel = entry.forLevel or (C and C.GetPlayerLevel and C.GetPlayerLevel()) or 1
-	local key = makeKey(entry.itemID, forChar)
-	local addQty = max(1, floor(tonumber(entry.qty) or 1))
-	local name = entry.name or (C and C.GetItemName and C.GetItemName(entry.itemID)) or ("物品 #" .. tostring(entry.itemID))
-
-	for _, existing in ipairs(list) do
-		if existing.key == key then
-			if existing.bought >= existing.qty then
-				existing.qty = addQty
-				existing.bought = 0
-			else
-				existing.qty = existing.qty + addQty
-			end
-			existing.updatedAt = (C and C.Now and C.Now()) or 0
-			ns.Fire("SHOPPING_LIST_UPDATED")
-			ns.Print(string.format("已更新购物清单：【%s】x%d（为 %s）", existing.name, existing.qty, forChar))
-			return existing
-		end
+function ShoppingList.FindByKey(key)
+	for _, rec in ipairs(getList()) do
+		if rec.key == key then return rec end
 	end
+end
 
-	local rec = {
-		key = key,
-		itemID = entry.itemID,
-		name = name,
-		qty = addQty,
-		bought = 0,
-		kind = entry.kind or "ah", -- "ah" | "enchant" | "food" | "camp"
-		forChar = forChar,
-		forLevel = forLevel,
-		slotName = entry.slotName or "",
-		note = entry.note or "",
-		addedAt = (C and C.Now and C.Now()) or 0,
-	}
-	list[#list + 1] = rec
-	ns.Fire("SHOPPING_LIST_UPDATED")
-	ns.Print(string.format("已加入购物清单：【%s】x%d（为 %s，换小号开拍卖行可一键买）", rec.name, rec.qty, forChar))
+local function add(entry, fillMissing)
+	if not (entry and entry.itemID and entry.itemID > 0) then return nil end
+	local key, name, guid = identity(entry)
+	local rec = ShoppingList.FindByKey(key)
+	local qty = max(1, floor(tonumber(entry.qty) or 1))
+	if not rec then
+		local list = getList()
+		rec = {
+			key = key, itemID = entry.itemID, forChar = name, forGUID = guid,
+			forLevel = entry.forLevel or ns.Compat.GetPlayerLevel() or 1,
+			name = entry.name or ns.Compat.GetItemName(entry.itemID) or ("物品 #" .. tostring(entry.itemID)),
+			kind = entry.kind or "ah", slotName = entry.slotName or "", note = entry.note or "",
+			addedAt = ns.Compat.Now(), qty = 0, bought = 0,
+		}
+		list[#list + 1] = rec
+	end
+	if fillMissing then
+		-- Different enchants can require the same reagent. Repeated clicks for
+		-- one source update its target; already queued or purchased units count.
+		rec.targets = rec.targets or {}
+		local source = entry.source or ((entry.kind or "ah") .. "@" .. (entry.slotName or ""))
+		rec.targets[source] = qty
+		local target = 0
+		for _, need in pairs(rec.targets) do target = target + need end
+		if rec.qty >= target then return nil end
+		rec.qty = target
+	else
+		if rec.bought >= rec.qty then
+			rec.qty, rec.bought, rec.targets = 0, 0, nil
+		end
+		rec.qty = rec.qty + qty
+	end
+	rec.updatedAt = ns.Compat.Now()
 	return rec
 end
 
-function ShoppingList.AddMany(entries)
-	local added = 0
-	for _, e in ipairs(entries or {}) do
-		if ShoppingList.Add(e) then added = added + 1 end
+function ShoppingList.Add(entry)
+	local rec = add(entry)
+	if rec then
+		ns.Fire("SHOPPING_LIST_UPDATED")
+		ns.Print(string.format("购物清单已更新：【%s】x%d（为 %s）", rec.name, rec.qty, rec.forChar))
 	end
+	return rec
+end
+
+function ShoppingList.AddMany(entries, opts)
+	local changed, added = {}, 0
+	for _, entry in ipairs(entries or {}) do
+		local rec = add(entry, opts and opts.fillMissing)
+		if rec and not changed[rec.key] then
+			changed[rec.key] = true
+			added = added + 1
+		end
+	end
+	if added > 0 then ns.Fire("SHOPPING_LIST_UPDATED") end
 	return added
 end
 
+local function locked(key)
+	local req = ns.PriceEngine.GetPendingPurchase()
+	return req and req.key == key
+end
+
 function ShoppingList.Remove(key)
+	if locked(key) then return false end
 	local list = getList()
 	for i = #list, 1, -1 do
 		if list[i].key == key then
@@ -88,9 +108,11 @@ function ShoppingList.Remove(key)
 end
 
 function ShoppingList.MarkBought(key, deltaQty)
+	if locked(key) then return false end
 	local list = getList()
 	for _, rec in ipairs(list) do
 		if rec.key == key then
+			rec.unverified = nil
 			if deltaQty then
 				rec.bought = math.min(rec.qty, (rec.bought or 0) + max(1, floor(deltaQty)))
 			else
@@ -104,9 +126,11 @@ function ShoppingList.MarkBought(key, deltaQty)
 end
 
 function ShoppingList.ToggleBought(key)
+	if locked(key) then return false end
 	local list = getList()
 	for _, rec in ipairs(list) do
 		if rec.key == key then
+			rec.unverified = nil
 			rec.bought = (rec.bought >= rec.qty) and 0 or rec.qty
 			ns.Fire("SHOPPING_LIST_UPDATED")
 			return true
@@ -129,16 +153,18 @@ function ShoppingList.ClearBought()
 end
 
 function ShoppingList.ClearAll()
+	if ns.PriceEngine.GetPendingPurchase() then return false end
 	local db = ns.GetDB()
 	db.shoppingList = {}
 	ns.Fire("SHOPPING_LIST_UPDATED")
+	return true
 end
 
 function ShoppingList.IsQueued(itemID, forChar)
 	if not itemID then return nil end
-	local list = getList()
-	for _, rec in ipairs(list) do
-		if rec.itemID == itemID and (not forChar or rec.forChar == forChar) and (rec.bought or 0) < (rec.qty or 1) then
+	local key = forChar and identity({ itemID = itemID, forChar = forChar })
+	for _, rec in ipairs(getList()) do
+		if rec.itemID == itemID and (not key or rec.key == key) and (rec.bought or 0) < (rec.qty or 1) then
 			return rec
 		end
 	end
@@ -155,7 +181,8 @@ function ShoppingList.GetItems()
 
 	for _, rec in ipairs(list) do
 		local rem = max(0, (rec.qty or 1) - (rec.bought or 0))
-		local unitP = priceFn and priceFn(rec.itemID) or nil
+		local unitP, priceSource
+		if rem > 0 and priceFn then unitP, priceSource = priceFn(rec.itemID) end
 		local lineTotal = (unitP and rem > 0) and (unitP * rem) or nil
 		if rem > 0 then
 			pendingCount = pendingCount + 1
@@ -171,6 +198,9 @@ function ShoppingList.GetItems()
 			done = (rem == 0),
 			kind = rec.kind or "ah",
 			forChar = rec.forChar or "",
+			forGUID = rec.forGUID,
+			unverified = rec.unverified ~= nil,
+			priceSource = priceSource,
 			forLevel = rec.forLevel or 1,
 			slotName = rec.slotName or "",
 			note = rec.note or "",
@@ -182,14 +212,18 @@ function ShoppingList.GetItems()
 	table.sort(out, function(a, b)
 		if a.done ~= b.done then return not a.done end
 		if a.forChar ~= b.forChar then return a.forChar < b.forChar end
-		return a.itemID < b.itemID
+		if a.itemID ~= b.itemID then return a.itemID < b.itemID end
+		return a.key < b.key
 	end)
 
 	return out, pendingCount, totalCopper
 end
 
 function ShoppingList.GetPendingCount()
-	local _, cnt = ShoppingList.GetItems()
+	local cnt = 0
+	for _, rec in ipairs(getList()) do
+		if (rec.bought or 0) < (rec.qty or 1) then cnt = cnt + 1 end
+	end
 	return cnt
 end
 
@@ -214,50 +248,15 @@ function ShoppingList.ScanAllPrices()
 	return ns.PriceEngine.StartBatchScan(ids, "购物清单物价")
 end
 
----------------------------------------------------------------------------
--- Automatic Purchase Detection while Auction House is Open
----------------------------------------------------------------------------
-
-local function snapshotBags()
-	bagBaseline = {}
-	local list = getList()
-	for _, rec in ipairs(list) do
-		if (rec.bought or 0) < (rec.qty or 1) then
-			local inBags = ns.Compat and ns.Compat.GetItemCounts and ns.Compat.GetItemCounts(rec.itemID, false) or 0
-			bagBaseline[rec.itemID] = inBags
-		end
-	end
+-- A submission can be left unresolved by disconnects, a reload or an
+-- unsupported receipt event. Keep its exact quantity for manual reconciliation.
+function ShoppingList.ResolveUnverified(key, bought)
+	if locked(key) then return false end
+	local rec = ShoppingList.FindByKey(key)
+	if not rec or not rec.unverified then return false end
+	local qty = rec.unverified
+	rec.unverified = nil
+	if bought then return ShoppingList.MarkBought(key, qty) end
+	ns.Fire("SHOPPING_LIST_UPDATED")
+	return true
 end
-
-local function checkBagPurchases()
-	if not (ns.PriceEngine and ns.PriceEngine.IsAHOpen and ns.PriceEngine.IsAHOpen()) then return end
-	local list = getList()
-	local changed = false
-	for _, rec in ipairs(list) do
-		local rem = max(0, (rec.qty or 1) - (rec.bought or 0))
-		if rem > 0 then
-			local nowCnt = ns.Compat and ns.Compat.GetItemCounts and ns.Compat.GetItemCounts(rec.itemID, false) or 0
-			local prev = bagBaseline[rec.itemID]
-			if prev ~= nil and nowCnt > prev then
-				local gained = nowCnt - prev
-				rec.bought = math.min(rec.qty, (rec.bought or 0) + gained)
-				bagBaseline[rec.itemID] = nowCnt
-				changed = true
-				ns.Print(string.format("已自动记录购入：【%s】x%d（清单进度 %d/%d）",
-					rec.name, gained, rec.bought, rec.qty))
-			elseif prev == nil then
-				bagBaseline[rec.itemID] = nowCnt
-			end
-		end
-	end
-	if changed then ns.Fire("SHOPPING_LIST_UPDATED") end
-end
-
-ns.RegisterEvent("AUCTION_HOUSE_SHOW", snapshotBags)
-ns.RegisterEvent("BAG_UPDATE_DELAYED", checkBagPurchases)
-ns.On("AH_PURCHASE_SENT", function(itemID, qty)
-	local it = ShoppingList.IsQueued(itemID)
-	if it then
-		ShoppingList.MarkBought(it.key, qty or 1)
-	end
-end)

@@ -18,6 +18,8 @@ Outputs:
 """
 
 import concurrent.futures
+import tempfile
+from contextlib import contextmanager
 import html as html_lib
 import json
 import os
@@ -26,9 +28,10 @@ import subprocess
 import sys
 import urllib.request
 from datetime import date
+from itertools import zip_longest
 
-ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge"
-ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADDONS = os.environ.get("GEARFORGE_SOURCE_ADDONS") or "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
 CACHE_PATH = os.path.join(ROOT, "tools", "forever_bis_cache.json")
 OUT_LUA = os.path.join(ROOT, "GearForge", "Data", "BisTags.lua")
 
@@ -103,6 +106,7 @@ SLOT_FROM_SLUG = {
     "off-hand": 17,
     "off hand": 17,
     "offhand": 17,
+    "held": 17,
     "shield": 17,
     "ranged": 18,
     "wand": 18,
@@ -259,10 +263,31 @@ def fetch_url(url):
         return resp.read().decode("utf-8", "ignore")
 
 
+def combine_slot_aliases(groups):
+    """Keep every weapon type's first choice before filling the four slots with alternatives."""
+    primary, alternatives = [], []
+    for group in groups:
+        n = group.get("primary_count", 1)
+        primary.extend(group["picks"][:n])
+        alternatives.append(group["picks"][n:])
+    # Preserve each source's ranking without letting a long first list crowd out the others.
+    picks, seen = [], set()
+    for rank in (primary, *zip_longest(*alternatives)):
+        for pick in rank:
+            if pick and pick["id"] not in seen and len(picks) < 4:
+                picks.append(pick)
+                seen.add(pick["id"])
+    ench = next((g["ench"] for g in groups if g.get("ench")), "")
+    if len(groups) == 2 and [g["picks"][0]["side"] for g in groups] == [1, 2]:
+        if groups[0]["ench"] != groups[1]["ench"]:
+            ench = " / ".join(label + g["ench"] for label, g in zip(("联盟 ", "部落 "), groups) if g["ench"])
+    return {"picks": picks, "ench": ench}
+
+
 def parse_foreverchanges_page(level, slug):
     url = f"https://foreverchanges.pro/bis/level-{level}/{slug}"
     html = fetch_url(url)
-    slots_out = {}
+    groups = {}
 
     # Parse each <section class="bis-slot" id="slot-...">
     sec_re = re.compile(
@@ -307,24 +332,14 @@ def parse_foreverchanges_page(level, slug):
                 break
 
         if picks:
-            if slot_id == 11:
-                # Duplicate into Ring 1 (11) & Ring 2 (12) using #1 and #2 as primary
-                slots_out[11] = {"picks": picks[:4], "ench": ""}
-                r2 = picks[1:5] + picks[:1] if len(picks) > 1 else picks[:1]
-                slots_out[12] = {"picks": r2[:4], "ench": ""}
-            elif slot_id == 13:
-                slots_out[13] = {"picks": picks[:4], "ench": ""}
-                t2 = picks[1:5] + picks[:1] if len(picks) > 1 else picks[:1]
-                slots_out[14] = {"picks": t2[:4], "ench": ""}
-            elif slot_id not in slots_out:
-                slots_out[slot_id] = {"picks": picks[:4], "ench": ""}
-            else:
-                # e.g., both two-hand and main-hand map to 16; keep two-hand / main-hand merged
-                existing_ids = {p["id"] for p in slots_out[slot_id]["picks"]}
-                for p in picks:
-                    if p["id"] not in existing_ids and len(slots_out[slot_id]["picks"]) < 4:
-                        slots_out[slot_id]["picks"].append(p)
-                        existing_ids.add(p["id"])
+            groups.setdefault(slot_id, []).append({"picks": picks, "ench": ""})
+
+    # Only synthesize a second ring/trinket if the page has no explicit second slot.
+    for sid in (11, 13):
+        if sid in groups and sid + 1 not in groups:
+            picks = groups[sid][0]["picks"]
+            groups[sid + 1] = [{"picks": picks[1:] + picks[:1], "ench": ""}]
+    slots_out = {sid: combine_slot_aliases(parts) for sid, parts in groups.items()}
 
     # Parse enchants section if present
     em = re.search(r'<section[^>]*id="enchants"[^>]*>(.*?)</section>', html, re.S)
@@ -351,7 +366,7 @@ def parse_foreverdb_page(slug):
     m = re.search(r'<h2>Every slot</h2>\s*<ul class="ssr-list">(.*?)</ul>', html, re.S)
     if not m:
         return {}
-    slots_out = {}
+    groups = {}
     for li in re.findall(r'<li>(.*?)</li>', m.group(1), re.S):
         sm = re.search(r'<b>([^<]+)</b>', li)
         if not sm:
@@ -408,19 +423,9 @@ def parse_foreverdb_page(slug):
                 break
 
         if picks:
-            if slot_id not in slots_out:
-                slots_out[slot_id] = {"picks": picks, "ench": ench_txt}
-            else:
-                # Merge e.g. Two-Hand + Main Hand into slot 16
-                existing = {p["id"] for p in slots_out[slot_id]["picks"]}
-                for p in picks:
-                    if p["id"] not in existing and len(slots_out[slot_id]["picks"]) < 4:
-                        slots_out[slot_id]["picks"].append(p)
-                        existing.add(p["id"])
-                if not slots_out[slot_id]["ench"] and ench_txt:
-                    slots_out[slot_id]["ench"] = ench_txt
+            groups.setdefault(slot_id, []).append({"picks": picks, "ench": ench_txt})
 
-    return slots_out
+    return {sid: combine_slot_aliases(parts) for sid, parts in groups.items()}
 
 
 def export_local_lv20_30():
@@ -445,18 +450,14 @@ local SPEC_MAP = {{
     DRUID={{cat="cat", bear="bear", balance="balance", resto="resto_druid"}},
     SHAMAN={{enh="enh", ele="ele", resto="resto_sham"}},
 }}
-local SLOT_MAP = {{
-    head=1, neck=2, shoulder=3, back=15, chest=5, wrist=9, hands=10,
-    waist=6, legs=7, feet=8, finger=11, finger2=12, trinket=13, trinket2=14,
-    ["two-hand"]=16, ["main-hand"]=16, ["off-hand"]=17, shield=17, ranged=18, relic=18,
-}}
 local function esc(s)
     s = tostring(s or ""):gsub("\\\\", "\\\\\\\\"):gsub('"', '\\\\"'):gsub("\\n", " "):gsub("\\r", "")
     return '"' .. s .. '"'
 end
 local out = {{}}
-for lv, data in pairs(bis.levels or {{}}) do
-    if lv == 20 or lv == 30 then
+for _, lv in ipairs({{20, 30}}) do
+    local data = bis.levels and bis.levels[lv]
+    if data then
         for _, cls in ipairs(data.classes or {{}}) do
             local cf = CLASS_BY_SLUG[cls.slug]
             if cf then
@@ -467,11 +468,12 @@ for lv, data in pairs(bis.levels or {{}}) do
                         if sk then
                             local slotEntries = {{}}
                             for rawSlot, arr in pairs(sp.slots or {{}}) do
-                                local sid = SLOT_MAP[rawSlot]
-                                if sid and type(arr) == "table" and #arr > 0 then
+                                -- A and H can use different weapon types. A sparse array with only
+                                -- index 2 is valid, and an absent H entry does not imply a shared pick.
+                                if type(arr) == "table" and (arr[1] or arr[2]) then
                                     local aId = type(arr[1]) == "table" and tonumber(arr[1][1]) or tonumber(arr[1])
-                                    local hId = arr[2] and (type(arr[2]) == "table" and tonumber(arr[2][1]) or tonumber(arr[2])) or aId
-                                    local ench = (type(arr[1]) == "table" and arr[1][3]) or ""
+                                    local hId = type(arr[2]) == "table" and tonumber(arr[2][1]) or tonumber(arr[2])
+                                    local ench = (type(arr[1]) == "table" and arr[1][3]) or (type(arr[2]) == "table" and arr[2][3]) or ""
                                     local picks = {{}}
                                     local seen = {{}}
                                     if aId and aId > 0 and aId == hId then
@@ -487,14 +489,17 @@ for lv, data in pairs(bis.levels or {{}}) do
                                             seen[hId] = true
                                         end
                                     end
+                                    local primaryCount = #picks
+                                    local onlySide = (aId and not hId and 1) or (hId and not aId and 2)
                                     -- Add top alternatives from sp.rows[rawSlot]
                                     local rowKey = rawSlot
                                     if rowKey == "finger2" then rowKey = "finger" end
                                     if rowKey == "trinket2" then rowKey = "trinket" end
                                     for _, r in ipairs((sp.rows and sp.rows[rowKey]) or {{}}) do
                                         local rid = tonumber(r.item)
-                                        if rid and rid > 0 and not seen[rid] and #picks < 4 then
-                                            local rside = (r.side == "a" and 1) or (r.side == "h" and 2) or 0
+                                        local rside = (r.side == "a" and 1) or (r.side == "h" and 2) or 0
+                                        if rid and rid > 0 and not seen[rid] and #picks < 4 and
+                                            (not onlySide or rside == 0 or rside == onlySide) then
                                             local rsrc = ""
                                             if type(r.src) == "table" then
                                                 if r.src.dung then
@@ -507,7 +512,9 @@ for lv, data in pairs(bis.levels or {{}}) do
                                             seen[rid] = true
                                         end
                                     end
-                                    slotEntries[#slotEntries+1] = string.format('"%d":{{"picks":[%s],"ench":%s}}', sid, table.concat(picks, ","), esc(ench))
+                                    -- Preserve the original key: several categories share a paperdoll ID.
+                                    slotEntries[#slotEntries+1] = string.format('%s:{{"picks":[%s],"primary_count":%d,"ench":%s}}',
+                                        esc(rawSlot), table.concat(picks, ","), primaryCount, esc(ench))
                                 end
                             end
                             out[#out+1] = string.format('{{"lv":%d,"cls":%s,"spec":%s,"slots":{{%s}}}}',
@@ -522,7 +529,20 @@ end
 io.write("[" .. table.concat(out, ",") .. "]")
 '''
     res = subprocess.run(["luajit", "-e", lua_code], capture_output=True, text=True, check=True)
-    return json.loads(res.stdout)
+    records = json.loads(res.stdout)
+    for rec in records:
+        groups = {}
+        # Follow canonical slot order, independent of Lua's randomized table traversal.
+        for slug, sid in SLOT_FROM_SLUG.items():
+            part = rec["slots"].get(slug)
+            if part and part["picks"]:
+                groups.setdefault(str(sid), []).append(part)
+        for parts in groups.values():
+            # DungeonsForeverGear indexes Alliance first, then Horde. Preserve that
+            # order when the primaries came from separate main-hand and two-hand lists.
+            parts.sort(key=lambda part: part["picks"][0]["side"])
+        rec["slots"] = {sid: combine_slot_aliases(parts) for sid, parts in groups.items()}
+    return records
 
 
 def load_local_item_truth():
@@ -635,17 +655,44 @@ def merge_slot_picks(primary_slot, extra_slot, valid_ids):
     return {"picks": picks, "ench": ench}
 
 
+@contextmanager
+def atomic_text(path):
+    """Only replace the last successful artifact after writing a complete file."""
+    handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path), delete=False)
+    try:
+        with handle as out:
+            yield out
+        os.chmod(handle.name, 0o644)
+        os.replace(handle.name, path)
+    finally:
+        if os.path.exists(handle.name):
+            os.unlink(handle.name)
+
+
+def validate_sources(data):
+    missing = []
+    for lv in ("40", "50", "60"):
+        for slug, _ in FC_SPEC_ROUTES:
+            if not data.get("fc", {}).get(lv, {}).get(slug):
+                missing.append(f"fc/{lv}/{slug}")
+    for slug, _ in FDB_SPEC_ROUTES:
+        if not data.get("fdb", {}).get(slug):
+            missing.append(f"fdb/{slug}")
+    if missing:
+        raise ValueError("Incomplete BiS data, previous cache retained: " + ", ".join(missing))
+
+
 def main():
-    refresh = "--refresh" in sys.argv
-    if refresh or not os.path.exists(CACHE_PATH):
+    if "--refresh" in sys.argv:
         web_cache = fetch_web_bis()
-        with open(CACHE_PATH, "w", encoding="utf-8") as f:
-            json.dump(web_cache, f, ensure_ascii=False, indent=1)
-        print(f"[sync_forever_bis] Saved cache to {CACHE_PATH}")
     else:
+        if not os.path.exists(CACHE_PATH):
+            raise SystemExit("No local BiS cache. Use --refresh to download it.")
         with open(CACHE_PATH, "r", encoding="utf-8") as f:
             web_cache = json.load(f)
-        print(f"[sync_forever_bis] Loaded cached Forever BiS data (updated={web_cache.get('updated')})")
+    validate_sources(web_cache)
+    print(f"[sync_forever_bis] Complete sources, updated={web_cache.get('updated')}, "
+          f"ForeverChanges={len(FC_SPEC_ROUTES) * 3}, ForeverDB={len(FDB_SPEC_ROUTES)}")
 
     valid_ids, zh_gear_src = load_local_item_truth()
     local_20_30 = export_local_lv20_30()
@@ -741,7 +788,7 @@ def main():
             by_level[lv][cf] = {}
             for sk in sorted(slot_lists[lv][cf].keys()):
                 bucket = {}
-                for sid, sdata in slot_lists[lv][cf][sk].items():
+                for sid, sdata in sorted(slot_lists[lv][cf][sk].items()):
                     for p in sdata["picks"]:
                         iid = p["id"]
                         tier = p["tier"]
@@ -766,15 +813,15 @@ def main():
     # Save unique item IDs list into cache so build_gear_db.py can guarantee 100% of BiS items exist in Items.lua!
     web_cache["all_bis_item_ids"] = sorted(unique_items)
     web_cache["zh_sources"] = {str(k): v for k, v in item_sources.items()}
-    with open(CACHE_PATH, "w", encoding="utf-8") as f:
-        json.dump(web_cache, f, ensure_ascii=False, indent=1)
+    if len(unique_items) < 1500 or any(sum(map(len, specs.values())) < 28 for specs in slot_lists.values()):
+        raise ValueError("Insufficient phase/spec/item coverage, refusing to overwrite previous BiS data")
 
     # Emit GearForge/Data/BisTags.lua
     sorted_lvs = sorted(slot_lists.keys())
-    with open(OUT_LUA, "w", encoding="utf-8") as out:
+    with atomic_text(OUT_LUA) as out:
         out.write("-- Auto-generated by tools/sync_forever_bis.py (WoW: Forever 1.60.1 Dual-Source BiS Compiler).\n")
         out.write("-- Sources: Local DungeonsForeverGear (Lv.20/30) + ForeverChanges (Lv.40/50/60) + ForeverDB (Lv.60 x 27 specs).\n")
-        out.write("-- Cross-validated against local Polestar_ItemDB / Forever.lua. Re-run `bash tools/update_all.sh` to refresh.\n\n")
+        out.write("-- Cross-validated against local Polestar_ItemDB / Forever.lua. Re-run `bash tools/update_all.sh --refresh` to refresh.\n\n")
         out.write("local _, ns = ...\n")
         out.write("local BisTags = {}\n")
         out.write("ns.BisTags = BisTags\n\n")
@@ -880,6 +927,8 @@ end
 """)
         out.write(f"\nBisTags.Meta = {{ levels = {len(sorted_lvs)}, uniqueItems = {len(unique_items)}, mappings = {total_mappings} }}\n")
 
+    with atomic_text(CACHE_PATH) as f:
+        json.dump(web_cache, f, ensure_ascii=False, indent=1)
     spec_cnts = {lv: sum(len(s) for s in slot_lists[lv].values()) for lv in sorted_lvs}
     print(f"[sync_forever_bis] Wrote {OUT_LUA}: {len(sorted_lvs)} phases {spec_cnts}, {len(unique_items)} unique Forever BiS items ({total_mappings} spec mappings)")
 

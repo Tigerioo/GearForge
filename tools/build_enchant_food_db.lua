@@ -8,8 +8,9 @@
 --   * GearForge/Data/Enchants.lua
 --   * GearForge/Data/Consumables.lua
 
-local ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
-local OUT_DIR = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge/Data"
+local ADDONS = os.getenv("GEARFORGE_SOURCE_ADDONS") or "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
+local scriptDir = (arg[0] or ""):match("^(.*)/[^/]+$") or "."
+local OUT_DIR = scriptDir .. "/../GearForge/Data"
 
 local function sanitize(s)
 	if type(s) ~= "string" then return "" end
@@ -208,7 +209,7 @@ local KNOWN_ENCH_ID_BY_SPELL = {
 	[27837] = 2646, -- Agility 2H (+25)
 }
 
-local function parseEnchantStats(eff, enName)
+local function parseEnchantStats(eff, enName, spellID)
 	local s = {}
 	eff = sanitize(eff or "")
 	-- Normalize Chinese phrasing so Lua 5.1 byte patterns never use '?' after multi-byte UTF-8 chars!
@@ -316,10 +317,16 @@ local function parseEnchantStats(eff, enName)
 	elseif enName:find("Lifestealing", 1, true) or norm:find("吸取", 1, true) then
 		s.dmg = (s.dmg or 0) + 5
 		s.proc = 1
-	elseif enName:find("Threat", 1, true) or norm:find("威胁值", 1, true) then
+	elseif spellID == 25084 or enName:find("Subtlety", 1, true) then
+		s.threat = -2
+	elseif spellID == 25072 then
 		s.threat = 2
-	elseif enName:find("Subtlety", 1, true) then
-		s.subtlety = 2
+	elseif enName:find("Threat", 1, true) or norm:find("威胁", 1, true) then
+		local amount = tonumber(norm:match("威胁.-(%d+)%%"))
+		if amount then
+			local negative = norm:find("降低", 1, true) or norm:find("减少", 1, true) or norm:find("-", 1, true)
+			s.threat = negative and -amount or amount
+		end
 	elseif enName:find("Riding", 1, true) or norm:find("坐骑速度", 1, true) then
 		s.mountSpeed = 2
 	elseif enName:find("Icy Chill", 1, true) then
@@ -438,7 +445,7 @@ do
 				local effect = sanitize(e[4] or "")
 				local reqSkill = tonumber(e[5]) or 1
 				local mats = e[9] or {}
-				local stats = parseEnchantStats(effect, enName)
+				local stats = parseEnchantStats(effect, enName, spellID)
 				local tier = classifyTier(reqSkill, mats, enName, slotKey)
 				local enchID = KNOWN_ENCH_ID_BY_SPELL[spellID] or 0
 				local rec = {
@@ -495,14 +502,26 @@ do
 		))
 	end
 
-	out:write("\nfor _, rec in pairs(E) do\n")
-	out:write("\tlocal bucket = ns.EnchantsBySlot[rec.slot]\n")
-	out:write("\tif not bucket then bucket = {}; ns.EnchantsBySlot[rec.slot] = bucket end\n")
-	out:write("\tbucket[#bucket + 1] = rec\n")
-	out:write("\tif rec.enchID and rec.enchID > 0 and not ns.EnchantsByEnchID[rec.enchID] then\n")
-	out:write("\t\tns.EnchantsByEnchID[rec.enchID] = rec\n")
-	out:write("\tend\n")
-	out:write("end\n\n")
+	out:write("\n")
+	out:write([[
+-- Index by slot as well as ID. A conflicting effect in the same slot is unverified.
+for _, rec in pairs(E) do
+	local bucket = ns.EnchantsBySlot[rec.slot]
+	if not bucket then bucket = {}; ns.EnchantsBySlot[rec.slot] = bucket end
+	bucket[#bucket + 1] = rec
+	if rec.enchID and rec.enchID > 0 then
+		local ids = ns.EnchantsByEnchID[rec.slot] or {}
+		ns.EnchantsByEnchID[rec.slot] = ids
+		local prev = ids[rec.enchID]
+		if prev == nil then
+			ids[rec.enchID] = rec
+		elseif prev and (prev.effect ~= rec.effect or prev.tier ~= rec.tier) then
+			ids[rec.enchID] = false
+		end
+	end
+end
+
+]])
 
 	out:write("ns.EnchantMatNames = {\n")
 	local matKeys = {}

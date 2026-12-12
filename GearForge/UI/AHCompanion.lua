@@ -22,6 +22,8 @@ local PANEL_H = 504
 local panel
 local switcher
 local boeRows = {}
+local BOE_PAGE_SIZE = 24
+local boeLimit = BOE_PAGE_SIZE
 local cartRows = {}
 local activeMode = "boe"     -- "cart" | "boe" | "food"
 local boeFilter = "all"      -- "all" | "priced" | "sa"
@@ -350,6 +352,12 @@ local function createPanel()
 	scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 38)
 	panel._scroll = scroll
 	panel._child = child
+	local more = T.CreateGhostButton(child, 328, 24, "显示更多", T.Colors.jade, true)
+	more:SetScript("OnClick", function()
+		boeLimit = boeLimit + BOE_PAGE_SIZE
+		AHCompanion.Refresh()
+	end)
+	panel._showMore = more
 
 	local div2 = T.CreateDivider(panel)
 	div2:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 10, 32)
@@ -591,7 +599,7 @@ end
 
 local function getNextActivePending(items)
 	for _, it in ipairs(items) do
-		if not it.done and not skippedCartKeys[it.key] then
+		if not it.done and not it.unverified and not skippedCartKeys[it.key] then
 			return it
 		end
 	end
@@ -639,6 +647,35 @@ end
 -- Render Tab 1: Cross-Character Shopping List
 ---------------------------------------------------------------------------
 
+-- Bind the amount actually shown on this row. Never turn a search click
+-- into a payment because a new result arrived between rendering and clicking.
+local function bindBuyButton(btn, iid, name, qty, key, ready, searching, unavailable)
+	local PE = ns.PriceEngine
+	local req = PE.GetPendingPurchase()
+	local total = ready and PE.GetBuyQuote(iid, qty)
+	local confirm = req and req.status == "quoted" and req.itemID == iid and req.key == key and req.qty == qty
+	if req and not confirm then
+		btn:SetLabel(req.status == "submitted" and "待回执" or "锁价中")
+		btn:SetActive(false)
+		btn:SetScript("OnClick", nil)
+	elseif total then
+		btn:SetLabel(confirm and "确认买" or (ready.isCommodity and "锁价" or "一键买"))
+		btn:SetActive(true)
+		btn:SetScript("OnClick", function() PE.QuickBuyReady(iid, qty, key, total) end)
+	elseif searching then
+		btn:SetLabel("查询中")
+		btn:SetActive(false)
+		btn:SetScript("OnClick", nil)
+	else
+		btn:SetLabel((unavailable or ready) and "重查" or "查价")
+		btn:SetActive(false)
+		btn:SetScript("OnClick", function()
+			if key then skippedCartKeys[key] = nil end
+			PE.SearchItemInAH(iid, name, qty)
+		end)
+	end
+end
+
 local function renderCartMode(rep, sc, progOffset)
 	local T = ns.Theme
 	panel._boeDeck:Hide()
@@ -648,36 +685,48 @@ local function renderCartMode(rep, sc, progOffset)
 	layoutDeckAndScroll(panel._cartDeck, 82, progOffset)
 
 	local items, pendingCnt, estTotal = ns.ShoppingList.GetItems()
-	local money = (rep.snapshot and rep.snapshot.money) or (ns.Compat and ns.Compat.GetMoney and ns.Compat.GetMoney()) or 0
+	local money, known = ns.Compat.GetMoney()
+	local PE = ns.PriceEngine
+	local req = PE.GetPendingPurchase()
 	local ss = ns.PriceEngine.GetSearchState and ns.PriceEngine.GetSearchState() or {}
 	local nextItem = getNextActivePending(items)
 
 	-- Summary strip: Pending count + Est Total vs Current Alt Wallet
 	local estStr = (estTotal and estTotal > 0) and ("估价 " .. ns.Compat.FormatMoneyPlain(estTotal)) or "待扫价"
 	panel._cartDeck._sumL:SetText(string.format("待购 %d 项 · %s", pendingCnt or 0, estStr))
-	if estTotal and estTotal > 0 and money < estTotal then
-		panel._cartDeck._sumR:SetText("钱包 " .. ns.Compat.FormatMoneyPlain(money) .. " (不足)")
+	if known == false or money == 0 or (estTotal and estTotal > 0 and money < estTotal) then
+		panel._cartDeck._sumR:SetText(known == false and "余额未知" or ("钱包 " .. (money == 0 and "0铜" or ns.Compat.FormatMoneyPlain(money)) .. " (不足)"))
 		panel._cartDeck._sumR:SetTextColor(T.Unpack(T.Colors.red))
 	else
 		panel._cartDeck._sumR:SetText("钱包 " .. ns.Compat.FormatMoneyPlain(money))
 		panel._cartDeck._sumR:SetTextColor(T.Unpack(T.Colors.green))
 	end
 
-	-- Sequential Hero CTA: Search -> Searching... -> 1-Click Buy / Out-of-Stock Auto-Skip!
-	if nextItem then
-		local ready = ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(nextItem.itemID)
+	local hero = panel._heroBuyBtn
+	if req then
+		local total = req.total
+		local item = ns.Compat.GetItemName(req.itemID) or "物品"
+		hero:SetScript("OnClick", nil)
+		if req.status == "quoted" then
+			hero:SetLabel(string.format("确认支付 %s · %s x%d", PE.FormatBuyPrice(total), item, req.qty))
+			hero:SetScript("OnClick", function() PE.QuickBuyReady(req.itemID, req.qty, req.key, total) end)
+		else
+			hero:SetLabel((req.status == "submitted" and "等待成交回执 · " or "等待报价 · ") .. item)
+		end
+	elseif nextItem then
+		local ready = PE.GetReadyListing(nextItem.itemID)
+		local cost = ready and PE.GetBuyQuote(nextItem.itemID, nextItem.remaining)
 		local isSearching = (ss.itemID == nextItem.itemID and ss.status == "searching")
-		local isEmpty = (ss.itemID == nextItem.itemID and ss.status == "empty") or ns.PriceEngine.IsOutOfStock(nextItem.itemID)
-		if ready then
-			local cost = ready.isCommodity
-				and ((ready.unitPrice or 0) * nextItem.remaining)
-				or (ready.buyoutAmount or 0)
-			local stk = (ready.quantity and ready.quantity > 0) and (" 余" .. tostring(ready.quantity)) or ""
-			panel._heroBuyBtn:SetLabel(string.format("一键购买：%s x%d (%s%s)",
-				nextItem.name or "物品", nextItem.remaining, ns.Compat.FormatMoneyPlain(cost), stk))
-			panel._heroBuyBtn:SetScript("OnClick", function()
-				ns.PriceEngine.QuickBuyReady(nextItem.itemID, nextItem.remaining)
+		local isEmpty = (ss.itemID == nextItem.itemID and ss.status == "empty") or PE.IsOutOfStock(nextItem.itemID)
+		if cost then
+			hero:SetLabel(string.format("%s %s · %s x%d", ready.isCommodity and "锁价" or "一键购买",
+				PE.FormatBuyPrice(cost), nextItem.name or "物品", ready.isCommodity and nextItem.remaining or 1))
+			hero:SetScript("OnClick", function()
+				PE.QuickBuyReady(nextItem.itemID, nextItem.remaining, nextItem.key, cost)
 			end)
+		elseif ready or (ss.itemID == nextItem.itemID and ss.status == "error") then
+			hero:SetLabel((ready and "库存不足" or "查询未完成") .. " · 点击重查 " .. nextItem.name)
+			hero:SetScript("OnClick", function() PE.SearchItemInAH(nextItem.itemID, nextItem.name, nextItem.remaining) end)
 		elseif isSearching then
 			panel._heroBuyBtn:SetLabel("正在拍卖行查询：" .. (nextItem.name or "物品") .. "...")
 			panel._heroBuyBtn:SetScript("OnClick", nil)
@@ -699,7 +748,7 @@ local function renderCartMode(rep, sc, progOffset)
 			end)
 		end
 	elseif pendingCnt > 0 then
-		panel._heroBuyBtn:SetLabel(string.format("其余 %d 项暂无货 · 点击全部重查", pendingCnt))
+		panel._heroBuyBtn:SetLabel("待核实请检查邮箱 · 点击重查其余项")
 		panel._heroBuyBtn:SetScript("OnClick", function()
 			skippedCartKeys = {}
 			local nxt = getNextActivePending(items)
@@ -757,15 +806,19 @@ local function renderCartMode(rep, sc, progOffset)
 		row._title:SetText(string.format("%s%s%s|r %s", prefix, qHex, it.name or "物品", qtyTxt))
 
 		local statusDetail
-		if ready then
-			local cost = ready.isCommodity and ((ready.unitPrice or 0) * it.remaining) or (ready.buyoutAmount or 0)
-			statusDetail = string.format("|cff58C98F实价 %s|r · 为%s", ns.Compat.FormatMoneyPlain(cost), it.forChar or "")
+		local checkReceipt = it.unverified and not (req and req.key == it.key)
+		if checkReceipt then
+			statusDetail = "待核实 · 请检查邮箱后选择 · " .. it.forChar
+		elseif ready then
+			local cost = PE.GetBuyQuote(it.itemID, it.remaining)
+			local label = ready.isCommodity and (req and req.status == "quoted" and "总价 " or "预估 ") or "单件 "
+			statusDetail = (cost and (label .. PE.FormatBuyPrice(cost)) or "库存不足") .. " · 为" .. it.forChar
 		elseif isSearching then
 			statusDetail = "|cff42D4C4正在拍卖行查询...|r"
 		elseif isOut then
 			statusDetail = string.format("|cffE8635D当前无货|r · 为%s", it.forChar or "")
 		else
-			local pTxt = (it.lineTotal and it.lineTotal > 0) and ns.Compat.FormatMoneyPlain(it.lineTotal) or "待扫价"
+			local pTxt = it.lineTotal and ("估价 " .. ns.Compat.FormatMoneyPlain(it.lineTotal)) or "待扫价"
 			statusDetail = string.format("为 %s(Lv.%d) · %s", it.forChar or "角色", it.forLevel or 1, pTxt)
 		end
 		row._sub:SetText(statusDetail)
@@ -782,28 +835,14 @@ local function renderCartMode(rep, sc, progOffset)
 				ns.ShoppingList.Remove(it.key)
 				AHCompanion.Refresh()
 			end)
+		elseif checkReceipt then
+			row._buyBtn:SetLabel("未成交")
+			row._buyBtn:SetActive(false)
+			row._buyBtn:SetScript("OnClick", function() ns.ShoppingList.ResolveUnverified(it.key, false) end)
+			row._doneBtn:SetLabel("已购")
+			row._doneBtn:SetScript("OnClick", function() ns.ShoppingList.ResolveUnverified(it.key, true) end)
 		else
-			if ready then
-				row._buyBtn:SetLabel("一键买")
-				row._buyBtn:SetActive(true)
-			elseif isSearching then
-				row._buyBtn:SetLabel("查询中")
-				row._buyBtn:SetActive(true)
-			elseif isOut then
-				row._buyBtn:SetLabel("重查")
-				row._buyBtn:SetActive(false)
-			else
-				row._buyBtn:SetLabel("搜索")
-				row._buyBtn:SetActive(false)
-			end
-			row._buyBtn:SetScript("OnClick", function()
-				skippedCartKeys[it.key] = nil
-				if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(it.itemID) then
-					ns.PriceEngine.QuickBuyReady(it.itemID, it.remaining)
-				else
-					ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
-				end
-			end)
+			bindBuyButton(row._buyBtn, it.itemID, it.name, it.remaining, it.key, ready, isSearching, isOut)
 			row._doneBtn:SetLabel("已购")
 			row._doneBtn:SetScript("OnClick", function()
 				ns.ShoppingList.MarkBought(it.key)
@@ -816,7 +855,7 @@ local function renderCartMode(rep, sc, progOffset)
 				if ns.MainWindow and ns.MainWindow.ShowCopyPopup then
 					ns.MainWindow.ShowCopyPopup(it.name, it.itemID)
 				end
-			elseif not it.done then
+			elseif not it.done and not it.unverified then
 				skippedCartKeys[it.key] = nil
 				ns.PriceEngine.SearchItemInAH(it.itemID, it.name, it.remaining)
 			end
@@ -825,9 +864,9 @@ local function renderCartMode(rep, sc, progOffset)
 		y = y + 61
 	end
 	hideRows(cartRows, used + 1)
-	panel._scroll:SetContentHeight(max(60, y + 6), false)
+	panel._scroll:SetContentHeight(max(60, y + 6), panel._resetScroll)
 
-	panel._foot:SetText("悬停图标看属性 · 连点顶部按钮「搜价 -> 一键购买」，无货自动跳过。")
+	panel._foot:SetText("材料按整单锁价，核对总价后点确认。未收到回执请核实邮箱。")
 end
 
 ---------------------------------------------------------------------------
@@ -888,7 +927,7 @@ local function renderBOEMode(rep, sc, progOffset)
 	for _, it in ipairs(ah.affordable or {}) do
 		if it.grade == "S" or it.grade == "A" then saN = saN + 1 end
 	end
-	local allN = pricedN + min(10, #(ah.unpriced or {}))
+	local allN = pricedN + #(ah.unpriced or {})
 	local fl = panel._boeDeck._filters
 	fl.all:SetLabel(string.format("全部 (%d)", allN))
 	fl.priced:SetLabel(string.format("仅看有货 (%d)", pricedN))
@@ -903,8 +942,7 @@ local function renderBOEMode(rep, sc, progOffset)
 		end
 	end
 	if boeFilter == "all" then
-		local maxU = max(0, 12 - #entries)
-		for i = 1, min(maxU, #(ah.unpriced or {})) do
+		for i = 1, #(ah.unpriced or {}) do
 			entries[#entries + 1] = { kind = "unpriced", data = ah.unpriced[i] }
 		end
 	end
@@ -912,6 +950,7 @@ local function renderBOEMode(rep, sc, progOffset)
 	local y = 0
 	local used = 0
 	for _, ent in ipairs(entries) do
+		if used >= boeLimit then break end
 		used = used + 1
 		local row = acquireBOERow(used, panel._child)
 		row:ClearAllPoints()
@@ -950,12 +989,14 @@ local function renderBOEMode(rep, sc, progOffset)
 			row._title:SetText(string.format("[%s] %s%s|r", d.slotName or "装", qHex, iName))
 			if ready then
 				row._sub:SetText(string.format("|cff58C98F一口价 %s|r%s",
-					ns.Compat.FormatMoneyPlain(ready.buyoutAmount or ready.unitPrice or 0),
+					ns.PriceEngine.FormatBuyPrice(ready.buyoutAmount or ready.unitPrice),
 					d.questConflict and " · 有免费任务" or ""))
 			elseif isSearching then
 				row._sub:SetText("|cff42D4C4正在查询拍卖行...|r")
 			elseif isOut then
 				row._sub:SetText("|cffE8635D当前暂无挂单|r · 需" .. tostring(d.reqLv or 1) .. "级")
+			elseif d.estimatePrice then
+				row._sub:SetText(ns.AHUpgradeScanner.FormatQuote(nil, d.priceSource, false, d.estimatePrice) .. " · 待查库存")
 			elseif ent.kind == "priced" then
 				row._sub:SetText(string.format("%s · %s级%s",
 					ns.Compat.FormatMoneyPlain(d.price), d.grade or "B",
@@ -970,34 +1011,15 @@ local function renderBOEMode(rep, sc, progOffset)
 
 		-- Action pill: 查价 -> 查询中 -> 一键买!
 		local buyQty = (ent.kind == "consumable") and 5 or 1
-		if ready then
-			row._actBtn:SetLabel("一键买")
-			row._actBtn:SetActive(true)
-		elseif isSearching then
-			row._actBtn:SetLabel("查询中")
-			row._actBtn:SetActive(true)
-		elseif isOut then
-			row._actBtn:SetLabel("无货")
-			row._actBtn:SetActive(false)
-		else
-			row._actBtn:SetLabel("查价")
-			row._actBtn:SetActive(false)
-		end
-		row._actBtn:SetScript("OnClick", function()
-			if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(iid) then
-				ns.PriceEngine.QuickBuyReady(iid, buyQty)
-			else
-				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
-			end
-		end)
+		bindBuyButton(row._actBtn, iid, iName, buyQty, nil, ready, isSearching, isOut)
 
 		-- "+单" quick queue to cross-character ShoppingList
-		local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(iid)
+		local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(iid, ns.Compat.GetPlayerName())
 		row._addBtn:SetLabel(queued and "已加" or "+单")
 		row._addBtn:SetActive(queued ~= nil)
 		row._addBtn:SetScript("OnClick", function()
 			if not ns.ShoppingList then return end
-			if ns.ShoppingList.IsQueued(iid) then
+			if ns.ShoppingList.IsQueued(iid, ns.Compat.GetPlayerName()) then
 				AHCompanion.OpenCart()
 			else
 				ns.ShoppingList.Add({
@@ -1026,7 +1048,15 @@ local function renderBOEMode(rep, sc, progOffset)
 	end
 
 	hideRows(boeRows, used + 1)
-	panel._scroll:SetContentHeight(max(60, y + 6), false)
+	if used < #entries then
+		local more = panel._showMore
+		more:ClearAllPoints()
+		more:SetPoint("TOPLEFT", panel._child, "TOPLEFT", 1, -y)
+		more:SetLabel(string.format("显示更多（已显示 %d / %d）", used, #entries))
+		more:Show()
+		y = y + 30
+	end
+	panel._scroll:SetContentHeight(max(60, y + 6), panel._resetScroll)
 
 	local ratioPct = floor((ah.budgetRatio or 0.4) * 100)
 	panel._foot:SetText(string.format("已滤超钱包 %d%% 装绑(%d件) · 悬停看属性 · 点行直搜",
@@ -1130,10 +1160,8 @@ local function renderFoodMode(rep, sc, progOffset)
 		row._title:SetText(string.format("%s#%d %s%s|r", rankCol, idx, gradeTag, iName))
 
 		if ready then
-			local unitC = ready.unitPrice or ready.buyoutAmount or 0
-			local stk = (ready.quantity and ready.quantity > 0) and (" 余" .. tostring(ready.quantity)) or ""
-			row._sub:SetText(string.format("|cff58C98F实价 %s%s|r | %s",
-				ns.Compat.FormatMoneyPlain(unitC), stk, it.shortEffect or ""))
+			local cost = ns.PriceEngine.GetBuyQuote(iid, buyQty)
+			row._sub:SetText(cost and string.format("%d件合计 %s", ready.isCommodity and buyQty or 1, ns.PriceEngine.FormatBuyPrice(cost)) or "库存不足，请重查")
 		elseif isSearching then
 			row._sub:SetText("|cff42D4C4正在查询拍卖行...|r")
 		elseif isOut then
@@ -1154,33 +1182,14 @@ local function renderFoodMode(rep, sc, progOffset)
 			row._rightTop:SetTextColor(T.Unpack(T.Colors.textDim))
 		end
 
-		if ready then
-			row._actBtn:SetLabel("一键买")
-			row._actBtn:SetActive(true)
-		elseif isSearching then
-			row._actBtn:SetLabel("查询中")
-			row._actBtn:SetActive(true)
-		elseif isOut then
-			row._actBtn:SetLabel("无货")
-			row._actBtn:SetActive(false)
-		else
-			row._actBtn:SetLabel("查价")
-			row._actBtn:SetActive(false)
-		end
-		row._actBtn:SetScript("OnClick", function()
-			if ns.PriceEngine.GetReadyListing and ns.PriceEngine.GetReadyListing(iid) then
-				ns.PriceEngine.QuickBuyReady(iid, buyQty)
-			else
-				ns.PriceEngine.SearchItemInAH(iid, iName, buyQty)
-			end
-		end)
+		bindBuyButton(row._actBtn, iid, iName, buyQty, nil, ready, isSearching, isOut)
 
-		local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(iid)
+		local queued = ns.ShoppingList and ns.ShoppingList.IsQueued(iid, ns.Compat.GetPlayerName())
 		row._addBtn:SetLabel(queued and "已加" or "+单")
 		row._addBtn:SetActive(queued ~= nil)
 		row._addBtn:SetScript("OnClick", function()
 			if not ns.ShoppingList then return end
-			if ns.ShoppingList.IsQueued(iid) then
+			if ns.ShoppingList.IsQueued(iid, ns.Compat.GetPlayerName()) then
 				AHCompanion.OpenCart()
 			else
 				ns.ShoppingList.Add({
@@ -1209,7 +1218,7 @@ local function renderFoodMode(rep, sc, progOffset)
 	end
 
 	hideRows(boeRows, used + 1)
-	panel._scroll:SetContentHeight(max(60, y + 6), false)
+	panel._scroll:SetContentHeight(max(60, y + 6), panel._resetScroll)
 	panel._foot:SetText("扫价完自动按「提升幅度 + 实价」评 S/A/B/C 级 · 点行直搜")
 end
 
@@ -1239,7 +1248,8 @@ function AHCompanion.Refresh()
 	local pricedN = (rep.ah and rep.ah.affordable and #rep.ah.affordable) or 0
 	local foodPriced = (rep.consumables and rep.consumables.foodPriced) or 0
 
-	panel._budgetBtn:SetLabel("预算 " .. ns.Compat.FormatMoneyPlain((rep.ah and rep.ah.maxBudget) or 0))
+	local budget = rep.ah and rep.ah.maxBudget or 0
+	panel._budgetBtn:SetLabel(rep.snapshot.moneyKnown == false and "余额未知" or ("预算 " .. (budget == 0 and "0铜" or ns.Compat.FormatMoneyPlain(budget))))
 	panel._cartTab:SetLabel(pendingCnt > 0 and ("清单(" .. tostring(pendingCnt) .. ")") or "购物清单")
 	panel._boeTab:SetLabel(pricedN > 0 and ("装绑(" .. tostring(pricedN) .. ")") or "装绑排行")
 	panel._foodTab:SetLabel(foodPriced > 0 and ("食药(" .. tostring(foodPriced) .. ")") or "食药排行")
@@ -1247,6 +1257,11 @@ function AHCompanion.Refresh()
 	panel._boeTab:SetActive(activeMode == "boe")
 	panel._foodTab:SetActive(activeMode == "food")
 
+	local listKey = activeMode .. (activeMode == "boe" and boeFilter or (activeMode == "food" and (foodCat .. foodSort) or ""))
+	panel._resetScroll = panel._listKey ~= listKey
+	if panel._resetScroll then boeLimit = BOE_PAGE_SIZE end
+	panel._listKey = listKey
+	panel._showMore:Hide()
 	local progOffset = updateScanProgressBar(sc)
 	if activeMode == "cart" then
 		renderCartMode(rep, sc, progOffset)
@@ -1345,8 +1360,16 @@ ns.RegisterEvent("AUCTION_HOUSE_CLOSED", function()
 	if cf then cf._gfWasCoexisting = false end
 end)
 
-ns.On("SCAN_PROGRESS", function()
-	if panel and panel:IsShown() then AHCompanion.Refresh() end
+ns.On("SCAN_PROGRESS", function(sc)
+	if not panel or not panel:IsShown() then return end
+	if sc.running and panel._progBar:IsShown() then
+		updateScanProgressBar(sc)
+	else
+		AHCompanion.Refresh()
+	end
+end)
+ns.On("BUFFS_UPDATED", function()
+	if activeMode == "food" and panel and panel:IsShown() then AHCompanion.Refresh() end
 end)
 ns.On("AUDIT_UPDATED", function()
 	if panel and panel:IsShown() then AHCompanion.Refresh() end
@@ -1354,7 +1377,7 @@ end)
 ns.On("SHOPPING_LIST_UPDATED", function()
 	if (panel and panel:IsShown()) or (switcher and switcher:IsShown()) then AHCompanion.Refresh() end
 end)
-ns.On("AH_LISTING_READY", function()
+ns.On("AH_PURCHASE_STATE", function()
 	if panel and panel:IsShown() then AHCompanion.Refresh() end
 end)
 ns.On("AH_SEARCH_STATE", function()

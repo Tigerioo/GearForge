@@ -145,6 +145,8 @@ function HintBanner.Refresh(report)
 			r._actBtn:SetScript("OnClick", function()
 				if it.actionKind == "nav" and it.navTarget then
 					ns.Navigator.StartNav(it.navTarget)
+				elseif it.actionKind == "tip" and it.itemID then
+					ns.MainWindow.SetSearchQuery(tostring(it.itemID))
 				elseif it.actionKind == "ah" then
 					ns.Navigator.NavigateToAuctioneer()
 				elseif it.actionKind == "tab_camp" then
@@ -169,6 +171,10 @@ end
 
 ns.On("ADDON_READY", createBanner)
 ns.On("AUDIT_UPDATED", HintBanner.Refresh)
+ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()
+	if banner then banner:Hide() end
+end)
+ns.RegisterEvent("PLAYER_REGEN_ENABLED", function() HintBanner.Refresh() end)
 ns.On("NAV_CHANGED", function() HintBanner.Refresh() end)
 ns.On("UI_SCALE_CHANGED", function(scale)
 	if banner then banner:SetScale(scale or (ns.GetUIScale and ns.GetUIScale()) or 1.0) end

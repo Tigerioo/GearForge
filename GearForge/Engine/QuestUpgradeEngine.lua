@@ -28,6 +28,20 @@ local function matchesSide(side, faction)
 	return true
 end
 
+function QuestUpgradeEngine.IsEligible(q, faction, classBit)
+	return q ~= nil and matchesSide(q.side, faction)
+		and (not q.reqClass or q.reqClass == 0 or bitAnd(q.reqClass, classBit or 0) ~= 0)
+end
+
+-- Use existing exterior entrances for instance maps. Never project an instance
+-- map ID or an unknown (0,0) onto the outdoor world.
+local entrances = {}
+for _, catalog in ipairs({ ns.DungeonEntrances or {}, ns.RaidEntrances or {} }) do
+	for _, ent in pairs(catalog) do entrances[ent.name] = ent end
+end
+entrances["黑石塔"] = entrances["黑石塔下层"]
+entrances["斯坦索姆"] = entrances["斯坦索姆（主门）"]
+
 -- Pick the best starter NPC/Object matching player faction & continent
 local function pickStarter(qRec, faction, playerMapID)
 	local npcCoords = ns.NpcCoords or {}
@@ -38,7 +52,7 @@ local function pickStarter(qRec, faction, playerMapID)
 		local bestID, bestRec, bestScore = nil, nil, math.huge
 		for _, sid in ipairs(candidates) do
 			local nc = npcCoords[sid]
-			if nc and nc.mapID and nc.mapID > 0 then
+			if nc and zones.IsWaypoint(nc.mapID, nc.x, nc.y) then
 				local z = zones and zones.Get(nc.mapID)
 				if not z or not z.faction or z.faction == faction then
 					local sc = 100
@@ -58,77 +72,84 @@ local function pickStarter(qRec, faction, playerMapID)
 
 	local sid = qRec.startNpc or 0
 	local nc = sid ~= 0 and npcCoords[sid] or nil
-	if nc and nc.mapID and nc.mapID > 0 then
+	if nc and zones.IsWaypoint(nc.mapID, nc.x, nc.y) then
 		return sid, nc.name, nc.mapID, nc.x, nc.y
 	end
 	return sid, (nc and nc.name) or "", qRec.mapID or 0, qRec.x or 0, qRec.y or 0
 end
 
--- Recursively walk prerequisite chain to find the earliest uncompleted step
+-- Legacy pre lists contain the applicable faction branches. New builds keep
+-- mandatory (preAll) and alternative (preAny) groups distinct.
 function QuestUpgradeEngine.ResolveChainStart(questID, faction, playerMapID, isCompletedFn)
-	local qMap = ns.QuestUpgrades or {}
-	local pMap = ns.QuestPrereqs or {}
-	local checkDone = isCompletedFn or (ns.Compat and ns.Compat.IsQuestCompleted) or function() return false end
+	local qMap, pMap = ns.QuestUpgrades or {}, ns.QuestPrereqs or {}
+	local checkDone = isCompletedFn or ns.Compat.IsQuestCompleted
+	local ordered, visited = {}, {}
+	local activeStep, remaining, incomplete = nil, 0, false
 
-	local chain = {}
-	local curID = questID
-	local seen = {}
-	while curID and not seen[curID] and #chain < 8 do
-		seen[curID] = true
-		local rec = qMap[curID] or pMap[curID]
-		if not rec then break end
-		chain[#chain + 1] = { questID = curID, rec = rec, done = checkDone(curID) }
-		-- Pick first uncompleted prereq (or first prereq to build full display chain)
-		local nextPre = nil
-		if type(rec.pre) == "table" then
-			for _, pq in ipairs(rec.pre) do
-				local pr = qMap[pq] or pMap[pq]
-				if pr and matchesSide(pr.side, faction) then
-					nextPre = pq
-					if not checkDone(pq) then break end
+	local function visit(id)
+		if visited[id] then
+			if visited[id] == "visiting" then incomplete = true end
+			return
+		end
+		local rec = qMap[id] or pMap[id]
+		if not rec then
+			if not checkDone(id) then incomplete = true end
+			return
+		end
+		if id ~= questID and not matchesSide(rec.side, faction) then return end
+		visited[id] = "visiting"
+		local done = checkDone(id)
+		if not done then
+			local required = rec.preAll or rec.pre
+			if required then
+				for _, pq in ipairs(required) do visit(pq) end
+			end
+			if rec.preAny and #rec.preAny > 0 then
+				local chosen
+				for _, pq in ipairs(rec.preAny) do
+					local alt = qMap[pq] or pMap[pq]
+					if checkDone(pq) then chosen = pq; break end
+					if not chosen and alt and matchesSide(alt.side, faction) then chosen = pq end
 				end
+				if chosen then visit(chosen) else incomplete = true end
 			end
 		end
-		curID = nextPre
-	end
-
-	-- Reverse chain so index 1 is the earliest step and #chain is the final reward quest
-	local ordered = {}
-	for i = #chain, 1, -1 do
-		ordered[#ordered + 1] = chain[i]
-	end
-
-	-- Earliest uncompleted step is our navigation target
-	local activeStep = ordered[#ordered]
-	local remaining = 0
-	for _, st in ipairs(ordered) do
-		if not st.done then
-			if remaining == 0 then activeStep = st end
+		visited[id] = "done"
+		local step = { questID = id, name = rec.name, done = done }
+		ordered[#ordered + 1] = step
+		if not done then
+			activeStep = activeStep or step
 			remaining = remaining + 1
 		end
 	end
 
-	local npcID, npcName, mapID, x, y = pickStarter(activeStep.rec, faction, playerMapID)
-	local namesList = {}
-	for _, st in ipairs(ordered) do
-		namesList[#namesList + 1] = {
-			questID = st.questID,
-			name = st.rec.name,
-			done = st.done,
-		}
+	visit(questID)
+	activeStep = activeStep or ordered[#ordered] or { questID = questID, name = "" }
+	local rec = qMap[activeStep.questID] or pMap[activeStep.questID] or {}
+	local npcID, npcName, mapID, x, y = pickStarter(rec, faction, playerMapID)
+	local zones = ns.Zones
+	local zoneName = (mapID and mapID > 0 and ns.Compat.GetMapName(mapID)) or "任务区"
+	local entrance = rec.entranceKey and (ns.RaidEntrances[rec.entranceKey] or ns.DungeonEntrances[rec.entranceKey])
+		or entrances[zoneName]
+	if entrance then
+		mapID, x, y, zoneName = entrance.mapID, entrance.x, entrance.y, entrance.name
+	elseif rec.zoneOnly or not zones.IsWaypoint(mapID, x, y) then
+		x, y = nil, nil
 	end
-
+	local label = entrance and (entrance.name .. "入口")
+		or (npcName ~= "" and npcName) or zones.GetName(mapID) or "任务区"
 	return {
 		stepQuestID = activeStep.questID,
-		stepQuestName = activeStep.rec.name,
-		npcID = npcID,
-		npcName = npcName,
-		mapID = mapID,
-		x = x,
-		y = y,
+		stepQuestName = activeStep.name,
+		npcID = npcID, npcName = npcName,
+		mapID = mapID, x = x, y = y, zoneName = zoneName,
+		isEntrance = entrance ~= nil,
+		locationLabel = label,
+		hasLocation = remaining > 0 and zones.IsWaypoint(mapID, x, y),
+		incomplete = incomplete,
 		totalSteps = #ordered,
 		remainingSteps = remaining,
-		chain = namesList,
+		chain = ordered,
 	}
 end
 
@@ -149,8 +170,7 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 	local coveredSlots = {} -- [slotID] = best upcoming/current free quest upgrade (including within +2 levels)
 
 	for qid, q in pairs(quests) do
-		if matchesSide(q.side, faction)
-			and (not q.reqClass or q.reqClass == 0 or bitAnd(q.reqClass, classBit) ~= 0)
+		if QuestUpgradeEngine.IsEligible(q, faction, classBit)
 			and not isCompletedFn(qid)
 		then
 			local reqLv = q.req or 0
@@ -203,7 +223,7 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 							local emptyBoost = bestEval.isEmptySlot and 10 or 0
 							local priority = (bestEval.gainPct + emptyBoost) * (1 + msBonus) * soloMult * weapMult
 
-							local zoneName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
+							local zoneName = nav.zoneName
 							local isSolo = (not isRaidQ) and ((bestMs and bestMs.solo ~= nil) and bestMs.solo or (not q.dungeon))
 
 							results[#results + 1] = {
@@ -237,11 +257,11 @@ function QuestUpgradeEngine.Scan(snapshot, opts)
 								priority = floor(priority * 10 + 0.5) / 10,
 								nav = nav,
 								zoneName = zoneName,
-								navTarget = (nav.mapID and nav.mapID > 0) and {
+								navTarget = nav.hasLocation and {
 									mapID = nav.mapID,
 									x = nav.x,
 									y = nav.y,
-									title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
+									title = nav.isEntrance and ("前往" .. nav.locationLabel) or (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
 									subtitle = string.format("%s · %s（%s）", zoneName, nav.npcName ~= "" and nav.npcName or "起始点", bestEval.item.name),
 									kind = "quest",
 									questID = nav.stepQuestID,

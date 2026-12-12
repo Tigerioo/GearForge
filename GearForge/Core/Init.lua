@@ -6,7 +6,7 @@ local ADDON_NAME, ns = ...
 
 local GearForge = {}
 ns.AddonName = ADDON_NAME
-ns.Version = "1.5.0"
+ns.Version = "1.6.0"
 ns.GearForge = GearForge
 _G.GearForge = GearForge
 
@@ -70,7 +70,7 @@ end
 local function mergeDefaults(dst, defaults)
 	if type(dst) ~= "table" then dst = {} end
 	for k, v in pairs(defaults) do
-		if dst[k] == nil then
+		if type(dst[k]) ~= type(v) then
 			dst[k] = deepCopy(v)
 		elseif type(v) == "table" and type(dst[k]) == "table" then
 			mergeDefaults(dst[k], v)
@@ -111,8 +111,8 @@ function ns.Fire(event, ...)
 	if not list then return end
 	for i = 1, #list do
 		local ok, err = pcall(list[i], ...)
-		if not ok and ns.Debug then
-			ns.Debug("Event error [" .. tostring(event) .. "]: " .. tostring(err))
+		if not ok then
+			ns.ReportError(event, err)
 		end
 	end
 end
@@ -140,6 +140,21 @@ end
 -- WoW Event Dispatcher & Timer
 ---------------------------------------------------------------------------
 
+-- Session diagnostics only. Avoid repeated chat spam from high-frequency events.
+local recentErrors, warned = {}, false
+function ns.ReportError(event, err)
+	local text = string.format("v%s [%s] %s", ns.Version, tostring(event), tostring(err):sub(1, 260))
+	if recentErrors[#recentErrors] ~= text then
+		if #recentErrors == 10 then tremove(recentErrors, 1) end
+		recentErrors[#recentErrors + 1] = text
+	end
+	if not warned then
+		warned = true
+		ns.Print("部分功能运行异常，请用 /gf errors 查看最近错误。")
+	end
+	ns.Debug(text)
+end
+
 local wowHandlers = {}
 local eventFrame
 
@@ -149,7 +164,7 @@ function ns.DispatchEvent(event, ...)
 	for i = 1, #list do
 		local ok, err = pcall(list[i], event, ...)
 		if not ok then
-			ns.Debug("WoW event error [" .. tostring(event) .. "]: " .. tostring(err))
+			ns.ReportError(event, err)
 		end
 	end
 end
@@ -176,10 +191,14 @@ end
 
 function ns.After(delay, fn)
 	if type(fn) ~= "function" then return end
+	local function run()
+		local ok, err = pcall(fn)
+		if not ok then ns.ReportError("定时器", err) end
+	end
 	if C_Timer and C_Timer.After then
-		C_Timer.After(delay or 0, fn)
+		C_Timer.After(delay or 0, run)
 	else
-		fn()
+		run()
 	end
 end
 
@@ -197,11 +216,64 @@ function ns.GetCharKey()
 	return "Char:" .. name
 end
 
+-- Keep corrupt orders for inspection, but never guess a purchase quantity.
+local function repairAccountData(db)
+	for id, price in pairs(db.vendorPrices) do
+		if type(price) ~= "number" or price <= 0 then db.vendorPrices[id] = nil end
+	end
+	for id, rec in pairs(db.prices) do
+		if type(rec) ~= "table" then
+			db.prices[id] = nil
+		else
+			if type(rec.price) ~= "number" then rec.price = nil end
+			if type(rec.seenAt) ~= "number" then rec.seenAt = nil end
+			rec.unlisted = rec.unlisted == true
+		end
+	end
+	local orders, keys, indices = {}, {}, {}
+	for i in pairs(db.shoppingList) do
+		if type(i) == "number" then indices[#indices + 1] = i end
+	end
+	table.sort(indices)
+	for _, i in ipairs(indices) do
+		local row = db.shoppingList[i]
+		local valid = type(row) == "table" and type(row.itemID) == "number" and row.itemID > 0
+			and type(row.qty) == "number" and row.qty > 0 and row.qty == floor(row.qty)
+			and (row.bought == nil or (type(row.bought) == "number" and row.bought >= 0 and row.bought <= row.qty))
+			and (row.unverified == nil or (type(row.unverified) == "number" and row.unverified > 0
+				and row.unverified <= row.qty - (row.bought or 0)))
+		if valid then
+			if type(row.forChar) ~= "string" then row.forChar = "账号通用" end
+			if type(row.forGUID) ~= "string" then row.forGUID = nil end
+			if type(row.forLevel) ~= "number" then row.forLevel = 1 end
+			if type(row.name) ~= "string" then row.name = "物品 #" .. row.itemID end
+			if type(row.note) ~= "string" then row.note = "" end
+			if type(row.slotName) ~= "string" then row.slotName = "" end
+			if type(row.key) ~= "string" then row.key = tostring(row.itemID) .. "@" .. (row.forGUID or row.forChar) end
+			row.bought = row.bought or 0
+			if type(row.targets) ~= "table" then row.targets = nil end
+			for source, count in pairs(row.targets or {}) do
+				if type(count) ~= "number" or count <= 0 then row.targets[source] = nil end
+			end
+		end
+		if valid and not keys[row.key] then
+			keys[row.key] = true
+			orders[#orders + 1] = row
+		else
+			if type(db.invalidShoppingRows) ~= "table" then db.invalidShoppingRows = {} end
+			db.invalidShoppingRows[#db.invalidShoppingRows + 1] = row
+			ns.ReportError("购物清单", "第 " .. i .. " 行数据异常，已单独保留，请核对。")
+		end
+	end
+	db.shoppingList = orders
+end
+
 function ns.InitDB()
 	if type(GearForgeDB) ~= "table" then
 		GearForgeDB = {}
 	end
 	mergeDefaults(GearForgeDB, DEFAULT_ACCOUNT)
+	repairAccountData(GearForgeDB)
 	-- Migrate untouched legacy default banner/arrow positions cleanly upward to top-center
 	local hp = GearForgeDB.ui and GearForgeDB.ui.hintPoint
 	if type(hp) == "table" and hp[1] == "TOP" and hp[3] == "TOP" and hp[4] == 0 and hp[5] == -56 then
@@ -313,6 +385,9 @@ local function handleSlash(msg)
 		if ns.MainWindow and ns.MainWindow.Toggle then
 			ns.MainWindow.Toggle()
 		end
+	elseif cmd == "errors" then
+		if #recentErrors == 0 then ns.Print("本次登录未记录异常。") end
+		for _, msg in ipairs(recentErrors) do ns.Print(msg) end
 	elseif cmd == "scan" then
 		if ns.PriceEngine and ns.PriceEngine.IsAHOpen() then
 			if (rest == "alt" or rest == "all" or rest == "shared") and ns.AHUpgradeScanner and ns.AHUpgradeScanner.StartSharedAltScan then
@@ -498,7 +573,7 @@ local function handleSlash(msg)
 		ns.debugMode = not ns.debugMode
 		ns.Print("调试日志：" .. (ns.debugMode and "开启" or "关闭"))
 	else
-		ns.Print("命令：/gf（开关战备工坊）、/gf scale [85~140]（全局界面/字体缩放）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf bis [20|30|40|50|60]（BiS毕业清单）、/gf routes（获取路线：任务/买/副本/BiS）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf reset（重置）")
+		ns.Print("命令：/gf（开关战备工坊）、/gf scale [85~140]（全局界面/字体缩放）、/gf find <装备名/副本/ID>（全库装备搜索）、/gf bis [20|30|40|50|60]（BiS毕业清单）、/gf routes（获取路线：任务/买/副本/BiS）、/gf quest（任务装备汇总）、/gf ah（AH装绑汇总）、/gf dungeon（最值得去的副本）、/gf cart（跨角色购物清单）、/gf scan [alt]（全扫AH武器护甲/替大号代扫）、/gf camp（露营睡袋体检）、/gf enchant（附魔体检）、/gf food（食药补给）、/gf nav（开启/关闭导航）、/gf stop（停止导航）、/gf budget（切换预算守卫）、/gf spec（切换专精）、/gf arrow（开关箭头）、/gf errors（最近错误）、/gf reset（重置）")
 	end
 end
 
@@ -528,8 +603,7 @@ for _, ev in ipairs({
 	"CHARACTER_POINTS_CHANGED",
 	"SKILL_LINES_CHANGED",
 	"ZONE_CHANGED_NEW_AREA",
-	"PLAYER_REGEN_ENABLED",
-	"PLAYER_REGEN_DISABLED",
+	"NEW_RECIPE_LEARNED",
 }) do
 	ns.RegisterEvent(ev, function(eventName, arg1)
 		if eventName == "UNIT_AURA" and arg1 ~= "player" then return end
@@ -537,12 +611,20 @@ for _, ev in ipairs({
 	end)
 end
 
-ns.RegisterEvent("BANKFRAME_OPENED", function()
-	if ns.Compat and ns.Compat.SnapshotBank then
+local bankOpen = false
+local function snapshotOpenBank()
+	if bankOpen and ns.Compat and ns.Compat.SnapshotBank then
 		ns.Compat.SnapshotBank()
 		ns.Fire("AUDIT_DIRTY", "bank")
 	end
+end
+ns.RegisterEvent("BANKFRAME_OPENED", function()
+	bankOpen = true
+	snapshotOpenBank()
 end)
+ns.RegisterEvent("PLAYERBANKSLOTS_CHANGED", snapshotOpenBank)
+ns.RegisterEvent("BAG_UPDATE_DELAYED", snapshotOpenBank)
+ns.RegisterEvent("BANKFRAME_CLOSED", function() bankOpen = false end)
 
 GearForge.ns = ns
 GearForge.Version = ns.Version

@@ -3,7 +3,8 @@
 -- Reads strictly read-only WoW: Forever 1.60.1 Polestar_Codex + DungeonsForeverPvP + DungeonsForeverFaction
 -- and prints a compact JSON payload to stdout for tools/build_gear_db.py (zero temporary files).
 
-local ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
+local ADDONS = os.getenv("GEARFORGE_SOURCE_ADDONS")
+if not ADDONS or ADDONS == "" then ADDONS = "/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns" end
 
 -- Minimal JSON encoder (strings, numbers, booleans, arrays, objects)
 local function jsonEscape(s)
@@ -258,7 +259,7 @@ local function ensureObj(oid)
 	}
 end
 
--- Keep only quests that have rewards/choices OR are referenced as prereqs (up to depth 6)
+-- Collect the complete prerequisite graph. outQuests prevents re-expanding cycles.
 local outQuests = {}
 local needPre = {}
 for qid, q in pairs(quests) do
@@ -270,7 +271,7 @@ for qid, q in pairs(quests) do
 		for _, pq in ipairs(q.preAny) do needPre[pq] = true end
 	end
 end
-for _ = 1, 6 do
+while next(needPre) do
 	local nextPre = {}
 	for pq in pairs(needPre) do
 		if not outQuests[tostring(pq)] and quests[pq] then

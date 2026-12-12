@@ -241,9 +241,10 @@ function Compat.GetHearthstoneStatus()
 end
 
 function Compat.GetMoney()
-	if not GetMoney then return 0 end
+	if not GetMoney then return 0, false end
 	local ok, m = pcall(GetMoney)
-	return (ok and finite(m)) and m or 0
+	if ok and finite(m) and m >= 0 then return m, true end
+	return 0, false
 end
 
 ---------------------------------------------------------------------------
@@ -365,7 +366,22 @@ end
 -- Quests, Auras & Temporary Weapon Enchants
 ---------------------------------------------------------------------------
 
-function Compat.IsQuestCompleted(questID)
+-- Scope the cache to one synchronous report. Restore it even when a module fails.
+local reads
+function Compat.WithAuditReads(fn, ...)
+	local previous = reads
+	reads = { quests = {}, bags = {}, totals = {}, prices = {} }
+	local ok, result = pcall(fn, ...)
+	reads = previous
+	if not ok then error(result, 0) end
+	return result
+end
+
+function Compat.GetAuditPriceCache()
+	return reads and reads.prices
+end
+
+local function readQuestCompleted(questID)
 	if not finite(questID) or questID <= 0 then return false end
 	if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
 		local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, questID)
@@ -376,6 +392,12 @@ function Compat.IsQuestCompleted(questID)
 		if ok then return readable(done) == true end
 	end
 	return false
+end
+
+function Compat.IsQuestCompleted(questID)
+	if not reads or not finite(questID) then return readQuestCompleted(questID) end
+	if reads.quests[questID] == nil then reads.quests[questID] = readQuestCompleted(questID) end
+	return reads.quests[questID]
 end
 
 function Compat.HasAuraBySpellID(spellID)
@@ -506,6 +528,23 @@ function Compat.GetPlayerProfessions()
 	return result
 end
 
+-- A profession rank alone cannot tell us whether a particular recipe was learned.
+function Compat.IsRecipeKnown(spellID)
+	if not finite(spellID) or spellID <= 0 then return nil end
+	if C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo then
+		local ok, info = pcall(C_TradeSkillUI.GetRecipeInfo, spellID)
+		if ok and type(info) == "table" and not isSecret(info) then
+			local learned = readable(info.learned)
+			if type(learned) == "boolean" then return learned end
+		end
+	end
+	if IsPlayerSpell then
+		local ok, known = pcall(IsPlayerSpell, spellID)
+		if ok and readable(known) == true then return true end
+	end
+	return nil
+end
+
 function Compat.IsSpellKnownSafe(spellID)
 	if not finite(spellID) or spellID <= 0 then return false end
 	if C_TradeSkillUI and C_TradeSkillUI.GetRecipeInfo then
@@ -604,22 +643,33 @@ end
 function Compat.GetItemCounts(itemID, includeBank)
 	if not finite(itemID) then return 0, 0 end
 	local fn = (C_Item and C_Item.GetItemCount) or GetItemCount
-	if fn then
-		local okB, inBags = pcall(fn, itemID, false)
-		local bagN = (okB and finite(inBags)) and inBags or 0
-		if includeBank then
-			local okT, total = pcall(fn, itemID, true)
-			local totalN = (okT and finite(total)) and total or bagN
-			local _, charDB = ns.GetDB()
-			local cachedBank = charDB and charDB.bankCache and charDB.bankCache[itemID] or 0
-			if totalN == bagN and cachedBank > 0 then
-				totalN = bagN + cachedBank
-			end
-			return bagN, totalN
-		end
-		return bagN, bagN
+	if not fn then return 0, 0 end
+	local bagN = reads and reads.bags[itemID]
+	if bagN == nil then
+		local ok, n = pcall(fn, itemID, false)
+		bagN = ok and finite(n) and n or 0
+		if reads then reads.bags[itemID] = bagN end
 	end
-	return 0, 0
+	if not includeBank then return bagN, bagN end
+	local total = reads and reads.totals[itemID]
+	if total == nil then
+		local ok, n = pcall(fn, itemID, true)
+		if ok and finite(n) and n >= bagN then
+			-- An empty bank is valid. Never add a stale snapshot to a live total.
+			total = n
+		else
+			local _, charDB = ns.GetDB()
+			local cached = charDB and charDB.bankCache and charDB.bankCache[itemID]
+			total = bagN + (finite(cached) and cached or 0)
+		end
+		if reads then reads.totals[itemID] = total end
+	end
+	return bagN, total
+end
+
+function Compat.GetOwnedCount(itemID)
+	local _, total = Compat.GetItemCounts(itemID, true)
+	return total
 end
 
 function Compat.SnapshotBank()
@@ -630,10 +680,12 @@ function Compat.SnapshotBank()
 	local bankBags = { -1, 5, 6, 7, 8, 9, 10, 11 }
 	for _, bag in ipairs(bankBags) do
 		local ok, slots = pcall(C.GetContainerNumSlots, bag)
-		if ok and finite(slots) and slots > 0 then
+		if not ok or not finite(slots) then return end
+		if slots > 0 then
 			for slot = 1, slots do
 				local okI, info = pcall(C.GetContainerItemInfo, bag, slot)
-				if okI and type(info) == "table" and finite(info.itemID) then
+				if not okI then return end
+				if type(info) == "table" and finite(info.itemID) then
 					local cnt = finite(info.stackCount) and info.stackCount or 1
 					cache[info.itemID] = (cache[info.itemID] or 0) + cnt
 				end

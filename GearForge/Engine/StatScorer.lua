@@ -53,11 +53,14 @@ function StatScorer.DetectSpec(classFile, talents, overrideKey)
 			end
 		end
 		if bestPts >= 5 then
+			local first
 			for _, sp in ipairs(list) do
 				if sp.talentTab == bestTab then
-					return sp
+					if first then return first, true end
+					first = sp
 				end
 			end
+			if first then return first end
 		end
 	end
 	return W.GetSpec(classFile, nil)
@@ -93,6 +96,11 @@ StatScorer.INV_TO_SLOTS = INV_TO_SLOTS
 
 local ARMOR_SLOTS = { [1]=true, [3]=true, [5]=true, [6]=true, [7]=true, [8]=true, [9]=true, [10]=true, [20]=true }
 
+function StatScorer.GetMaxArmor(classFile, level)
+	local prof = ns.Weights.GetProficiency(classFile)
+	return (level or 1) >= 40 and prof.armorHigh or prof.armorLow
+end
+
 function StatScorer.CanEquipItem(item, classFile, classBit, level, spec)
 	if not item or not item.inv or not INV_TO_SLOTS[item.inv] then return false end
 	-- Class mask restriction
@@ -100,7 +108,7 @@ function StatScorer.CanEquipItem(item, classFile, classBit, level, spec)
 		return false
 	end
 	local prof = ns.Weights.GetProficiency(classFile)
-	local maxArmor = (level and level >= 40) and prof.armorHigh or prof.armorLow
+	local maxArmor = StatScorer.GetMaxArmor(classFile, level)
 
 	-- Armor check
 	if item.cls == 4 then
@@ -156,14 +164,26 @@ local RACIAL_WEAPONS = {
 	Troll = { label = "巨魔弓专精",   subs = { [2] = true }, isRanged = true },
 }
 
+-- Only the weapon actually used for physical attacks can activate the racial cap.
+local function physicalProfile(snapshot, replacement)
+	local rw = RACIAL_WEAPONS[snapshot.raceFile]
+	local spec = snapshot.spec or {}
+	local ranged = snapshot.classFile == "HUNTER"
+	local weapon = replacement or (snapshot.slots and snapshot.slots[ranged and 18 or 16])
+	local active = rw and weapon and weapon.cls == 2 and rw.subs[weapon.sub]
+		and not spec.feralNoWeaponDps
+		and ((ranged and rw.isRanged) or (not ranged and rw.isMelee and
+			(spec.role == "melee" or spec.role == "agility" or spec.role == "tank")))
+	local cap = (snapshot.level or 1) < 58 and 5 or (active and 6 or 9)
+	return cap, active and rw.label or nil
+end
+
 -- Automatic dynamic phase, hit/defense caps, and racial summary (zero player manual input!)
 function StatScorer.GetAutoProfile(snapshot)
 	local lv = (snapshot and snapshot.level) or 1
 	local spec = snapshot and snapshot.spec
 	local role = (spec and spec.role) or "melee"
-	local raceFile = (snapshot and snapshot.raceFile) or ""
 	local totals = (snapshot and snapshot.totals) or {}
-	local rw = RACIAL_WEAPONS[raceFile]
 
 	local phaseKey, phaseLabel
 	if lv < 50 then
@@ -175,16 +195,9 @@ function StatScorer.GetAutoProfile(snapshot)
 	end
 
 	-- Automatic Hit / SpellHit / Defense Caps by level bracket & racial weapon skill
-	local hasMeleeRacial = (rw and rw.isMelee and (role == "melee" or role == "agility" or role == "tank")) and true or false
-	local hitCap = (lv < 58) and 5 or (hasMeleeRacial and 6 or 9)
+	local hitCap, racialTag = physicalProfile(snapshot or {})
 	local spellHitCap = (lv < 58) and 4 or 16
 	local defenseCap = 140 -- +140 bonus defense = 440 total at Lv.60
-
-	local racialTag = nil
-	if rw and ((rw.isMelee and (role == "melee" or role == "tank" or snapshot.classFile == "ROGUE"))
-		or (rw.isRanged and snapshot.classFile == "HUNTER")) then
-		racialTag = rw.label
-	end
 
 	local parts = { string.format("自动模型：%s(Lv.%d)", phaseLabel, lv) }
 	if racialTag then parts[#parts + 1] = racialTag end
@@ -386,142 +399,87 @@ function StatScorer.ScoreEnchant(enchRec, spec)
 	return floor(score * 10 + 0.5) / 10
 end
 
--- Compare candidate item against currently equipped gear snapshot (with 2H vs MH+OH & dual-slot guards)
-function StatScorer.EvaluateCandidate(itemID, item, snapshot)
-	if not (item and snapshot and snapshot.spec) then return nil end
+-- Direct slot browsing keeps comparable peers. Automatic recommendations must be
+-- actionable on their own and use the same comparison, including both hands.
+function StatScorer.EvaluateForSlot(slotID, itemID, item, snapshot, browse)
 	local spec = snapshot.spec
-	if not StatScorer.CanEquipItem(item, snapshot.classFile, snapshot.classBit, snapshot.level, spec) then
+	local level = snapshot.level or 1
+	local evalLevel = browse and max(level, item.req or 1) or level
+	if not StatScorer.CanEquipItem(item, snapshot.classFile, snapshot.classBit, evalLevel, spec) then return nil end
+	if item.uniq and snapshot.equippedIDs and snapshot.equippedIDs[itemID] then return nil end
+	if slotID == 17 and item.cls == 2 and level < (ns.Weights.GetProficiency(snapshot.classFile).dualWieldLv or 99) then
 		return nil
+	end
+	local slots = snapshot.slots or {}
+	local curItem = slots[slotID]
+	if curItem and curItem.itemID == itemID then return nil end
+	local mh, oh = slots[16], slots[17]
+	if slotID == 17 and mh and mh.inv == 17 then
+		if not browse then return nil end
+		return {
+			itemID = itemID, item = item, slotID = slotID, curItem = mh,
+			requiresMainHand = true, curScore = 0, newScore = 0, delta = 0,
+			gainPct = 0, isEmptySlot = false, replacesBothHands = false,
+		}
 	end
 
-	-- Unique guard: never recommend an already-equipped unique item
-	if item.uniq and snapshot.equippedIDs and snapshot.equippedIDs[itemID] then
-		return nil
+	local removedOH = item.inv == 17 and oh or nil
+	local ctx = StatScorer.BuildSlotContext(snapshot, curItem, removedOH)
+	local curScore = curItem and StatScorer.ScoreItem(curItem, spec, ctx) or 0
+	if removedOH then
+		-- Do not give each of the two removed items the entire remaining cap.
+		local st = (curItem and curItem.s) or {}
+		local ohCtx = StatScorer.BuildSlotContext(snapshot, removedOH)
+		ohCtx.otherHit = ctx.otherHit + (st.hit or 0)
+		ohCtx.otherSpellHit = ctx.otherSpellHit + (st.spellHit or 0)
+		ohCtx.otherDefense = ctx.otherDefense + (st.defense or 0)
+		curScore = curScore + StatScorer.ScoreItem(removedOH, spec, ohCtx)
 	end
-	-- Exact same item already worn
-	local candWithId = {
+	-- Rate the incoming weapon against its own cap. Retained gear is not being
+	-- replaced and changing weapons must not rescore it as a loss.
+	if slotID == (snapshot.classFile == "HUNTER" and 18 or 16) then
+		ctx.hitCap = physicalProfile(snapshot, item)
+	end
+	local newScore = StatScorer.ScoreItem({
 		itemID = itemID, inv = item.inv, ilvl = item.ilvl, req = item.req,
 		q = item.q, cls = item.cls, sub = item.sub, s = item.s,
-	}
-
-	local slots = snapshot.slots or {}
-	local targetSlotID, curItem, curScore, replacesBothHands = nil, nil, 0, false
-	local slotCtx = nil
-
-	if item.inv == 17 then
-		-- Two-hand weapon: ALWAYS compare against MH + OH combined!
-		targetSlotID = 16
-		local mh = slots[16]
-		local oh = slots[17]
-		if mh and mh.itemID == itemID then return nil end
-		slotCtx = StatScorer.BuildSlotContext(snapshot, mh, oh)
-		local mhScore = mh and StatScorer.ScoreItem(mh, spec, slotCtx) or 0
-		local ohScore = oh and StatScorer.ScoreItem(oh, spec, slotCtx) or 0
-		curItem = mh
-		curScore = mhScore + ohScore
-		replacesBothHands = (oh ~= nil)
-	elseif item.inv == 11 then
-		-- Dual ring slot: compare against the weaker of Finger 1 (11) and Finger 2 (12)
-		local r1, r2 = slots[11], slots[12]
-		local c1 = StatScorer.BuildSlotContext(snapshot, r1)
-		local c2 = StatScorer.BuildSlotContext(snapshot, r2)
-		local s1 = r1 and StatScorer.ScoreItem(r1, spec, c1) or 0
-		local s2 = r2 and StatScorer.ScoreItem(r2, spec, c2) or 0
-		if s1 <= s2 then
-			targetSlotID, curItem, curScore, slotCtx = 11, r1, s1, c1
-		else
-			targetSlotID, curItem, curScore, slotCtx = 12, r2, s2, c2
-		end
-	elseif item.inv == 12 then
-		-- Dual trinket slot: compare against the weaker of Trinket 1 (13) and Trinket 2 (14)
-		local t1, t2 = slots[13], slots[14]
-		local c1 = StatScorer.BuildSlotContext(snapshot, t1)
-		local c2 = StatScorer.BuildSlotContext(snapshot, t2)
-		local s1 = t1 and StatScorer.ScoreItem(t1, spec, c1) or 0
-		local s2 = t2 and StatScorer.ScoreItem(t2, spec, c2) or 0
-		if s1 <= s2 then
-			targetSlotID, curItem, curScore, slotCtx = 13, t1, s1, c1
-		else
-			targetSlotID, curItem, curScore, slotCtx = 14, t2, s2, c2
-		end
-	elseif item.inv == 13 or item.inv == 21 then
-		-- One-hand or Main-hand weapon
-		local mh, oh = slots[16], slots[17]
-		if mh and mh.itemID == itemID then return nil end
-		local prof = ns.Weights.GetProficiency(snapshot.classFile)
-		local canDW = (snapshot.level >= (prof.dualWieldLv or 99)) and (spec.preferDW == true)
-		if mh and mh.inv == 17 then
-			slotCtx = StatScorer.BuildSlotContext(snapshot, mh)
-			if spec.prefer2H then
-				targetSlotID, curItem, curScore = 16, mh, StatScorer.ScoreItem(mh, spec, slotCtx)
-			else
-				targetSlotID, curItem, curScore = 16, mh, StatScorer.ScoreItem(mh, spec, slotCtx) * 0.72
-			end
-		elseif item.inv == 13 and canDW then
-			local c1 = StatScorer.BuildSlotContext(snapshot, mh)
-			local c2 = StatScorer.BuildSlotContext(snapshot, oh)
-			local mhS = mh and StatScorer.ScoreItem(mh, spec, c1) or 0
-			local ohS = oh and StatScorer.ScoreItem(oh, spec, c2) or 0
-			if mhS <= ohS then
-				targetSlotID, curItem, curScore, slotCtx = 16, mh, mhS, c1
-			else
-				targetSlotID, curItem, curScore, slotCtx = 17, oh, ohS, c2
-			end
-		else
-			slotCtx = StatScorer.BuildSlotContext(snapshot, mh)
-			targetSlotID, curItem, curScore = 16, mh, mh and StatScorer.ScoreItem(mh, spec, slotCtx) or 0
-		end
-	elseif item.inv == 22 or item.inv == 14 or item.inv == 23 then
-		-- Off-hand weapon / Shield / Holdable
-		local mh, oh = slots[16], slots[17]
-		if oh and oh.itemID == itemID then return nil end
-		if mh and mh.inv == 17 then
-			if spec.prefer2H then return nil end
-			slotCtx = StatScorer.BuildSlotContext(snapshot, mh)
-			targetSlotID, curItem, curScore = 17, mh, StatScorer.ScoreItem(mh, spec, slotCtx) * 0.45
-		else
-			slotCtx = StatScorer.BuildSlotContext(snapshot, oh)
-			targetSlotID, curItem, curScore = 17, oh, oh and StatScorer.ScoreItem(oh, spec, slotCtx) or 0
-		end
-	else
-		local mapped = INV_TO_SLOTS[item.inv]
-		targetSlotID = mapped and mapped[1] or nil
-		if not targetSlotID then return nil end
-		curItem = slots[targetSlotID]
-		if curItem and curItem.itemID == itemID then return nil end
-		slotCtx = StatScorer.BuildSlotContext(snapshot, curItem)
-		curScore = curItem and StatScorer.ScoreItem(curItem, spec, slotCtx) or 0
-	end
-
-	local newScore = StatScorer.ScoreItem(candWithId, spec, slotCtx)
-	if newScore <= 0.5 then return nil end
-
+	}, spec, ctx)
 	local delta = newScore - curScore
-	if delta <= 0.5 then return nil end
-
-	local isEmpty = (curItem == nil or curScore <= 0.1)
-	local gainPct
-	if isEmpty then
-		gainPct = 100
-	else
-		gainPct = floor((delta / max(1, curScore)) * 100 + 0.5)
-	end
-
-	local slotName = (item.inv == 17 and "双手武器")
-		or (ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID[targetSlotID])
-		or "装备"
-
+	if newScore <= 0.5 or (not browse and delta <= 0.5) then return nil end
+	local isEmpty = not curItem and not removedOH
 	return {
-		itemID = itemID,
-		item = item,
-		slotID = targetSlotID,
-		slotName = slotName,
-		curItem = curItem,
-		curScore = floor(curScore * 10 + 0.5) / 10,
-		newScore = newScore,
-		delta = floor(delta * 10 + 0.5) / 10,
-		gainPct = gainPct,
-		isEmptySlot = isEmpty,
-		replacesBothHands = replacesBothHands,
+		itemID = itemID, item = item, slotID = slotID,
+		slotName = (item.inv == 17 and "双手武器")
+			or (ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID[slotID]) or "装备",
+		curItem = curItem, curScore = floor(curScore * 10 + 0.5) / 10,
+		newScore = newScore, delta = floor(delta * 10 + 0.5) / 10,
+		gainPct = isEmpty and 100 or floor(delta / max(1, curScore) * 100 + 0.5),
+		isEmptySlot = isEmpty, replacesBothHands = removedOH ~= nil,
 	}
+end
+
+function StatScorer.GetCompareSlot(item, snapshot)
+	local mapped = INV_TO_SLOTS[item.inv]
+	if not mapped then return nil end
+	local a, b = mapped[1], mapped[2]
+	if not b then return a end
+	local slots = snapshot.slots or {}
+	local first, second = slots[a], slots[b]
+	if item.inv == 13 then
+		local prof = ns.Weights.GetProficiency(snapshot.classFile)
+		if not snapshot.spec or not snapshot.spec.preferDW or (snapshot.level or 1) < (prof.dualWieldLv or 99)
+			or (first and first.inv == 17) then return a end
+	end
+	if not first then return a end
+	if not second then return b end
+	local sa = StatScorer.ScoreItem(first, snapshot.spec, StatScorer.BuildSlotContext(snapshot, first))
+	local sb = StatScorer.ScoreItem(second, snapshot.spec, StatScorer.BuildSlotContext(snapshot, second))
+	return sa <= sb and a or b
+end
+
+function StatScorer.EvaluateCandidate(itemID, item, snapshot)
+	if not (item and snapshot and snapshot.spec) then return nil end
+	local slotID = StatScorer.GetCompareSlot(item, snapshot)
+	if not slotID then return nil end
+	return StatScorer.EvaluateForSlot(slotID, itemID, item, snapshot, false)
 end

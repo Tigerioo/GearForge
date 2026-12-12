@@ -114,10 +114,15 @@ function GearInspector.BuildSnapshot(overrideOpts)
 	end
 	local level = (overrideOpts and overrideOpts.level) or C.GetPlayerLevel()
 	local faction = (overrideOpts and overrideOpts.faction) or C.GetPlayerFaction()
-	local money = (overrideOpts and overrideOpts.money) or C.GetMoney()
+	local money, moneyKnown
+	if overrideOpts and overrideOpts.money ~= nil then
+		money, moneyKnown = overrideOpts.money, true
+	else
+		money, moneyKnown = C.GetMoney()
+	end
 	local talents = (overrideOpts and overrideOpts.talents) or C.GetTalentPoints()
 	local specOverride = (overrideOpts and overrideOpts.specKey) or (charDB and charDB.specOverride)
-	local spec = ns.StatScorer.DetectSpec(classFile, talents, specOverride)
+	local spec, specAmbiguous = ns.StatScorer.DetectSpec(classFile, talents, specOverride)
 
 	local slots = {}
 	local equippedIDs = {}
@@ -165,6 +170,9 @@ function GearInspector.BuildSnapshot(overrideOpts)
 		faction = faction,
 		level = level,
 		money = money,
+		moneyKnown = moneyKnown ~= false and money ~= nil,
+		maxArmor = ns.StatScorer.GetMaxArmor(classFile, level),
+		specAmbiguous = specAmbiguous == true,
 		talents = talents,
 		spec = spec,
 		slots = slots,

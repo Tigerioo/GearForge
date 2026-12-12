@@ -14,16 +14,6 @@ local function log10(x)
 	return log(max(1, x)) / LOG10
 end
 
-local function bitAnd(a, b)
-	if bit and bit.band then return bit.band(a, b) end
-	local res, p = 0, 1
-	while a > 0 and b > 0 do
-		if (a % 2) == 1 and (b % 2) == 1 then res = res + p end
-		a = floor(a / 2); b = floor(b / 2); p = p * 2
-	end
-	return res
-end
-
 local function matchesSide(side, faction)
 	if not side or side == 3 or side == 0 then return true end
 	if side == 1 then return faction == "Alliance" end
@@ -61,61 +51,66 @@ local function invMatchesSlot(inv, slotID)
 	return false
 end
 
--- Score a candidate specifically against the user-selected slotID
 local function evaluateForSlot(slotID, itemID, item, snapshot)
-	local spec = snapshot.spec
-	local evalLevel = max(snapshot.level or 1, item.req or 1)
-	if not ns.StatScorer.CanEquipItem(item, snapshot.classFile, snapshot.classBit, evalLevel, spec) then
-		return nil
-	end
-	-- Dual-wield guard when inspecting Off-hand (slot 17) with a 1H weapon
-	if slotID == 17 and item.cls == 2 then
-		local prof = ns.Weights.GetProficiency(snapshot.classFile)
-		if (snapshot.level or 1) < (prof.dualWieldLv or 99) then return nil end
-	end
-	local slots = snapshot.slots or {}
-	local curItem = slots[slotID]
-	if curItem and curItem.itemID == itemID then return nil end
-	-- Unique item already equipped in the OTHER finger/trinket slot
-	if item.uniq and snapshot.equippedIDs and snapshot.equippedIDs[itemID] then
-		return nil
-	end
+	return ns.StatScorer.EvaluateForSlot(slotID, itemID, item, snapshot, true)
+end
 
-	local candWithId = {
-		itemID = itemID, inv = item.inv, ilvl = item.ilvl, req = item.req,
-		q = item.q, cls = item.cls, sub = item.sub, s = item.s,
+-- Shared indexes for the paperdoll, search and checklist. Quests with several
+-- rewards of the same type only need one completion check per slot.
+local rewardIndex
+local function getRewards()
+	if rewardIndex then return rewardIndex end
+	local byItem, byInv = {}, {}
+	for qid, q in pairs(ns.QuestUpgrades) do
+		for _, iid in ipairs(q.rewards or {}) do
+			local ids = byItem[iid] or {}
+			ids[#ids + 1] = qid
+			byItem[iid] = ids
+			local it = ns.Items[iid]
+			if it and it.inv then
+				local bucket = byInv[it.inv] or {}
+				bucket[qid] = q
+				byInv[it.inv] = bucket
+			end
+		end
+	end
+	for _, ids in pairs(byItem) do table.sort(ids) end
+	rewardIndex = { byItem = byItem, byInv = byInv }
+	return rewardIndex
+end
+
+local function pickQuestForItem(qids, faction, classBit, isCompletedFn)
+	if not qids then return nil end
+	local done, restricted
+	for _, qid in ipairs(qids) do
+		local q = ns.QuestUpgrades[qid]
+		if ns.QuestUpgradeEngine.IsEligible(q, faction, classBit) then
+			if not isCompletedFn(qid) then return qid, false, false, false end
+			done = done or qid
+		elseif matchesSide(q.side, faction) then
+			restricted = restricted or qid
+		end
+	end
+	if done then return done, true, false, false end
+	if restricted then return restricted, false, false, true end
+	return qids[1], false, true, false
+end
+
+local function questAction(nav, qid, iid, itemName, zone, unavailable)
+	if unavailable or not nav.hasLocation or nav.remainingSteps == 0 then return "查看任务说明" end
+	local label = nav.isEntrance and ("前往" .. nav.locationLabel) or ("带我去接任务 (" .. zone .. ")")
+	return label, {
+		mapID = nav.mapID, x = nav.x, y = nav.y,
+		title = nav.isEntrance and label or ((nav.stepQuestID ~= qid and "前置：" or "接任务：") .. nav.stepQuestName),
+		subtitle = string.format("%s · %s（%s）", zone, nav.locationLabel, itemName),
+		kind = "quest", questID = nav.stepQuestID, itemID = iid,
 	}
+end
 
-	local curScore = 0
-	local replacesBothHands = false
-	local slotCtx
-	if slotID == 16 and item.inv == 17 then
-		local mh, oh = slots[16], slots[17]
-		slotCtx = ns.StatScorer.BuildSlotContext(snapshot, mh, oh)
-		curScore = (mh and ns.StatScorer.ScoreItem(mh, spec, slotCtx) or 0)
-			+ (oh and ns.StatScorer.ScoreItem(oh, spec, slotCtx) or 0)
-		replacesBothHands = (oh ~= nil)
-	else
-		slotCtx = ns.StatScorer.BuildSlotContext(snapshot, curItem)
-		curScore = curItem and ns.StatScorer.ScoreItem(curItem, spec, slotCtx) or 0
-	end
-
-	local newScore = ns.StatScorer.ScoreItem(candWithId, spec, slotCtx)
-	if newScore <= 0.5 then return nil end
-
-	local delta = newScore - curScore
-	local isEmpty = (curItem == nil or curScore <= 0.1)
-	local gainPct = isEmpty and 100 or floor((delta / max(1, curScore)) * 100 + 0.5)
-
-	return {
-		curItem = curItem,
-		curScore = floor(curScore * 10 + 0.5) / 10,
-		newScore = newScore,
-		delta = floor(delta * 10 + 0.5) / 10,
-		gainPct = gainPct,
-		isEmptySlot = isEmpty,
-		replacesBothHands = replacesBothHands,
-	}
+local function soloQuest(q, milestone)
+	if q.raid then return false end
+	if milestone and milestone.solo ~= nil then return milestone.solo end
+	return not q.dungeon
 end
 
 -- Build full multi-source candidate list for a single equipment slot
@@ -149,13 +144,13 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 	local maxReqLv = includeUpcoming and min(60, level + 5) or level
 	local minReqLv = max(1, level - 9)
 
-	local prof = ns.Weights.GetProficiency(snap.classFile)
-	local primaryArmorSub = (level >= 40) and prof.armorHigh or prof.armorLow
+	local primaryArmorSub = snap.maxArmor or ns.StatScorer.GetMaxArmor(snap.classFile, level)
 
 	-- Helper: allow real upgrades (+5%+), AND when browsing a slot (onlyUpgrades == false) also include
 	-- same-level-bracket primary-armor/weapon peers so players can inspect ALL options in their dungeon/quest bracket!
 	local function passesSlotFilter(it, ev)
 		if not ev then return false end
+		if ev.requiresMainHand then return not onlyUpgrades end
 		if ev.isEmptySlot or ev.gainPct >= 5 then return true end
 		if onlyUpgrades then return false end
 		-- For non-upgrade peers: keep level-relevant items matching primary armor type (or non-armor/weapon slots)
@@ -169,7 +164,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 	end
 
 	local isCompletedFn = opts.isCompletedFn or (C and C.IsQuestCompleted) or function() return false end
-	local priceFn = opts.getPriceFn or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local priceFn = opts.getPriceFn or ns.PriceEngine.GetAHPrice
 	local outOfStockFn = opts.isOutOfStockFn or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 	local playerMapID = opts.playerMapID or (C and C.GetPlayerMapPosition and C.GetPlayerMapPosition()) or nil
 
@@ -204,29 +199,29 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 
 	-- 1. Quest Rewards for this slot (Solo + 5-Man Dungeon + Raid Token Quests)
 	if sourceFilter == "all" or sourceFilter == "quest" or sourceFilter == "raid" then
-		for qid, q in pairs(quests) do
-			local isRaidQ = (q.raid == true)
-			local allowByFilter = (sourceFilter == "raid" and isRaidQ)
-				or (sourceFilter == "quest" and (not isRaidQ or includeEndgame))
-				or (sourceFilter == "all" and (not isRaidQ or (includeEndgame and level >= 55)))
-			if allowByFilter
-				and matchesSide(q.side, faction)
-				and (not q.reqClass or q.reqClass == 0 or bitAnd(q.reqClass, classBit) ~= 0)
-				and not isCompletedFn(qid)
-			then
+		local byInv = getRewards().byInv
+		for _, inv in ipairs(SlotCatalog.SLOT_TO_INVS[slotID] or {}) do
+			for qid, q in pairs(byInv[inv] or {}) do
+				local isRaidQ = (q.raid == true)
+				local allowByFilter = (sourceFilter == "raid" and isRaidQ)
+					or (sourceFilter == "quest" and (not isRaidQ or includeEndgame))
+					or (sourceFilter == "all" and (not isRaidQ or (includeEndgame and level >= 55)))
 				local reqLv = q.req or 0
 				local qLv = q.lvl or reqLv
-				if reqLv <= maxReqLv and qLv <= maxReqLv + 10 and qLv >= max(1, level - 14) then
+				if allowByFilter and reqLv <= maxReqLv and qLv <= maxReqLv + 10 and qLv >= max(1, level - 14)
+					and ns.QuestUpgradeEngine.IsEligible(q, faction, classBit) and not isCompletedFn(qid)
+				then
 					for _, iid in ipairs(q.rewards or {}) do
 						local it = items[iid]
-						if it and invMatchesSlot(it.inv, slotID) then
+						if it and it.inv == inv then
 							local ev = evaluateForSlot(slotID, iid, it, snap)
 							if passesSlotFilter(it, ev) then
 								local ms = milestones[iid]
 								local nav = ns.QuestUpgradeEngine.ResolveChainStart(qid, faction, playerMapID, isCompletedFn)
-								local zName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
-								local isSolo = (not isRaidQ) and ((ms and ms.solo ~= nil) and ms.solo or (not q.dungeon))
+								local zName = nav.zoneName
+								local isSolo = soloQuest(q, ms)
 								local upcoming = reqLv > level
+								local action, target = questAction(nav, qid, iid, it.name, zName)
 								local srcTag = isRaidQ and "团本任务" or (isSolo and "单人任务" or "副本任务")
 
 								registerCandidate({
@@ -247,6 +242,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 									gainPct = ev.gainPct,
 									isEmptySlot = ev.isEmptySlot,
 									replacesBothHands = ev.replacesBothHands,
+									requiresMainHand = ev.requiresMainHand,
 									statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
 									questID = qid,
 									questName = q.name,
@@ -256,18 +252,13 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 									zoneName = zName,
 									nav = nav,
 									routeSummary = isRaidQ
-										and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "团本内")
+										and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.locationLabel)
 										or string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点"),
 									routeNote = ms and ms.note or (isRaidQ
 										and string.format("需要 %d 级 · 团本兑换任务（%s）", reqLv, zName)
 										or string.format("需要 %d 级 · %s · 免费获取", reqLv, isSolo and "单人可完成" or "建议 5 人小队")),
-									actionLabel = isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")"),
-									navTarget = (nav.mapID and nav.mapID > 0) and {
-										mapID = nav.mapID, x = nav.x, y = nav.y,
-										title = (nav.stepQuestID ~= qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
-										subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", it.name),
-										kind = "quest", questID = nav.stepQuestID, itemID = iid,
-									} or nil,
+									actionLabel = action,
+									navTarget = target,
 								})
 							end
 						end
@@ -308,6 +299,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 								gainPct = ev.gainPct,
 								isEmptySlot = ev.isEmptySlot,
 								replacesBothHands = ev.replacesBothHands,
+								requiresMainHand = ev.requiresMainHand,
 								statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
 								dungeonName = dr.dungeon,
 								bossName = dr.boss,
@@ -339,9 +331,8 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 				if it and it.boe and it.req >= minReqLv and it.req <= maxReqLv and it.ilvl <= maxReqLv + 9 then
 					local ev = evaluateForSlot(slotID, iid, it, snap)
 					if passesSlotFilter(it, ev) and (not onlyUpgrades or ev.isEmptySlot or ev.gainPct >= 8) then
-						local priceCopper, priceSrc = priceFn(iid)
-						local isOut = (not (priceCopper and priceCopper > 0)) and ((priceSrc == "unlisted") or (outOfStockFn(iid) == true))
-						local overBudget = (priceCopper and money > 0 and priceCopper > maxBudget) and true or false
+						local priceCopper, priceSrc, isOut, estimate = ns.AHUpgradeScanner.GetQuote(iid, priceFn, outOfStockFn, snap.moneyKnown)
+						local overBudget = (priceCopper and priceCopper > maxBudget) and true or false
 						local grade = "?"
 						if priceCopper and priceCopper > 0 then
 							local vs = ev.gainPct / log10(priceCopper / 10000 + 2)
@@ -349,8 +340,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 						end
 						local qConf = coveredSlots[slotID]
 						local upcoming = (it.req or 0) > level
-						local priceStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper)
-							or (isOut and "当前无货" or "待扫价")
+						local priceStr = ns.AHUpgradeScanner.FormatQuote(priceCopper, priceSrc, isOut, estimate)
 						registerCandidate({
 							kind = "ah",
 							sourceTag = "AH 装绑",
@@ -368,16 +358,18 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							gainPct = ev.gainPct,
 							isEmptySlot = ev.isEmptySlot,
 							replacesBothHands = ev.replacesBothHands,
+							requiresMainHand = ev.requiresMainHand,
 							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
 							price = priceCopper,
 							priceSource = priceSrc,
+							estimatePrice = estimate,
 							outOfStock = isOut,
 							grade = grade,
 							overBudget = overBudget,
 							questConflict = qConf,
 							routeSummary = isOut
 								and "拍卖行装绑 · 当前拍卖行无货（已扫价）"
-								or string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or ""),
+								or string.format("拍卖行装绑 · %s%s", priceStr, overBudget and "（超预算）" or ""),
 							routeNote = qConf
 								and string.format("提示：该部位可免费拿任务装【%s】，请酌情购买", qConf.itemName)
 								or (priceCopper and ("性价比评级 " .. grade .. " · 打开拍卖行可一键跳转搜索")
@@ -419,6 +411,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							gainPct = ev.gainPct,
 							isEmptySlot = ev.isEmptySlot,
 							replacesBothHands = ev.replacesBothHands,
+							requiresMainHand = ev.requiresMainHand,
 							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
 							raidName = rr.raid,
 							bossName = rr.boss,
@@ -468,6 +461,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 							gainPct = ev.gainPct,
 							isEmptySlot = ev.isEmptySlot,
 							replacesBothHands = ev.replacesBothHands,
+							requiresMainHand = ev.requiresMainHand,
 							statsBrief = ns.AHUpgradeScanner.FormatStatsBrief(it.s),
 							specialLabel = sp.label or (isPvp and "PvP军衔" or (isCraft and "专业拾绑制造" or "声望奖励")),
 							routeSummary = isPvp
@@ -523,7 +517,7 @@ function SlotCatalog.GetSlotCandidates(slotID, report, opts)
 	end
 
 	local eq = snap.slots and snap.slots[slotID]
-	local curScore = eq and ns.StatScorer.ScoreItem(eq, snap.spec) or 0
+	local curScore = eq and ns.StatScorer.ScoreItem(eq, snap.spec, ns.StatScorer.BuildSlotContext(snap, eq)) or 0
 
 	return {
 		slotID = slotID,
@@ -588,7 +582,7 @@ function SlotCatalog.BuildSlotSummaries(report, opts)
 			slotID = sid,
 			slotName = meta.name,
 			equipped = eq,
-			isEmpty = (eq == nil),
+			isEmpty = (eq == nil and not (sid == 17 and snap.slots[16] and snap.slots[16].inv == 17)),
 			bestGainPct = bestGain,
 			bestKind = bestKind,
 			bestItemName = top and top.itemName or nil,
@@ -627,61 +621,76 @@ local WEAPON_SUB_NAMES = {
 	[16] = "投掷", [18] = "弩", [19] = "魔杖",
 }
 
-local questByItemCache = nil
-
-local function getQuestByItem()
-	if questByItemCache then return questByItemCache end
-	questByItemCache = {}
-	for qid, q in pairs(ns.QuestUpgrades or {}) do
-		for _, iid in ipairs(q.rewards or {}) do
-			local bucket = questByItemCache[iid]
-			if not bucket then
-				bucket = {}
-				questByItemCache[iid] = bucket
-			end
-			bucket[#bucket + 1] = qid
+-- Search uses the complete stat set, independent of the three-stat UI preview.
+local STAT_WORDS = {
+	str = "力量 力", agi = "敏捷 敏", sta = "耐力 耐", int = "智力 智", spi = "精神 精",
+	ap = "攻击强度 攻强", rap = "远程攻击强度 远程攻强", feralAp = "野性攻击强度 野性攻强",
+	hit = "命中 命", spellHit = "法术命中 法命", crit = "暴击 爆击 暴", spellCrit = "法术暴击 法术爆击 法爆",
+	sp = "法术强度 法术伤害 法伤", heal = "治疗效果 治疗", mpr = "每5秒回蓝 法力恢复 5回",
+	hpr = "生命恢复 回血", armor = "护甲", defense = "防御 防", dodge = "躲闪 闪避", parry = "招架",
+	block = "格挡", blockValue = "格挡值", hp = "生命值", mana = "法力值",
+	dps = "每秒伤害 秒伤", spd = "攻击速度 攻速 秒伤", dmin = "最小伤害", dmax = "最大伤害",
+	spFire = "火焰伤害 火伤", spFrost = "冰霜伤害 冰伤", spNature = "自然伤害", spShadow = "暗影伤害 暗伤",
+	spHoly = "神圣伤害", spArcane = "奥术伤害",
+}
+local searchText = {}
+local function indexedText(iid, it, qids, dr, rr, sp)
+	if searchText[iid] then return searchText[iid] end
+	local fields = {
+		(it.name or ""), ns.GearInspector.SLOT_NAME_BY_ID[INV_TO_PRIMARY_SLOT[it.inv]] or "",
+		(it.cls == 4 and ARMOR_SUB_NAMES[it.sub]) or (it.cls == 2 and WEAPON_SUB_NAMES[it.sub]) or "",
+	}
+	local function addMap(id)
+		if id and id > 0 then fields[#fields + 1] = ns.Zones.GetName(id) or ns.Compat.GetMapName(id) or "" end
+	end
+	if qids then
+		for _, qid in ipairs(qids) do
+			local q = ns.QuestUpgrades[qid]
+			fields[#fields + 1] = q.name .. (q.raid and " 团本任务" or (q.dungeon and " 副本任务" or " 单人任务"))
+			addMap(q.mapID)
+		end
+	elseif dr or rr then
+		local src = dr or rr
+		local ent = (dr and ns.DungeonEntrances or ns.RaidEntrances)[src.key]
+		fields[#fields + 1] = (src.dungeon or src.raid or "") .. " " .. (src.boss or "") .. (dr and " 5人本 副本" or " 团本")
+		if ent then addMap(ent.mapID) end
+	elseif sp then
+		fields[#fields + 1] = (sp.label or "") .. " " .. (sp.faction or "")
+			.. (sp.kind == "pvp" and " pvp 军衔 荣誉" or (sp.kind == "craft" and " 专业 制造" or " 声望 军需官"))
+	elseif not it.boe then
+		fields[#fields + 1] = "世界 制造 其他"
+	end
+	if it.boe then fields[#fields + 1] = "ah 装绑 拍卖行" end
+	for stat, value in pairs(it.s or {}) do
+		if type(value) == "number" and value > 0 then
+			local words = STAT_WORDS[stat] or stat
+			fields[#fields + 1] = words .. "+" .. value .. " " .. stat
 		end
 	end
-	return questByItemCache
+	searchText[iid] = table.concat(fields, " "):lower()
+	return searchText[iid]
 end
 
-local function pickQuestForItem(qids, faction, isCompletedFn)
-	if not qids or #qids == 0 then return nil, false, false end
-	local quests = ns.QuestUpgrades or {}
-	local bestOwnOpen, bestOwnDone, bestAny = nil, nil, nil
-	for _, qid in ipairs(qids) do
-		local q = quests[qid]
-		if q then
-			if not bestAny then bestAny = qid end
-			if matchesSide(q.side, faction) then
-				if not isCompletedFn(qid) then
-					if not bestOwnOpen then bestOwnOpen = qid end
-				else
-					if not bestOwnDone then bestOwnDone = qid end
-				end
-			end
+local function matchText(iid, it, qids, dr, rr, sp, tokens, query)
+	local name = (it.name or ""):lower()
+	-- Newly-added English records may have a localized cached name. Do not
+	-- request data for every uncached item on every keystroke.
+	if name:match("^[%w%s%p]+$") and C_Item and C_Item.GetItemNameByID then
+		local ok, localized = pcall(C_Item.GetItemNameByID, iid)
+		if ok and type(localized) == "string" and not ns.Compat.IsSecret(localized) then
+			name = name .. " " .. localized:lower()
 		end
 	end
-	if bestOwnOpen then return bestOwnOpen, false, false end
-	if bestOwnDone then return bestOwnDone, true, false end
-	return bestAny, (bestAny and isCompletedFn(bestAny) or false), true
-end
-
-local function pickCompareSlotID(inv, snapshot)
-	local base = INV_TO_PRIMARY_SLOT[inv]
-	if not base then return nil end
-	local slots = (snapshot and snapshot.slots) or {}
-	local spec = snapshot and snapshot.spec
-	if base == 11 then
-		local s11 = slots[11] and ns.StatScorer.ScoreItem(slots[11], spec) or 0
-		local s12 = slots[12] and ns.StatScorer.ScoreItem(slots[12], spec) or 0
-		return (s12 < s11) and 12 or 11
-	elseif base == 13 then
-		local s13 = slots[13] and ns.StatScorer.ScoreItem(slots[13], spec) or 0
-		local s14 = slots[14] and ns.StatScorer.ScoreItem(slots[14], spec) or 0
-		return (s14 < s13) and 14 or 13
+	if name == query then return 2000 end
+	local allName = true
+	for _, token in ipairs(tokens) do
+		if not name:find(token, 1, true) then
+			allName = false
+			if not indexedText(iid, it, qids, dr, rr, sp):find(token, 1, true) then return 0 end
+		end
 	end
-	return base
+	if allName then return name:sub(1, #tokens[1]) == tokens[1] and 1200 or 800 end
+	return name:find(tokens[1], 1, true) and 550 or 300
 end
 
 function SlotCatalog.SearchAllItems(rawQuery, report, opts)
@@ -697,7 +706,7 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 	local raidDrops = ns.RaidDrops or {}
 	local raidEnts = ns.RaidEntrances or {}
 	local specialSources = ns.SpecialSources or {}
-	local qByItem = getQuestByItem()
+	local qByItem = getRewards().byItem
 
 	local trimmed = (rawQuery or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	local totalDB = (ns.ItemsMeta and ns.ItemsMeta.total) or 0
@@ -708,14 +717,15 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 	local sourceFilter = opts.sourceFilter or "all" -- "all" | "quest" | "ah" | "dungeon" | "raid"
 	local onlyUsable = (opts.onlyUsable == true)
 	local onlyUpgrades = (opts.onlyUpgrades == true)
-	local limit = opts.limit or 80
+	local limit = max(1, floor(opts.limit or 80))
+	local offset = max(0, floor(opts.offset or 0))
 
 	local level = snap.level or 1
 	local faction = snap.faction or "Alliance"
 	local classFile = snap.classFile or "WARRIOR"
 	local classBit = snap.classBit or 1
 	local isCompletedFn = opts.isCompletedFn or (C and C.IsQuestCompleted) or function() return false end
-	local priceFn = opts.getPriceFn or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local priceFn = opts.getPriceFn or ns.PriceEngine.GetAHPrice
 	local outOfStockFn = opts.isOutOfStockFn or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 	local playerMapID = opts.playerMapID or (C and C.GetPlayerMapPosition and C.GetPlayerMapPosition()) or nil
 
@@ -739,148 +749,38 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 
 	local matches = {}
 
-	for iid, it in pairs(items) do
+	local query = trimmed:lower()
+	local pool = exactID and { [exactID] = items[exactID] } or items
+	for iid, it in pairs(pool) do
 		local qids = qByItem[iid]
-		local dr = dungDrops[iid]
-		local rr = raidDrops[iid]
-		local sp = specialSources[iid]
-
-		-- Determine primary acquisition kind
-		local kind, isRaidQ = "other", false
-		local qid, qDone, qOtherFaction = nil, false, false
-		if qids then
-			qid, qDone, qOtherFaction = pickQuestForItem(qids, faction, isCompletedFn)
-			if qid then
-				kind = "quest"
-				isRaidQ = (quests[qid] and quests[qid].raid == true) or false
-			end
-		elseif dr then
-			kind = "dungeon"
-		elseif rr then
-			kind = "raid"
-		elseif sp then
-			kind = sp.kind or "rep"
-		elseif it.boe then
-			kind = "ah"
-		end
-
-		-- Apply source filter pill
-		local passSource = (sourceFilter == "all")
-			or (sourceFilter == "quest" and kind == "quest")
-			or (sourceFilter == "dungeon" and kind == "dungeon")
-			or (sourceFilter == "ah" and (kind == "ah" or it.boe == true))
-			or (sourceFilter == "raid" and (kind == "raid" or kind == "rep" or kind == "pvp" or isRaidQ))
-
-		if passSource then
-			local itemName = (C and C.GetItemName(iid, it.name)) or it.name or ""
-			local lowName = itemName:lower()
-			local matchScore = 0
-
-			if exactID then
-				if iid == exactID then
-					matchScore = 3000
-				elseif tostring(iid):find(tostring(exactID), 1, true) then
-					matchScore = 900
-				end
-			else
-				-- Fast check against name first, only build extended haystack if needed!
-				local allInName = true
-				for i = 1, #tokens do
-					if not lowName:find(tokens[i], 1, true) then
-						allInName = false
-						break
-					end
-				end
-
-				if allInName then
-					if lowName == trimmed:lower() then
-						matchScore = 2000
-					elseif lowName:sub(1, #tokens[1]) == tokens[1] then
-						matchScore = 1200
-					else
-						matchScore = 800
-					end
-				else
-					-- Extended haystack: slot name, armor/weapon type, quest/dungeon/raid/boss/zone/faction, stats
-					local slotID0 = INV_TO_PRIMARY_SLOT[it.inv]
-					local sName = (slotID0 and slotNames[slotID0]) or ""
-					local subName = (it.cls == 4 and ARMOR_SUB_NAMES[it.sub]) or (it.cls == 2 and WEAPON_SUB_NAMES[it.sub]) or ""
-					local qRec = qid and quests[qid]
-					local srcHay = ""
-					if qRec then
-						local qMap = (qRec.mapID and qRec.mapID > 0 and C and C.GetMapName(qRec.mapID)) or ""
-						srcHay = (qRec.name or "") .. " " .. qMap .. " 任务 " .. (isRaidQ and "团本任务" or "单人任务")
-					elseif dr then
-						local ent = dungEnts[dr.key]
-						local ez = (ent and ent.mapID and C and C.GetMapName(ent.mapID)) or ""
-						srcHay = (dr.dungeon or "") .. " " .. (dr.boss or "") .. " " .. ez .. " 5人本 副本"
-					elseif rr then
-						local ent = raidEnts[rr.key]
-						local ez = (ent and ent.mapID and C and C.GetMapName(ent.mapID)) or ""
-						srcHay = (rr.raid or "") .. " " .. (rr.boss or "") .. " " .. ez .. " 团本"
-					elseif sp then
-						srcHay = (sp.label or "") .. " " .. (sp.faction or "") .. " " .. (sp.kind == "pvp" and "pvp 军衔 荣誉" or "声望 军需官")
-					elseif it.boe then
-						srcHay = "ah 装绑 拍卖行"
-					else
-						srcHay = "世界 制造 其他"
-					end
-					if it.boe then srcHay = srcHay .. " ah 装绑" end
-					local statsTxt = (ns.AHUpgradeScanner and ns.AHUpgradeScanner.FormatStatsBrief(it.s)) or ""
-					local hay = (lowName .. " " .. sName .. " " .. subName .. " " .. srcHay .. " " .. statsTxt):lower()
-
-					local okAll = true
-					for i = 1, #tokens do
-						if not hay:find(tokens[i], 1, true) then
-							okAll = false
-							break
-						end
-					end
-					if okAll then
-						matchScore = 300
-						if lowName:find(tokens[1], 1, true) then matchScore = matchScore + 250 end
-					end
-				end
-			end
-
-			if matchScore > 0 then
-				-- Evaluate equippability & score against player's current gear
-				local cmpSlotID = pickCompareSlotID(it.inv, snap)
-				local reqLv = (it.req and it.req > 0) and it.req or 1
-				local evalLv = max(level, reqLv)
-				local canEquip = (snap.spec ~= nil)
-					and ns.StatScorer.CanEquipItem(it, classFile, classBit, evalLv, snap.spec) or false
-				local otherFaction = false
-				if kind == "quest" and qOtherFaction then otherFaction = true end
-				if sp and not matchesSide(sp.side, faction) then otherFaction = true end
-
-				local alreadyEquipped = (snap.equippedIDs and snap.equippedIDs[iid]) and true or false
-				local ev = nil
-				if canEquip and cmpSlotID and not alreadyEquipped then
+		local dr, rr, sp = dungDrops[iid], raidDrops[iid], specialSources[iid]
+		local matchScore = exactID and 3000 or matchText(iid, it, qids, dr, rr, sp, tokens, query)
+		if matchScore > 0 then
+			local qid, qDone, qOtherFaction, restricted = pickQuestForItem(qids, faction, classBit, isCompletedFn)
+			local isRaidQ = qid and quests[qid].raid == true
+			local kind = (qid and "quest") or (dr and "dungeon") or (rr and "raid")
+				or (sp and sp.kind) or (it.boe and "ah") or "other"
+			if sourceFilter == "ah" and it.boe then kind = "ah" end
+			local passSource = sourceFilter == "all" or sourceFilter == kind
+				or (sourceFilter == "raid" and (kind == "rep" or kind == "pvp" or isRaidQ))
+			if passSource then
+				local cmpSlotID = ns.StatScorer.GetCompareSlot(it, snap)
+				local canEquip = snap.spec and not restricted
+					and ns.StatScorer.CanEquipItem(it, classFile, classBit, max(level, it.req or 1), snap.spec) or false
+				local otherFaction = qOtherFaction or (sp and not matchesSide(sp.side, faction)) or false
+				local alreadyEquipped = (snap.equippedIDs and snap.equippedIDs[iid]) or false
+				local ev
+				if canEquip and cmpSlotID and not alreadyEquipped and not otherFaction and not qDone then
 					ev = evaluateForSlot(cmpSlotID, iid, it, snap)
 				end
-
-				local passUsable = (not onlyUsable) or (canEquip and not otherFaction)
-				local passUp = (not onlyUpgrades) or (ev ~= nil and (ev.isEmptySlot or (ev.gainPct or 0) > 0))
-
-				if passUsable and passUp then
+				if (not onlyUsable or (canEquip and not otherFaction))
+					and (not onlyUpgrades or (ev and (ev.isEmptySlot or ev.gainPct > 0))) then
 					matches[#matches + 1] = {
-						iid = iid,
-						it = it,
-						itemName = itemName,
-						kind = (sourceFilter == "ah" and it.boe) and "ah" or kind,
-						isRaidQ = isRaidQ,
-						qid = qid,
-						qDone = qDone,
-						dr = dr,
-						rr = rr,
-						sp = sp,
-						cmpSlotID = cmpSlotID,
-						canEquip = canEquip,
-						otherFaction = otherFaction,
-						alreadyEquipped = alreadyEquipped,
-						ev = ev,
-						matchScore = matchScore,
+						iid = iid, it = it, kind = kind, isRaidQ = isRaidQ,
+						qid = qid, qDone = qDone, restricted = restricted,
+						dr = dr, rr = rr, sp = sp, cmpSlotID = cmpSlotID,
+						canEquip = canEquip, otherFaction = otherFaction,
+						alreadyEquipped = alreadyEquipped, ev = ev, matchScore = matchScore,
 					}
 				end
 			end
@@ -895,7 +795,7 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 		if au ~= bu then return au > bu end
 		local ag = (a.ev and a.ev.gainPct) or -999
 		local bg = (b.ev and b.ev.gainPct) or -999
-		if a.canEquip and b.canEquip and ((ag > 0) ~= (bg > 0)) then return ag > bg end
+		if (ag > 0) ~= (bg > 0) then return ag > bg end
 		if (a.it.ilvl or 0) ~= (b.it.ilvl or 0) then return (a.it.ilvl or 0) > (b.it.ilvl or 0) end
 		if (a.it.q or 0) ~= (b.it.q or 0) then return (a.it.q or 0) > (b.it.q or 0) end
 		return a.iid < b.iid
@@ -903,9 +803,10 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 
 	-- Materialize top N entries with full route/nav/price metadata (fast: at most `limit` items!)
 	local candidates = {}
-	local nOut = min(limit, #matches)
+	local nOut = max(0, min(limit, #matches - offset))
 	for i = 1, nOut do
-		local m = matches[i]
+		local m = matches[offset + i]
+		m.itemName = C.GetItemName(m.iid, m.it.name)
 		local iid, it, ev = m.iid, m.it, m.ev
 		local slotID = m.cmpSlotID or INV_TO_PRIMARY_SLOT[it.inv] or 16
 		local sName = slotNames[slotID] or "装备"
@@ -939,6 +840,7 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 			gainPct = ev and ev.gainPct or 0,
 			isEmptySlot = ev and ev.isEmptySlot or false,
 			replacesBothHands = ev and ev.replacesBothHands or false,
+			requiresMainHand = ev and ev.requiresMainHand,
 			statsBrief = statsBrief,
 			bisTag = bisTag,
 			milestone = ms,
@@ -948,8 +850,8 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 			local q = quests[m.qid]
 			local qFaction = m.otherFaction and (faction == "Alliance" and "Horde" or "Alliance") or faction
 			local nav = ns.QuestUpgradeEngine.ResolveChainStart(m.qid, qFaction, playerMapID, isCompletedFn)
-			local zName = (nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
-			local isSolo = (not m.isRaidQ) and ((ms and ms.solo ~= nil) and ms.solo or (not q.dungeon))
+			local zName = nav.zoneName
+			local isSolo = soloQuest(q, ms)
 			entry.questID = m.qid
 			entry.questName = q.name
 			entry.reqLv = q.req or reqLv
@@ -960,17 +862,13 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 			entry.sourceTag = m.isRaidQ and "团本任务" or (isSolo and "单人任务" or "副本任务")
 			if m.qDone then entry.sourceTag = entry.sourceTag .. "(已完成)" end
 			if m.otherFaction then entry.sourceTag = "敌对任务" end
+			if m.restricted then entry.sourceTag = "其他职业任务" end
 			entry.routeSummary = m.isRaidQ
-				and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "团本内")
+				and string.format("团本兑换【%s】· %s (%s)", q.name, zName, nav.locationLabel)
 				or string.format("任务【%s】· 起点 %s (%s)", q.name, zName, nav.npcName ~= "" and nav.npcName or "任务点")
 			entry.routeNote = ms and ms.note or string.format("需要 %d 级 · %s · 编号 #%d", entry.reqLv, entry.sourceTag, iid)
-			entry.actionLabel = m.isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")")
-			entry.navTarget = (not m.otherFaction and nav.mapID and nav.mapID > 0) and {
-				mapID = nav.mapID, x = nav.x, y = nav.y,
-				title = (nav.stepQuestID ~= m.qid and ("前置：" .. nav.stepQuestName) or ("接任务：" .. q.name)),
-				subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", m.itemName),
-				kind = "quest", questID = nav.stepQuestID, itemID = iid,
-			} or nil
+			entry.actionLabel, entry.navTarget = questAction(nav, m.qid, iid, m.itemName, zName,
+				m.qDone or m.otherFaction or m.restricted)
 		elseif m.kind == "dungeon" and m.dr then
 			local dr = m.dr
 			local ent = dungEnts[dr.key]
@@ -1021,26 +919,25 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 					or string.format("提升【%s】声望至%s后于军需官处购买 · 编号 #%d", sp.faction or "对应阵营", sp.standing or "要求等级", iid))
 			entry.actionLabel = isPvp and "查看军衔来源" or (isCraft and "查看专业制造说明" or "查看声望来源")
 		elseif m.kind == "ah" then
-			local priceCopper, priceSrc = priceFn(iid)
-			local isOut = (not (priceCopper and priceCopper > 0)) and ((priceSrc == "unlisted") or (outOfStockFn(iid) == true))
-			local overBudget = (priceCopper and money > 0 and priceCopper > maxBudget) and true or false
+			local priceCopper, priceSrc, isOut, estimate = ns.AHUpgradeScanner.GetQuote(iid, priceFn, outOfStockFn, snap.moneyKnown)
+			local overBudget = (priceCopper and priceCopper > maxBudget) and true or false
 			local grade = "?"
 			if priceCopper and priceCopper > 0 and ev and (ev.gainPct or 0) > 0 then
 				local vs = ev.gainPct / log10(priceCopper / 10000 + 2)
 				grade = (vs >= 36 and "S") or (vs >= 20 and "A") or "B"
 			end
-			local priceStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper)
-				or (isOut and "当前无货" or "待扫价")
+			local priceStr = ns.AHUpgradeScanner.FormatQuote(priceCopper, priceSrc, isOut, estimate)
 			entry.sourceTag = "AH 装绑"
 			entry.price = priceCopper
 			entry.priceSource = priceSrc
+			entry.estimatePrice = estimate
 			entry.outOfStock = isOut
 			entry.grade = grade
 			entry.overBudget = overBudget
 			entry.questConflict = coveredSlots[slotID]
 			entry.routeSummary = isOut
 				and "拍卖行装绑 · 当前拍卖行无货（已扫价）"
-				or string.format("拍卖行装绑 · 当前低价 %s%s", priceStr, overBudget and "（超预算）" or "")
+				or string.format("拍卖行装绑 · %s%s", priceStr, overBudget and "（超预算）" or "")
 			entry.routeNote = string.format("可交易装备（装绑/专业制造）· 需 %d 级 · 编号 #%d", reqLv, iid)
 			entry.actionLabel = (ns.PriceEngine and ns.PriceEngine.IsAHOpen()) and "在拍卖行中搜索" or "带我去最近拍卖师"
 		else
@@ -1056,6 +953,7 @@ function SlotCatalog.SearchAllItems(rawQuery, report, opts)
 	return {
 		query = trimmed,
 		totalMatched = #matches,
+		offset = offset, limit = limit, hasMore = offset + nOut < #matches,
 		totalDB = totalDB,
 		candidates = candidates,
 	}
@@ -1071,24 +969,6 @@ local function slotLabel(slotID)
 	local map = ns.GearInspector and ns.GearInspector.SLOT_NAME_BY_ID
 	return (map and map[slotID]) or "装备"
 end
-
-local function buildQuestByItemIndex()
-	local idx = {}
-	local quests = ns.QuestUpgrades or {}
-	for qid, q in pairs(quests) do
-		for _, rid in ipairs(q.rewards or {}) do
-			local bucket = idx[rid]
-			if not bucket then
-				bucket = {}
-				idx[rid] = bucket
-			end
-			bucket[#bucket + 1] = qid
-		end
-	end
-	return idx
-end
-
-local cachedQuestByItem = nil
 
 function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 	opts = opts or {}
@@ -1121,9 +1001,7 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 	local bisSources = ns.BisTags.Sources or {}
 	local milestones = ns.Milestones or {}
 
-	if not cachedQuestByItem then
-		cachedQuestByItem = buildQuestByItemIndex()
-	end
+	local cachedQuestByItem = getRewards().byItem
 
 	local classFile = snap.classFile or "WARRIOR"
 	local specKey = (snap.spec and snap.spec.key) or "arms"
@@ -1133,7 +1011,7 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 	local wantLv = targetLevel or (ns.BisTags.PickDefaultLevel and ns.BisTags.PickDefaultLevel(snap.level)) or 60
 	local specList, resolvedLv = ns.BisTags.GetSpecList(classFile, specKey, wantLv)
 
-	local priceFn = opts.getPriceFn or (ns.PriceEngine and ns.PriceEngine.GetUnitPrice) or function() return nil end
+	local priceFn = opts.getPriceFn or ns.PriceEngine.GetAHPrice
 	local outOfStockFn = opts.isOutOfStockFn or (ns.PriceEngine and ns.PriceEngine.IsOutOfStock) or function() return false end
 	local isCompletedFn = opts.isCompletedFn or (C and C.IsQuestCompleted) or function() return false end
 	local playerMapID = opts.playerMapID or (C and C.GetPlayerMapPosition and C.GetPlayerMapPosition()) or nil
@@ -1149,18 +1027,29 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 		return (it and it.name) or ("装备 #" .. tostring(iid))
 	end
 
+	-- GetItemCount(..., false) counts equipped copies as well as bags. Reserve
+	-- the worn copies first. Do not label a bank-only copy as a bag item.
+	local worn, inventory = {}, {}
+	for _, eq in pairs(snap.slots or {}) do
+		if eq.itemID then worn[eq.itemID] = (worn[eq.itemID] or 0) + 1 end
+	end
 	local function resolvePick(iid, pRec, slotID)
 		local it = items[iid]
+		local qidMatch, done, other, restricted = pickQuestForItem(cachedQuestByItem[iid], faction, snap.classBit, isCompletedFn)
+		if other or restricted then return nil end
+		local source = specialSources[iid]
+		if source and not matchesSide(source.side, faction) then return nil end
 		local name = resolveDisplayName(iid, it)
-		local ilvl = (it and it.ilvl) or 0
-		local reqLv = (it and it.req) or 1
-		local quality = (it and it.q) or 3
-		local equipped = (snap.equippedIDs and snap.equippedIDs[iid] == true) or false
-		local bagCnt = 0
-		if not equipped and C and C.GetItemCounts then
-			local tot = C.GetItemCounts(iid, true)
-			bagCnt = tot or 0
+		local ilvl = it.ilvl or 0
+		local reqLv = it.req or 1
+		local quality = it.q or 3
+		if not inventory[iid] then
+			local carried = C.GetItemCounts(iid, false)
+			local count = max(worn[iid] or 0, carried)
+			inventory[iid] = it.uniq and min(1, count) or count
 		end
+		local equipped = (worn[iid] or 0) > 0
+		local bagCnt = max(0, inventory[iid] - (worn[iid] or 0))
 		local status = equipped and "equipped" or (bagCnt > 0 and "bag" or "missing")
 		local statsBrief = (it and it.s and ns.AHUpgradeScanner and ns.AHUpgradeScanner.FormatStatsBrief)
 			and ns.AHUpgradeScanner.FormatStatsBrief(it.s) or ""
@@ -1187,27 +1076,13 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			navTarget = nil,
 		}
 
-		-- Resolve best actionable source matching player faction
-		local qidMatch = nil
-		for _, qid in ipairs(cachedQuestByItem[iid] or {}) do
-			local q = quests[qid]
-			if q then
-				local qSide = q.side or 3
-				if qSide == 3 or qSide == playerSide then
-					qidMatch = qid
-					break
-				end
-			end
-		end
-
 		if qidMatch and quests[qidMatch] then
 			local q = quests[qidMatch]
-			local ms = milestones[qidMatch]
-			local nav = ns.QuestUpgradeEngine and ns.QuestUpgradeEngine.ResolveChainStart
-				and ns.QuestUpgradeEngine.ResolveChainStart(qidMatch, faction, playerMapID, isCompletedFn)
-			local zName = (nav and nav.mapID and nav.mapID > 0 and C.GetMapName(nav.mapID)) or "任务区"
+			local ms = milestones[iid]
+			local nav = ns.QuestUpgradeEngine.ResolveChainStart(qidMatch, faction, playerMapID, isCompletedFn)
+			local zName = nav.zoneName
 			local isRaidQ = (q.raid == true)
-			local isSolo = (not isRaidQ) and ((ms and ms.solo ~= nil) and ms.solo or (not q.dungeon))
+			local isSolo = soloQuest(q, ms)
 			pick.kind = "quest"
 			pick.questID = qidMatch
 			pick.questName = q.name
@@ -1215,13 +1090,9 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			pick.nav = nav
 			pick.sourceTag = isRaidQ and "团本任务" or (isSolo and "单人任务" or "副本任务")
 			pick.sourceLine = string.format("%s · %s（%s）", pick.sourceTag, zName, q.name or "")
-			pick.actionLabel = isRaidQ and ("前往团本入口 (" .. zName .. ")") or ("带我去接任务 (" .. zName .. ")")
-			pick.navTarget = (nav and nav.mapID and nav.mapID > 0) and {
-				mapID = nav.mapID, x = nav.x, y = nav.y,
-				title = (nav.stepQuestID ~= qidMatch and ("前置：" .. nav.stepQuestName) or ("接任务：" .. (q.name or ""))),
-				subtitle = string.format("%s · %s（%s）", zName, nav.npcName ~= "" and nav.npcName or "起始点", name),
-				kind = "quest", questID = nav.stepQuestID, itemID = iid,
-			} or nil
+			pick.completed = done
+			if done then pick.sourceLine = pick.sourceLine .. "（已完成）" end
+			pick.actionLabel, pick.navTarget = questAction(nav, qidMatch, iid, name, zName, done)
 		elseif dungDrops[iid] then
 			local dr = dungDrops[iid]
 			local ent = dungEnts[dr.key]
@@ -1263,12 +1134,12 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 			pick.sourceLine = string.format("%s · %s", pick.sourceTag, sp.label or "")
 			pick.actionLabel = "查看获取说明"
 		elseif it and it.boe then
-			local priceCopper, priceSrc = priceFn(iid)
-			local isOut = (not (priceCopper and priceCopper > 0)) and ((priceSrc == "unlisted") or (outOfStockFn(iid) == true))
-			local pStr = (priceCopper and priceCopper > 0) and C.FormatMoneyPlain(priceCopper)
-				or (isOut and "当前无货" or "待扫价")
+			local priceCopper, priceSrc, isOut, estimate = ns.AHUpgradeScanner.GetQuote(iid, priceFn, outOfStockFn, snap.moneyKnown)
+			local pStr = ns.AHUpgradeScanner.FormatQuote(priceCopper, priceSrc, isOut, estimate)
 			pick.kind = "ah"
 			pick.price = priceCopper
+			pick.priceSource = priceSrc
+			pick.estimatePrice = estimate
 			pick.outOfStock = isOut
 			pick.sourceTag = "AH装绑"
 			pick.sourceLine = string.format("AH装绑 · %s%s", pStr, (bisSources[iid] and (" · " .. bisSources[iid]) or ""))
@@ -1290,83 +1161,102 @@ function SlotCatalog.GetBisChecklist(report, targetLevel, opts)
 	local ownedCount, exactCount, equippedCount, bagCount = 0, 0, 0, 0
 	local allPrimaryIDs = {}
 
-	if type(specList) == "table" then
-		for _, slotID in ipairs(BIS_SLOT_ORDER) do
-			local sd = specList[slotID]
-			if sd and type(sd.p) == "table" and #sd.p > 0 then
-				-- Filter picks to player's faction first (fallback to all if none match)
-				local filtered = {}
-				local seen = {}
-				for _, pRec in ipairs(sd.p) do
-					local iid = pRec[1]
-					local pSide = pRec[2] or 0
-					if iid and not seen[iid] and (pSide == 0 or pSide == playerSide) then
+	local bySlot, unique = {}, {}
+	local allowedArmor = { crossArmor = true } -- BiS can intentionally differ from scoring preferences.
+	local prof = ns.Weights.GetProficiency(classFile)
+	for _, sid in ipairs(BIS_SLOT_ORDER) do
+		local sd = specList and specList[sid]
+		local mh = bySlot[16] and items[bySlot[16].primary.itemID]
+		if sd and (sid ~= 17 or (mh and mh.inv ~= 17)) then
+			local picks, seen = {}, {}
+			for _, rec in ipairs(sd.p or {}) do
+				local iid, side = rec[1], rec[2] or 0
+				local it = items[iid]
+				if it and not seen[iid] and not unique[iid] and (side == 0 or side == playerSide)
+					and invMatchesSlot(it.inv, sid) and (it.req or 0) <= resolvedLv
+					and ns.StatScorer.CanEquipItem(it, classFile, snap.classBit, resolvedLv, allowedArmor)
+					and not (sid == 17 and it.cls == 2 and resolvedLv < (prof.dualWieldLv or 99)) then
+					local pick = resolvePick(iid, rec, sid)
+					if pick then
 						seen[iid] = true
-						filtered[#filtered + 1] = pRec
+						picks[#picks + 1] = pick
 					end
-				end
-				if #filtered == 0 then
-					for _, pRec in ipairs(sd.p) do
-						local iid = pRec[1]
-						if iid and not seen[iid] then
-							seen[iid] = true
-							filtered[#filtered + 1] = pRec
-						end
-					end
-				end
-
-				if #filtered > 0 then
-					local picks = {}
-					for _, pRec in ipairs(filtered) do
-						picks[#picks + 1] = resolvePick(pRec[1], pRec, slotID)
-					end
-					local primary = picks[1]
-					local alts = {}
-					for i = 2, #picks do alts[#alts + 1] = picks[i] end
-
-					local slotStatus = "missing"
-					local owned = false
-					if primary.status == "equipped" then
-						slotStatus = "equipped"
-						owned = true
-						exactCount = exactCount + 1
-						equippedCount = equippedCount + 1
-					elseif primary.status == "bag" then
-						slotStatus = "bag"
-						owned = true
-						exactCount = exactCount + 1
-						bagCount = bagCount + 1
-					else
-						for _, alt in ipairs(alts) do
-							if alt.status == "equipped" then
-								slotStatus = "alt_equipped"
-								owned = true
-								equippedCount = equippedCount + 1
-								break
-							elseif alt.status == "bag" and slotStatus == "missing" then
-								slotStatus = "alt_bag"
-								owned = true
-							end
-						end
-						if slotStatus == "alt_bag" then
-							bagCount = bagCount + 1
-						end
-					end
-					if owned then ownedCount = ownedCount + 1 end
-					allPrimaryIDs[#allPrimaryIDs + 1] = primary.itemID
-
-					slotsOut[#slotsOut + 1] = {
-						slotID = slotID,
-						slotName = slotLabel(slotID),
-						primary = primary,
-						alts = alts,
-						picks = picks,
-						enchant = sd.e or "",
-						status = slotStatus,
-						owned = owned,
-					}
 				end
 			end
+			if picks[1] then
+				local primary = picks[1]
+				local alts = {}
+				for i = 2, #picks do alts[#alts + 1] = picks[i] end
+				local row = {
+					slotID = sid, slotName = slotLabel(sid), primary = primary, alts = alts, picks = picks,
+					enchant = sd.e or "", status = "missing", owned = false,
+				}
+				bySlot[sid] = row
+				slotsOut[#slotsOut + 1] = row
+				allPrimaryIDs[#allPrimaryIDs + 1] = primary.itemID
+				if items[primary.itemID].uniq then unique[primary.itemID] = true end
+			end
+		end
+	end
+
+	-- At most two slots compete for an item. Find a compatible assignment
+	-- before counting, so a shared alternative cannot hide a second need.
+	local function assign(row, pick, other)
+		if not row then return end
+		for _, p in ipairs(row.picks) do
+			if other and p.itemID == other.itemID and inventory[p.itemID] < 2 then
+				p.status, p.equipped, p.bagCount = "missing", false, 0
+			end
+		end
+		if not pick then return end
+		local exact = pick == row.primary
+		row.owned = true
+		row.status = (exact and "" or "alt_") .. pick.status
+		ownedCount = ownedCount + 1
+		if exact then exactCount = exactCount + 1 end
+		if pick.equipped then equippedCount = equippedCount + 1 else bagCount = bagCount + 1 end
+	end
+
+	local function options(row)
+		local out = {}
+		if row then
+			for _, p in ipairs(row.picks) do
+				if p.status ~= "missing" then out[#out + 1] = p end
+			end
+		end
+		out[#out + 1] = false -- leave this slot missing only after considering the available picks
+		return out
+	end
+
+	local function priority(row, pick)
+		if not pick then return 0 end
+		local eq = snap.slots and snap.slots[row.slotID]
+		return 16 + (pick == row.primary and 4 or 0) + (pick.equipped and 1 or 0)
+			+ (eq and eq.itemID == pick.itemID and 2 or 0)
+	end
+
+	local partners = { [11] = 12, [13] = 14, [16] = 17 }
+	for _, row in ipairs(slotsOut) do
+		local sid = row.slotID
+		if not (partners[sid - 1] == sid and bySlot[sid - 1]) then
+			local partner = bySlot[partners[sid]]
+			local best, first, second = -1, nil, nil
+			local list = options(partner)
+			for _, p in ipairs(options(row)) do
+				for _, q in ipairs(list) do
+					if not p or not q or ((p.itemID ~= q.itemID or inventory[p.itemID] >= 2) and items[p.itemID].inv ~= 17) then
+						local score = priority(row, p) + priority(partner, q)
+						if score > best then best, first, second = score, p, q end
+					end
+				end
+			end
+			if first and second and first.itemID == second.itemID and worn[first.itemID] == 1 then
+				local eq = snap.slots and snap.slots[row.slotID]
+				local bag = (eq and eq.itemID == first.itemID) and second or first
+				bag.status, bag.equipped = "bag", false
+			end
+			assign(row, first, second)
+			assign(partner, second, first)
 		end
 	end
 

@@ -2,7 +2,8 @@
 -- GearForge Full Headless UI, HintBanner, AHCompanion, Arrow, MapOverlay & Minimap Smoke Test
 -- Loads EVERY file in GearForge.toc in exact TOC order under a WoW 16001 Frame/Texture/Event simulator.
 
-local ROOT = "/Users/tigerio/workspaces/wowaddons/GearForge/GearForge"
+local TEST_DIR = arg[0]:match("^(.*[/])") or "./"
+local ROOT = TEST_DIR .. "../GearForge"
 
 local passed, failed = 0, 0
 local function check(cond, msg)
@@ -222,6 +223,7 @@ _G.C_AuctionHouse = {
 	HasFullBrowseResults = function() return sim.browseFull end,
 	RequestMoreBrowseResults = function() sim.browseMoreCalls = sim.browseMoreCalls + 1 end,
 	GetNumItemSearchResults = function() return sim.ahResultCount end,
+	HasFullItemSearchResults = function() return true end,
 	GetItemSearchResultInfo = function() return { auctionID = 7777, buyoutAmount = 32000 } end,
 	PlaceBid = function(aid, amt) if aid == 7777 and amt == 32000 then sim.bidsPlaced = sim.bidsPlaced + 1 end end,
 }
@@ -254,6 +256,9 @@ for line in io.lines(ROOT .. "/GearForge.toc") do
 	end
 end
 check(loadedCount >= 24, "Loaded all " .. loadedCount .. " files from GearForge.toc cleanly")
+
+-- Errors from protected event listeners and timers must fail this suite too.
+ns.ReportError = function(event, err) check(false, tostring(event) .. " " .. tostring(err)) end
 
 -- 2. Simulate PLAYER_LOGIN -> Verify Opt-In Idle Zero-Disturbance Contract
 fireWowEvent("PLAYER_LOGIN")
@@ -387,6 +392,40 @@ slash("stop")
 check(ns.Navigator.IsNavActive() == false, "/gf stop returns to idle standby")
 check(not _G.GearForgeArrowFrame:IsShown(), "Arrow hides immediately on /gf stop")
 
+do
+	local ticker, radar, arrow = GearForgeNavigationTicker, GearForgeMinimapOverlay, GearForgeArrowFrame
+	local oldPos, oldInside, oldShown = _G.UnitPosition, sim.inInstance, ns.GetDB().ui.arrowShown
+	local function idle()
+		return ticker and not ticker:GetScript("OnUpdate")
+			and radar and not radar:GetScript("OnUpdate") and not radar:IsShown()
+	end
+	check(idle(), "Manual stop detaches both the navigation ticker and minimap radar")
+	ns.Navigator.StartNav({mapID=1436, x=50, y=55, title="同区域"})
+	check(ticker:GetScript("OnUpdate") and radar:GetScript("OnUpdate") and radar:IsShown(),
+		"Starting another route restores both updates")
+	sim.inInstance = true
+	_G.UnitPosition = function() return 10, 10, 0, 33 end
+	fireWowEvent("ZONE_CHANGED_NEW_AREA")
+	check(not arrow:IsShown() and ns.Navigator.IsNavActive(), "Instance entry hides only the arrow")
+	sim.inInstance, _G.UnitPosition = oldInside, oldPos
+	fireWowEvent("PLAYER_ENTERING_WORLD")
+	check(arrow:IsShown(), "Leaving an instance restores the arrow on an active walking leg")
+
+	slash("arrow")
+	check(not arrow:IsShown() and ns.Navigator.IsNavActive(), "Hiding the arrow keeps navigation running")
+	local c, wx, wy = ns.Zones.MapToWorldStatic(1436, 50, 55)
+	_G.UnitPosition = function() return wx, wy, 0, c end
+	for _ = 1, 10 do
+		for _, frame in ipairs({ticker, radar, arrow}) do
+			local update = frame:GetScript("OnUpdate")
+			if update and frame:IsShown() then update(frame, 0.1) end
+		end
+	end
+	check(not ns.Navigator.IsNavActive() and idle(), "Hidden-arrow arrival stops navigation and removes idle updates")
+	_G.UnitPosition, ns.GetDB().ui.arrowShown = oldPos, oldShown
+	ns.Navigator.StopNav(true)
+end
+
 -- 5. Auction House Companion Panel: Shopping List 1-Click Buy + Throttled BOE Scan Flow
 _G.AuctionHouseFrame:Show()
 -- Pre-seed another character's watchlist AND a ShoppingList item (Main -> Bank Alt flow!)
@@ -413,7 +452,43 @@ _G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
 fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", { itemID = 3841 })
 check(_G.GearForgeAHCompanion._heroBuyBtn._label:GetText():find("一键购买", 1, true) ~= nil, "Hero CTA flips to 一键购买 on AH_LISTING_READY")
 _G.GearForgeAHCompanion._heroBuyBtn:Click("LeftButton")
-check(sim.bidsPlaced == 1 and ns.ShoppingList.GetPendingCount() == 1, "Clicking 一键购买 places bid and marks bought cleanly")
+check(sim.bidsPlaced == 1 and ns.ShoppingList.GetPendingCount() == 2, "Clicking 一键购买 waits for a receipt")
+fireWowEvent("AUCTION_HOUSE_PURCHASE_COMPLETED", 7777)
+check(ns.ShoppingList.GetPendingCount() == 1, "Only the matching auction receipt marks the row bought")
+
+-- Tiered order: display exact copper, reject rapid clicks, require the final amount.
+do
+	local PE, SL, AH = ns.PriceEngine, ns.ShoppingList, _G.C_AuctionHouse
+	SL.ClearAll()
+	local row = SL.Add({ itemID = 11137, qty = 5 })
+	local hero = _G.GearForgeAHCompanion._heroBuyBtn
+	local oldSelect = AuctionHouseFrame.SelectBrowseResult
+	AuctionHouseFrame.SelectBrowseResult = function() error("mock selection failed") end
+	hero:Click()
+	check(PE.GetSearchState().status == "error" and hero:GetScript("OnClick") ~= nil, "Failed native search immediately restores retry")
+	AuctionHouseFrame.SelectBrowseResult = oldSelect
+	hero:Click()
+	local sent, confirmed = 0, 0
+	AH.GetNumCommoditySearchResults = function() return 2 end
+	AH.GetCommoditySearchResultInfo = function(_, i)
+		return i == 1 and { unitPrice = 1, quantity = 1 } or { unitPrice = 25, quantity = 4 }
+	end
+	AH.StartCommoditiesPurchase = function() sent = sent + 1 end
+	AH.ConfirmCommoditiesPurchase = function() confirmed = confirmed + 1 end
+	fireWowEvent("COMMODITY_SEARCH_RESULTS_UPDATED", 11137)
+	check(hero._label:GetText():find("1银1铜", 1, true), "Hero displays tiered total to the copper")
+	hero:Click()
+	hero:Click()
+	check(sent == 1 and confirmed == 0, "Waiting for a quote locks the hero button")
+	fireWowEvent("COMMODITY_PRICE_UPDATED", 30, 150)
+	check(confirmed == 0 and hero._label:GetText():find("确认支付 1银50铜", 1, true), "A quote update only presents the exact confirmation price")
+	hero:Click()
+	hero:Click()
+	check(confirmed == 1 and row.bought == 0, "Double clicking confirmation sends one request and waits")
+	fireWowEvent("COMMODITY_PURCHASED", 11137, 5)
+	check(row.bought == 5, "Matching commodity receipt updates the active cart row")
+	SL.ClearAll()
+end
 
 -- Verify Cart Tab now exposes BOTH 扫描清单物价 AND 全扫武器+护甲 clearly!
 check(_G.GearForgeAHCompanion._cartFullGearBtn ~= nil and _G.GearForgeAHCompanion._cartFullGearBtn._label:GetText() == "全扫武器+护甲",
@@ -427,7 +502,7 @@ for _, fk in ipairs({ "priced", "sa", "all" }) do
 	check(ns.AHCompanion.GetBOEFilter() == fk, "AHCompanion BOE filter switches cleanly to " .. fk)
 end
 
--- Test /gf scan -> Full AH Browse Scan: Category 1 Weapons (2 pages) -> Category 2 Armor (1 page) + auto-unlisted!
+-- Test /gf scan -> Full AH Browse Scan: Category 1 Weapons (2 pages) -> Category 2 Armor (1 page)
 sim.browseSent = {}
 sim.browseMoreCalls = 0
 sim.browseFull = false
@@ -436,6 +511,12 @@ check(#sim.browseSent == 1 and sim.browseSent[1].itemClassFilters[1].classID == 
 	"/gf scan starts Full AH Category Browse Scan with Category 1 = Weapons (classID=2)")
 check(_G.GearForgeAHCompanion._progBar:IsShown() and _G.GearForgeAHCompanion._progBar._text:GetText():find("全扫", 1, true) ~= nil,
 	"Visual scan progress bar clearly shows 全扫 category progress during full browse scan")
+sim.browseResults = { { itemKey = { itemID = 11137 }, minPrice = 8 } }
+sim.browseFull = true
+fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+check(#sim.browseSent == 1 and ns.PriceEngine.GetScanStatus().page == 0 and not ns.PriceEngine.IsOutOfStock(1982),
+	"Unrelated material page cannot complete the active weapons category")
+sim.browseFull = false
 -- Page 1 of Weapons (not full yet -> triggers RequestMoreBrowseResults!)
 sim.browseResults = {
 	{ itemKey = { itemID = 1982 }, minPrice = 48000 },
@@ -449,7 +530,7 @@ sim.browseResults[2] = addedWeapons[1]
 fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", addedWeapons)
 check(#sim.browseSent == 2 and sim.browseSent[2].itemClassFilters[1].classID == 4,
 	"After Weapons complete, Full AH Browse Scan automatically advances to Category 2 = Armor (classID=4)")
--- Page 1 of Armor (full -> finishes cleanly, records prices AND marks unseen BOEs unlisted!)
+-- Page 1 of Armor (full -> finishes cleanly, records observed prices without inferring missing stock)
 sim.browseResults = {
 	{ itemKey = { itemID = 3840 }, minPrice = 29000 },
 }
@@ -457,8 +538,8 @@ fireWowEvent("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
 check(not ns.PriceEngine.IsScanning(), "Full AH Browse Scan completes cleanly after Weapons + Armor")
 check(ns.PriceEngine.GetUnitPrice(1982) == 48000 and ns.PriceEngine.GetUnitPrice(2877) == 52000 and ns.PriceEngine.GetUnitPrice(3840) == 29000,
 	"Full AH Browse Scan records all multi-page weapon and armor live prices")
-check(ns.PriceEngine.IsOutOfStock(250498) == true,
-	"Unseen BOE armor (250498) in completed Armor browse scan is automatically marked 当前无货 (not stuck at 待扫价)")
+check(not ns.PriceEngine.IsOutOfStock(250498),
+	"An unauthenticated category page cannot prove unseen armor is out of stock")
 check(not _G.GearForgeAHCompanion._progBar:IsShown(), "Visual scan progress bar hides cleanly when browse scan finishes")
 check(_G.GearForgeAHCompanion._exportBtn == nil, "Auctionator export button removed cleanly from AHCompanion")
 
@@ -494,6 +575,53 @@ slash("scan food")
 check(#sim.scanSent > beforeFoodScan and _G.GearForgeAHCompanion._progBar:IsShown(),
 	"/gf scan food triggers full beneficial food batch scan with live progress bar")
 ns.PriceEngine.CancelScan()
+
+-- The scan progress bar must not rebuild both food lists per item.
+do
+	local companion, main = ns.AHCompanion, ns.MainWindow
+	main.OpenTab("food")
+	local refresh, refreshMain = companion.Refresh, main.Refresh
+	local count, countMain = 0, 0
+	companion.Refresh = function(...) count = count + 1; return refresh(...) end
+	main.Refresh = function(...) countMain = countMain + 1; return refreshMain(...) end
+	local ids = {}
+	for i = 1, 50 do ids[i] = 300000 + i end
+	-- Queue real delays so the audit debounce can expire between early and late
+	-- results. Keep the delayed timeout callbacks, including after completion.
+	local now, timers, queries = 0, {}, 0
+	local after, send = C_Timer.After, C_AuctionHouse.SendSearchQuery
+	C_Timer.After = function(delay, fn)
+		timers[#timers+1] = { at = now + delay, fn = fn }
+	end
+	C_AuctionHouse.SendSearchQuery = function(key)
+		queries = queries + 1
+		C_Timer.After(0.05, function() fireWowEvent("ITEM_SEARCH_RESULTS_UPDATED", key) end)
+	end
+	local beforeSnapshot = ns.UpgradeAggregator.GetReport().snapshot
+	ns.PriceEngine.StartBatchScan(ids)
+	for step = 1, 1000 do
+		if #timers == 0 then break end
+		local first = 1
+		for i = 2, #timers do
+			if timers[i].at < timers[first].at then first = i end
+		end
+		local task = table.remove(timers, first)
+		now = task.at
+		task.fn()
+	end
+	C_Timer.After, C_AuctionHouse.SendSearchQuery = after, send
+	check(#timers == 0 and queries == 50 and ns.PriceEngine.GetScanStatus().live == 50,
+		"Fifty live responses complete cleanly despite the intervening timeout callbacks")
+	check(ns.UpgradeAggregator.GetReport().snapshot.slots == beforeSnapshot.slots,
+		"Price scan reuses the inspected equipment")
+	check(count <= 4 and countMain <= 3 and not ns.PriceEngine.IsScanning(),
+		string.format("50 background prices refresh only at scan boundaries (assistant %d, main %d)", count, countMain))
+	check(not ns.PriceEngine.GetReadyListing(ids[50]), "Background scans never arm the last item for payment")
+	local before = count
+	ns.Fire("BUFFS_UPDATED")
+	check(count == before + 1, "Visible food view repaints on a buff-only update")
+	companion.Refresh, main.Refresh = refresh, refreshMain
+end
 
 -- Also verify MainWindow Food Tab Simulated Stackable Buff Bar & full ranking deck
 ns.MainWindow.OpenTab("food")
@@ -689,11 +817,62 @@ if firstBisCard then
 	check(_G.GearForgeCopyPopup ~= nil and _G.GearForgeCopyPopup:IsShown(),
 		"Right-clicking a BiS card opens Quick Copy Popup cleanly when AH is closed")
 	_G.GearForgeCopyPopup:Hide()
+	firstBisCard:Click("LeftButton")
+	check(not firstBisCard._drawer:IsShown(), "A second click collapses the same BiS card")
+end
+do
+	local W, win, L = ns.MainWindow, _G.GearForgeMainWindow, ns.ShoppingList
+	local bisLabel = win._routeBar._bisBtn._label:GetText()
+	W.SetRouteMode("quest")
+	check(win._routeBar._bisBtn._label:GetText() == bisLabel, "The route badge keeps the selected phase on other tabs")
+	slash("bis")
+	check(win._rTitle:GetText():find("40级", 1, true), "Opening /gf bis again restores the automatic phase")
+	W.SetSourceFilter("all")
+	W.SetSearchOnlyUsable(false)
+	W.SetSearchOnlyUpgrades(false)
+	W.SetSearchQuery("命中")
+	check(win._pageNext and win._pageNext:IsShown(), "Large search results expose another page")
+	win._pageNext:Click("LeftButton")
+	check(win._rTitle:GetText():find("81-",1,true) and win._pagePrev:IsShown(), "The next page starts at item 81")
+	win._pagePrev:Click("LeftButton")
+	check(not win._pagePrev:IsShown() and win._pageNext:IsShown(), "The previous button returns to page one")
+	W.SetSearchQuery("#19019")
+	check(not win._pageNext:IsShown() and not win._pagePrev:IsShown(), "Exact item lookup clears previous pagination")
+	W.ClearSearch()
+	L.ClearAll()
+	local getCount = C_Item.GetItemCount
+	C_Item.GetItemCount = function(id) return id == 11175 and 3 or 0 end
+	ns.UpgradeAggregator.RunAudit()
+	W.OpenTab("enchant")
+	for _, row in ipairs(createdFrames) do
+		if row._onClick and row:IsShown() and row._tipTitle and row._tipTitle:find("附魔项链",1,true) then
+			row._onClick()
+			row._onClick()
+			break
+		end
+	end
+	local dust = L.IsQueued(11175)
+	check(dust and dust.qty == 1, "Three owned, four required, repeated enchant click queues just one")
+	C_Item.GetItemCount = getCount
+	L.ClearAll()
+	for _, id in ipairs(ns.UpgradeAggregator.GetReport().ah.funnelIDs) do ns.PriceEngine.RecordPrice(id, 100, true) end
+	ns.UpgradeAggregator.RunAudit()
+	local picks = ns.UpgradeAggregator.GetReport().ahRoutes.items
+	-- Represent one paid upgrade and force all others to have a free alternative.
+	for i, it in ipairs(picks) do it.questConflict = i > 1 end
+	slash("ah")
+	win._modeBtn:Click("LeftButton")
+	win._modeBtn:Click("LeftButton")
+	local cart = L.GetItems()
+	check(#cart == 1 and cart[1].itemID == picks[1].itemID and cart[1].qty == 1,
+		"Adding all twice queues only the priced slot with no free alternative, once")
+	L.ClearAll()
+	ns.UpgradeAggregator.RunAudit()
 end
 ns.MainWindow.Hide()
 
 -- 7. Exercise all remaining slash commands cleanly
-for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "debug", "debug", "reset" }) do
+for _, cmd in ipairs({ "scale", "bis", "bis 40", "routes", "quest", "ah", "dungeon", "cart", "camp", "enchant", "food", "budget", "budget conservative", "budget balanced", "spec", "spec fury", "spec auto", "arrow", "arrow", "hint", "hint", "errors", "debug", "debug", "reset" }) do
 	slash(cmd)
 end
 check(ns.Navigator.IsNavActive() == false, "Post-reset navActive remains false")

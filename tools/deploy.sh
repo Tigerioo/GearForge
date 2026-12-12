@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/Users/tigerio/workspaces/wowaddons/GearForge"
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 SRC="$ROOT/GearForge"
 DST_ADDONS="/Volumes/Transcend/Games/World of Warcraft/_forever_/Interface/AddOns"
 DST="$DST_ADDONS/GearForge"
